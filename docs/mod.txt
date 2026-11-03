@@ -1,0 +1,2 @@
+- Afficher des ecrans qui mettent "page en cours de réalisation" que juste des boutons (menant vers une page) qui font rien
+- Demander à claude un prompt pour claude design pour qu'il refasse la maquette pour l'entiereté de l'app avec ses fonctionnalités (avec les liens de Déo)

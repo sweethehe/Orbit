@@ -1,0 +1,54 @@
+export const PASSWORD_MIN_LENGTH = 6;
+
+export function validateEmail(email: string): string | undefined {
+  if (!email.trim()) return 'Saisissez votre e-mail.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return 'Cet e-mail n’est pas valide.';
+}
+
+export function validateNewPassword(password: string): string | undefined {
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    return `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères.`;
+  }
+}
+
+export function validatePasswordConfirmation(password: string, confirmation: string): string | undefined {
+  if (confirmation !== password) return 'Les mots de passe ne correspondent pas.';
+}
+
+export function validateSubscriptionName(name: string): string | undefined {
+  if (!name.trim()) return 'Donne un nom au service, par ex. Spotify.';
+  if (name.trim().length > 50) return 'Le nom ne doit pas dépasser 50 caractères.';
+}
+
+// Accepte « 9,99 » comme « 9.99 » ; renvoie null si le texte n'est pas un prix valide.
+export function parsePrice(text: string): number | null {
+  const normalized = text.trim().replace(',', '.');
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(normalized)) return null;
+  const price = Number(normalized);
+  return price > 0 ? price : null;
+}
+
+export function validatePrice(text: string): string | undefined {
+  if (parsePrice(text) === null) return 'Indique un montant, par ex. 9,99.';
+}
+
+export function normalizeWebsite(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .split('/')[0];
+}
+
+export function validateWebsite(text: string): string | undefined {
+  if (!text.trim()) return undefined;
+  if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(normalizeWebsite(text))) {
+    return 'Ajoute le domaine complet, par ex. deezer.com.';
+  }
+}
+
+export function validateTagName(name: string): string | undefined {
+  if (!name.trim()) return 'Saisissez un nom de tag.';
+  if (name.trim().length > 30) return 'Le nom ne doit pas dépasser 30 caractères.';
+}
