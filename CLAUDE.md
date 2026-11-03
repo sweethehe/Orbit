@@ -1,26 +1,26 @@
 # Orbit — CLAUDE.md
 
-Orbit est une app mobile (iOS + Android) qui regroupe les abonnements d'un utilisateur, affiche son total mensuel et la date du prochain prélèvement. Projet de TP en React Native + Expo, backend Supabase.
+Orbit est une app mobile (iOS + Android) qui regroupe les abonnements d'une personne : ce qu'elle paie chaque mois, quand tombe chaque prélèvement, et où part son argent. Projet de TP (M2, UI / UX mobile) en React Native + Expo, backend Supabase.
 
 ## Sources de vérité
 
 Lire avant toute tâche, dans cet ordre :
 
-1. `refs/Orbit — Cahier des charges V1.md` : périmètre V1, fonctionnalités F1 à F7, règles de calcul, modèle de données Supabase, écrans, stack. En cas de doute sur un comportement, c'est lui qui tranche.
-2. `refs/Orbit — Roadmap V1.md` : étapes de réalisation, dans l'ordre. Travailler étape par étape, sans sauter en avant.
-3. `refs/Orbit — Maquettes.html` : maquettes et design system (référence visuelle uniquement).
+1. `refs/Orbit — Cahier des charges complet.md` : périmètre complet, fonctionnalités F1 à F12, natives N1 et N2, toasts, animations, règles de calcul, modèle de données, écrans, checklist UI/UX, stack. En cas de doute sur un comportement, c'est lui qui tranche.
+2. `refs/Orbit — Roadmap.md` : étapes de réalisation, dans l'ordre. Travailler étape par étape, sans sauter en avant.
+3. `refs/Orbit — Maquettes.html` : maquettes en clair et en sombre (référence visuelle). Les pages sont compressées dans le fichier ; les extraire pour lire les libellés et les mesures exactes.
 4. `orbit/AGENTS.md` : règles Expo du projet (versions, commandes, routing).
 
-Ne rien ajouter qui figure dans la section « Hors périmètre V1 » du cahier des charges (statistiques, profil, thème sombre, notifications push, multi-devises, etc.), même si les maquettes le montrent.
+Ne rien ajouter qui figure dans la section « Hors périmètre et évolutions » du cahier des charges (retour haptique, widget, autres fréquences, plusieurs tags ou devises, hors connexion, connexion Google/Apple, push serveur, calendrier du téléphone…).
 
 ## Structure du dépôt
 
 ```
-Orbit/
+Orbit/          ← dépôt git (GitHub)
 ├── CLAUDE.md
-├── refs/     cahier des charges, roadmap, maquettes
-├── docs/     documentation technique (.md), generer-pdf.sh, et pdf/ (versions PDF)
-└── orbit/    l'app Expo (dépôt git, package.json, src/)
+├── refs/       cahier des charges, roadmap, maquettes
+├── docs/       documentation technique (.md), generer-pdf.sh, et pdf/ (versions PDF)
+└── orbit/      l'app Expo (package.json, src/, supabase/, __tests__/)
 ```
 
 Toutes les commandes npm/expo se lancent depuis `orbit/`.
@@ -31,48 +31,54 @@ Toutes les commandes npm/expo se lancent depuis `orbit/`.
 
 - **Ne jamais faire de commit.** Pas de `git commit`, `git add` en vue d'un commit, `git commit --amend`, ni de rebase/merge.
 - **Ne jamais faire de push**, sous aucune forme.
-- À la fin de chaque feature, **suggérer** un message de commit (format Conventional Commits, ex. `feat(subscriptions): add creation form with validation`) et la liste des fichiers concernés. C'est l'utilisatrice qui commit.
+- À la fin de chaque feature, **suggérer** un message de commit (format Conventional Commits, ex. `feat(subscriptions): add creation form with validation`) et la liste des fichiers concernés, y compris `docs/` et la roadmap. C'est l'utilisatrice qui commit.
+- Avant tout commit suggéré : `orbit/supabase/seed-demo.sql` doit contenir `ton.email@exemple.com` et non une vraie adresse ; `orbit/.env` ne doit jamais être versionné.
 
 ### Documentation avant implémentation
 
-- **Ne jamais s'appuyer sur ses données d'entraînement** pour une API React Native, Expo, Expo Router, Supabase, date-fns ou toute autre bibliothèque. Les versions du projet sont récentes (Expo SDK 58, React Native 0.88, React 19.3) et les API changent.
+- **Ne jamais s'appuyer sur ses données d'entraînement** pour une API React Native, Expo, Expo Router, Supabase, date-fns, Reanimated, Gesture Handler ou toute autre bibliothèque. Les versions du projet sont récentes (Expo SDK 58, React Native 0.88, React 19.3) et les API changent.
 - **Toujours consulter la documentation officielle** avant d'implémenter une fonctionnalité :
   - React Native : https://reactnative.dev/docs/getting-started (vérifier la version correspondant à `react-native` dans `orbit/package.json`)
   - Expo (versionnée) : `https://docs.expo.dev/versions/v<major>.0.0/` et l'index https://docs.expo.dev/llms.txt
   - Expo Router : https://docs.expo.dev/router/introduction/
   - Supabase JS / Auth / RLS : https://supabase.com/docs
-  - date-fns : https://date-fns.org/docs
+  - date-fns : lire la JSDoc des fichiers installés dans `orbit/node_modules/date-fns/` (le site n'est pas lisible sans navigateur)
 - Si la doc contredit ce que tu crois savoir, la doc gagne. Si la doc est introuvable ou ambiguë, le dire plutôt que deviner.
-- Installer les dépendances avec `npx expo install <package>`, jamais `npm install` directement.
+- Installer les dépendances avec `npx expo install <package>`, jamais `npm install` directement. Les outils de développement vont dans `devDependencies`.
 
 ### Pas d'AI slop
 
 - Code minimal qui répond au besoin de l'étape en cours. Pas d'abstraction, d'option ou de fichier « au cas où ».
 - Pas de commentaires qui paraphrasent le code. Un commentaire n'explique que le *pourquoi* non évident (ex. la règle du dernier jour du mois).
-- Pas de `console.log` laissé, pas de code mort, pas de TODO vague, pas de fichiers d'exemple du template conservés sans raison.
+- Pas de `console.log` laissé, pas de code mort, pas de TODO vague.
 - Pas de dépendance ajoutée hors de la stack du cahier des charges sans le demander d'abord.
-- Pas de texte d'interface inventé : reprendre les libellés du cahier des charges et des maquettes (« Ajouter », « En pause », « Demain », « Dans X jours »…).
+- Pas de texte d'interface inventé : reprendre les libellés du cahier des charges et des maquettes. **Tutoiement partout.**
 - Dans les réponses et la doc : phrases directes, pas d'emojis, pas de superlatifs, pas de résumés gonflés.
+
+### Simulateur
+
+- `idb` est installé (`~/.idb-venv/bin/idb`), mais ne l'utiliser pour toucher ou taper dans le simulateur **que si l'utilisatrice le demande**. Sinon : lancer l'app, prendre des captures, et lui donner les manipulations à faire.
+- Le port 8081 peut être pris par un autre projet : utiliser `npx expo start --port 8082`.
 
 ## Workflow par étape de la roadmap
 
-1. Relire l'étape dans la roadmap et les sections correspondantes du cahier des charges.
+1. Relire l'étape dans la roadmap et les sections correspondantes du cahier des charges et de la maquette.
 2. Consulter la documentation officielle des API utilisées.
 3. Implémenter.
-4. Vérifier depuis `orbit/` : `npx tsc --noEmit` et `npx expo lint`. Ne pas déclarer une étape finie si l'un des deux échoue.
-5. **Cocher l'étape** dans `refs/Orbit — Roadmap V1.md` (`- [ ]` → `- [x]`). Ne cocher que ce qui est réellement fait et vérifié.
+4. Vérifier depuis `orbit/` : `npx tsc --noEmit`, `npx expo lint` et `npm test`. Ne pas déclarer une étape finie si l'un échoue.
+5. **Cocher l'étape** dans `refs/Orbit — Roadmap.md` (`- [ ]` → `- [x]`). Ne cocher que ce qui est réellement fait et vérifié.
 6. **Écrire la documentation technique** dans `docs/` (voir ci-dessous), puis lancer `./docs/generer-pdf.sh` depuis `Orbit/` pour produire le PDF dans `docs/pdf/`.
 7. **Suggérer un commit** (message + fichiers), sans l'exécuter.
 
 ## Documentation technique (`docs/`)
 
-Après chaque feature ou étape terminée, créer ou mettre à jour un fichier Markdown dans `docs/`, nommé par étape ou feature (ex. `docs/02-auth.md`, `docs/04-creation-abonnement.md`).
+Après chaque feature ou étape terminée, créer ou mettre à jour un fichier Markdown dans `docs/`, nommé par étape (ex. `docs/09-filtre-recherche.md`), comme indiqué dans la roadmap.
 
 **Public : l'utilisatrice, débutante totale en React Native, peu habituée au web.** Elle ne connaît ni la syntaxe JavaScript/TypeScript/JSX ni le vocabulaire (composant, hook, props, state, async, requête, RLS…). Elle lit la doc en PDF.
 
 Contenu attendu :
 
-- **En une phrase** : ce que l'étape apporte, en langage courant, avec la référence F1–F7 du cahier des charges.
+- **En une phrase** : ce que l'étape apporte, en langage courant, avec la référence F1–F12 / N1–N2 du cahier des charges.
 - **Notions à connaître** : chaque terme technique nouveau de l'étape, défini simplement, avec une analogie si elle aide. Ne pas redéfinir ceux des docs précédentes ; renvoyer vers le numéro de la doc.
 - **Ce qui a été fait** : pour chaque fichier créé ou modifié, son rôle, et le code important montré puis expliqué ligne par ligne (ce que fait chaque mot-clé, chaque symbole inhabituel comme `{{ }}`, `=>`, `?.`, `async/await`). Toujours dire *pourquoi* on fait comme ça.
 - **Règles métier** appliquées (calculs, validations), avec un exemple chiffré.
@@ -87,52 +93,47 @@ Elle ne fait pas de backend et découvre Supabase. Dès qu'une étape touche Sup
 - expliquer chaque élément côté serveur (table, contrainte, fonction SQL, trigger, policy, requête `supabase-js`) : le besoin, une analogie, un exemple chiffré, puis le code ligne par ligne ;
 - dire clairement ce que fait la base et ce que fait l'app.
 
-Phrases courtes, un sujet par paragraphe, pas de jargon non expliqué. `docs/00-mise-en-place.md` et `docs/02-supabase.md` servent de modèles.
+Phrases courtes, un sujet par paragraphe, pas de jargon non expliqué. `docs/00-mise-en-place.md`, `docs/02-supabase.md` et `docs/06-accueil.md` servent de modèles.
 
 ## Stack (cf. cahier des charges)
 
 | Besoin | Choix |
 | --- | --- |
 | Framework | React Native + Expo, TypeScript |
-| Navigation | Expo Router, routes dans `orbit/src/app/` |
-| Backend / auth | Supabase, `@supabase/supabase-js` |
-| Session persistante | `@react-native-async-storage/async-storage` branché sur le client Supabase |
+| Navigation | Expo Router, routes dans `orbit/src/app/`, groupe d'onglets (Abonnements, Statistiques, Profil) |
+| Données et comptes | Supabase, `@supabase/supabase-js` ; prénom, nom et budget dans `user_metadata` |
+| Session et préférences | `@react-native-async-storage/async-storage` |
 | Dates | `date-fns`, locale `fr` |
-| Sélecteur de date | `@react-native-community/datetimepicker` |
-| Thème | Clair uniquement |
+| Sélecteur de date | `@react-native-community/datetimepicker` (v9 : `onValueChange`, pas `onChange`) |
+| Graphiques | `react-native-svg` |
+| Gestes et animations | `react-native-gesture-handler` (ReanimatedSwipeable), `react-native-reanimated` |
+| Notifications (N1) | `expo-notifications` |
+| Biométrie (N2) | `expo-local-authentication` |
+| Lien « Gérer ou résilier » | `expo-web-browser` |
+| Tests | `jest-expo`, `npm test` |
+| Thème | Clair, sombre ou auto (suit le téléphone) |
 
-- Les clés Supabase (URL + clé `anon`) vont dans `orbit/.env`, jamais dans le code versionné. Vérifier que `.env` est dans `.gitignore`.
+- Les clés Supabase (URL + clé publique `sb_publishable_…`) vont dans `orbit/.env`, jamais dans le dépôt.
 - Le code hors routes (composants, hooks, utilitaires, client Supabase) reste en dehors de `src/app/`.
-- Le projet est parti du template Expo (onglets, `explore.tsx`, thème clair/sombre) : ces éléments ne correspondent pas à la V1 (pas de barre d'onglets, thème clair seul) et seront remplacés au fil de la roadmap.
+- N1 et N2 se testent avec un build de développement (`npx expo run:ios`, `npx expo run:android`), pas dans Expo Go.
 
 ## Règles métier à ne pas rater
 
-Détail complet dans le cahier des charges ; rappel des points piégeux :
+Détail complet dans la section « Règles de calcul » du cahier des charges ; rappel des points piégeux :
 
-- **Rien de calculé n'est stocké en base** : prochaine échéance, rappel, total et coût annuel se calculent dans l'app à partir de `start_date`.
-- **Prochaine échéance** : on ajoute 1 mois / 1 an depuis la date d'origine jusqu'à atteindre aujourd'hui ou après. Si le jour n'existe pas dans le mois, prendre le dernier jour du mois, mais toujours recalculer depuis le jour d'origine (31 jan → 28/29 fév → 31 mars).
-- **Total mensuel** : mensuels + annuels ÷ 12, abonnements actifs uniquement, arrondi au centime, format français (« 107,05 € »). Il ignore le filtre par tag.
-- **Tri** : actifs par prochaine échéance puis nom ; abonnements en pause à la fin, par nom.
-- **Rappel** : 0 j « Aujourd'hui », 1 j « Demain », 2–7 j « Dans X jours », au-delà seulement la date (« 12 nov. »).
+- **Rien de calculé n'est stocké en base** : prochaine échéance, rappel, total, coût annuel, économies se calculent dans l'app à partir de `start_date` (et `paused_at`).
+- **Prochaine échéance** : on ajoute 1 mois / 1 an depuis la date d'origine jusqu'à atteindre aujourd'hui ou après. Jour absent : dernier jour du mois, toujours recalculé depuis le jour d'origine (31 jan → 28/29 fév → 31 mars).
+- **Coût mensuel** : prix d'un mensuel, prix ÷ 12 d'un annuel, 0 en pause et 0 pendant un essai gratuit. **Total mensuel** = somme, arrondi au centime, format français (« 107,05 € »). Il ignore le filtre par tag et la recherche.
+- **Essai gratuit** : `start_date` est la fin de l'essai ; en essai tant que cette date n'est pas atteinte. Un essai ne se met pas en pause.
+- **Tri** : actifs par prochaine échéance puis nom ; en pause ensuite, par nom.
+- **Rappel affiché** : > 7 j la date en gris ; 4–7 j « Dans X jours » ; 2–3 j en orange ; 1 j badge « Demain » ; 0 badge « Aujourd'hui ». Essai : « X jours d'essai restants », « Fin demain », « Fin aujourd'hui ». Le texte porte toujours l'information.
 - **Suppression d'un tag** : les abonnements passent « sans tag » (`on delete set null`).
 - **RLS** activée sur `tags` et `subscriptions`, accès limité à `user_id = auth.uid()`.
 
-Ces fonctions de calcul doivent être pures et isolées dans un module dédié, pour être testables indépendamment de l'UI.
+Ces fonctions de calcul sont pures, dans `orbit/src/lib/billing.ts`, et couvertes par des tests dans `orbit/__tests__/`.
 
-## Design system (extrait des maquettes)
+## Design system
 
-Thème clair V1 :
+Toutes les valeurs visuelles sont dans `orbit/src/constants/theme.ts` : palettes claire et sombre (`palettes`), 8 couleurs de tag identifiées par un nom (`tagColors` : indigo, lavender, plum, coral, amber, olive, pine, ocean ; `tags.color` stocke l'identifiant), espacements (`space`), rayons (`radius`), tailles (`size`), typographie (`type`, Space Grotesk et Plus Jakarta Sans), ombres, `hitSlop` et durées d'animation (`motion`). Les composants lisent les couleurs du thème courant avec `useTheme()`.
 
-- Surfaces : `surface #F5F3EE`, `surface-raised #FFFFFF`, `surface-sunken #ECE9E2`
-- Texte : `ink #14152B`, `ink-muted #5E6072`
-- Lignes : `line #E2DED5`, `line-strong #8A877F`
-- Accent : `lime #C8F25A` (texte dessus `#14152B`), `lime-pressed #B3DC45`, `lime-soft #EEF9D2`, `lime-ink #4D5A1A`
-- Fond sombre de carte : `night #16173A`, texte `#F5F3EE`, secondaire `#B9BBD6`
-- Danger : `danger #BF332B`, `danger-soft #FBE6E4`
-- Palette des 8 couleurs de tag (texte blanc dessus) : rouge `#C9372F`, magenta `#B4317A`, bleu `#2F62D9`, violet `#6B46D6`, sarcelle `#0E7A6D`, vert `#3F7D20`, ambre `#A65A08`, gris `#5E6072`. Les sept premières hors vert viennent des maquettes ; le vert a été ajouté pour compléter la palette (contraste 5:1 avec le blanc, conforme WCAG AA).
-- Polices : Space Grotesk (titres, montants), Plus Jakarta Sans (texte).
-- Typo : montant héro 600 52/56, titre-lg 600 28/34, titre-md 600 20/26, montant 600 17/22, body 400 15/22, body-lg 600 16/22, label 600 13/18, caption 500 12/16, overline 700 11/14.
-- Espacements : 4, 8, 12, 16, 20, 24, 32. Rayons : 10, 14, 22, 32, pill.
-- Cibles tactiles : 44 px minimum.
-
-Centraliser ces tokens dans `orbit/src/constants/theme.ts` et ne jamais coder une couleur en dur dans un composant.
+Ne jamais coder une couleur, une taille ou une police en dur ailleurs que dans `theme.ts`. Cibles tactiles : 44 points minimum.

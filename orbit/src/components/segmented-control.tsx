@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { Colors, Radius, TouchMin } from '@/constants/theme';
+import { radius, size } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -13,8 +14,10 @@ type SegmentedControlProps<T extends string> = {
 };
 
 export function SegmentedControl<T extends string>({ options, value, onChange, label }: SegmentedControlProps<T>) {
+  const { colors } = useTheme();
+
   return (
-    <View role="radiogroup" aria-label={label} style={styles.group}>
+    <View role="radiogroup" aria-label={label} style={[styles.group, { backgroundColor: colors.surfaceSunken }]}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -23,8 +26,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             role="radio"
             aria-checked={selected}
             onPress={() => onChange(option.value)}
-            style={[styles.option, selected && styles.selected]}>
-            <AppText variant="label" color={selected ? Colors.surface : Colors.inkMuted}>
+            style={[styles.option, selected && { backgroundColor: colors.ink }]}>
+            <AppText variant="label" color={selected ? colors.surface : colors.inkMuted}>
               {option.label}
             </AppText>
           </Pressable>
@@ -39,17 +42,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
     padding: 4,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.surfaceSunken,
+    borderRadius: radius.pill,
   },
   option: {
     flex: 1,
-    minHeight: TouchMin,
+    minHeight: size.touchMin,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.pill,
-  },
-  selected: {
-    backgroundColor: Colors.ink,
+    borderRadius: radius.pill,
   },
 });

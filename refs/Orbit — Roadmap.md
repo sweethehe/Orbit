@@ -1,0 +1,368 @@
+# Orbit — Roadmap
+
+Découpage de l'app complète décrite dans `Orbit — Cahier des charges complet.md` (30 oct. 2026), dans l'ordre de réalisation. Les étapes 00 à 08 ont été faites sur le cahier des charges V1 ; l'étape 08b met le code au niveau du cahier complet ; les étapes 09 à 19 suivent la numérotation du tableau « Suivi » du cahier des charges.
+
+**Règles**
+
+- Traiter les étapes dans l'ordre. Une étape dépend des précédentes.
+- Cocher une case seulement quand elle est faite et vérifiée.
+- Une étape est terminée quand : toutes ses cases sont cochées, `npx tsc --noEmit`, `npx expo lint` et `npm test` passent, sa doc est écrite dans `docs/`, et un commit a été suggéré.
+- Fonctionnalités natives (étapes 15 et 16) : à tester avec un build de développement (`npx expo run:ios`, `npx expo run:android`), pas dans Expo Go.
+
+---
+
+> **Étapes 00 à 08 : faites sur le cahier des charges V1.** Certains choix y ont été remplacés par le cahier complet : vouvoiement de Connexion et Inscription (→ tutoiement), thème clair seul (→ clair et sombre), anneau d'une seule couleur (→ découpé par tag), onglet Statistiques inactif (→ actif à l'étape 13), palette de tags en codes hexadécimaux (→ identifiants). Ces reprises sont dans l'étape 08b.
+
+## 00 — Mise en place
+
+Partir d'un projet Expo propre, avec la stack V1 installée.
+Doc : `docs/00-mise-en-place.md`
+
+- [x] Retirer les éléments du template : onglets (`app-tabs*`), `explore.tsx`, composants de démo, hooks de thème sombre
+- [x] Passer `userInterfaceStyle` à `"light"` dans `app.json`
+- [x] Installer avec `npx expo install` : `@supabase/supabase-js`, `@react-native-async-storage/async-storage`, `date-fns`, `@react-native-community/datetimepicker`
+- [x] Organiser `src/` : `app/` (routes), `components/`, `lib/`, `hooks/`, `constants/`, `types/` (convention fixée dans `docs/00-mise-en-place.md`, chaque dossier est créé quand il reçoit son premier fichier)
+- [x] Créer `.env.example` (URL Supabase, clé `anon`) et vérifier que `.env` est dans `.gitignore`
+
+Terminé quand : l'app vide démarre sur iOS et Android via Expo Go.
+
+## 01 — Design system
+
+Rendre les tokens et composants de base des maquettes disponibles.
+Doc : `docs/01-design-system.md`
+
+- [x] Tokens dans `src/constants/theme.ts` : couleurs, palette des 8 couleurs de tag, typographie, espacements, rayons, ombres
+- [x] Charger les polices Space Grotesk et Plus Jakarta Sans
+- [x] Composant `Text` avec les variantes typographiques (`AppText`)
+- [x] Composant `Button` : primaire (lime), secondaire, danger, état désactivé
+- [x] Composant `TextField` : libellé, message d'erreur sous le champ
+- [x] Composant `Screen` : fond, safe areas
+
+Terminé quand : un écran de test affiche chaque composant conforme aux maquettes.
+
+## 02 — Supabase
+
+Base de données, sécurité et client prêts.
+Doc : `docs/02-supabase.md`
+
+- [x] Script SQL versionné `orbit/supabase/schema.sql`
+- [x] Table `tags` : colonnes et contraintes du cahier des charges, unique `(user_id, name)`, couleur limitée à la palette
+- [x] Table `subscriptions` : colonnes et contraintes, `tag_id` en `on delete set null`, `billing_cycle` limité à `monthly` / `yearly`
+- [x] Trigger de mise à jour de `updated_at`
+- [x] RLS activée sur les deux tables, une politique par opération (select, insert, update, delete) sur `user_id = auth.uid()`
+- [x] Client `src/lib/supabase.ts` avec session stockée dans AsyncStorage
+- [x] Types TypeScript des deux tables dans `src/types/`
+
+Terminé quand : le script s'exécute sans erreur sur le projet Supabase et le client se connecte depuis l'app.
+
+## 03 — F1 Compte
+
+Inscription, connexion et session persistante.
+Doc : `docs/03-auth.md`
+
+- [x] Écran Connexion : e-mail, mot de passe, lien vers l'inscription
+- [x] Écran Inscription : e-mail, mot de passe, confirmation du mot de passe
+- [x] Validations des champs, messages sous les champs (vérifié : champs vides à la connexion)
+- [x] Traduction des erreurs Supabase en français (codée ; affichage vérifié à l'étape 07)
+- [x] Contexte de session (état de connexion, écoute des changements)
+- [x] Routes protégées : redirection vers Connexion sans session, vers Accueil avec session
+- [x] Session conservée entre deux ouvertures de l'app
+- [x] Fonction de déconnexion (le bouton est dans l'écran Profil, étape 07)
+
+Terminé quand : on peut créer un compte, fermer l'app, la rouvrir et être toujours connecté.
+
+## 04 — Logique métier
+
+Toutes les règles de calcul, en fonctions pures, sans dépendance à l'UI.
+Doc : `docs/04-logique-metier.md`
+
+- [x] `src/lib/billing.ts` : prochaine échéance (mensuel / annuel, dernier jour du mois, recalcul depuis le jour d'origine)
+- [x] Rappel relatif : « Aujourd'hui », « Demain », « Dans X jours », sinon date seule (« 12 nov. »)
+- [x] Total mensuel : actifs uniquement, annuels ÷ 12, arrondi au centime
+- [x] Coût annuel
+- [x] Tri : actifs par échéance puis nom, en pause à la fin par nom
+- [x] Formatage : euros au format français, dates en locale `fr` et fuseau du téléphone
+- [x] `src/lib/validation.ts` : nom (1–50), prix (> 0, 2 décimales, virgule ou point), domaine (retrait de `https://` et `www.`), nom de tag (1–30)
+- [x] Tests unitaires de ces fonctions (`jest-expo`, validé le 29/10 ; 45 tests dans `orbit/__tests__/`)
+
+Terminé quand : chaque règle du cahier des charges est couverte, y compris le 31 janvier et le prélèvement du jour.
+
+## 05 — Accès aux données
+
+Lire et écrire tags et abonnements depuis l'app.
+Doc : `docs/05-donnees.md`
+
+- [x] Fonctions CRUD pour `tags`
+- [x] Fonctions CRUD pour `subscriptions`, dont la bascule pause / reprise
+- [x] Hooks de chargement et de rafraîchissement après chaque modification (codé ; premier usage réel à l'étape 06)
+- [x] Gestion des états chargement et erreur (exposés par le hook ; affichés à l'étape 06)
+- [x] RLS vérifiée avec deux comptes de test : 20 vérifications conformes (29/10)
+
+Terminé quand : les données d'un utilisateur se chargent, et un autre utilisateur ne les voit pas.
+
+## 06 — F3 Accueil
+
+L'écran principal.
+Doc : `docs/06-accueil.md`
+
+- [x] Total mensuel en haut de l'écran (vérifié : « 0,00 € »)
+- [x] Liste triée des abonnements
+- [x] Ligne d'abonnement : icône, nom, rappel relatif, date, montant, unité (« / mois » ou « / an »)
+- [x] Abonnement en pause : grisé (fond enfoncé, texte gris, icône à 45 %), badge « En pause »
+- [x] Icône : favicon depuis le domaine, sinon cercle avec la première lettre (couleur du tag, ou gris sans tag), y compris si l'image ne charge pas
+- [x] État vide conforme à la maquette : illustration, « Rien en orbite pour l'instant », message, bouton « Ajouter un abonnement » (inactif jusqu'à l'étape 08)
+- [x] Bouton « + » (inactif jusqu'à l'étape 08)
+- [x] Date du jour, anneau « abos », « soit X par an », ligne « cette semaine » (maquette)
+- [x] Barre du bas de la maquette : Abonnements, Statistiques (inactif, hors V1), Profil (choix du 29/10, écart avec le cahier des charges qui ne prévoit pas de barre d'onglets)
+
+Terminé quand : l'accueil affiche les données réelles, triées, avec le bon total.
+
+## 07 — Profil
+
+Écran minimal avec les infos du compte et la déconnexion.
+Doc : `docs/07-profil.md`
+
+- [x] Écran Profil ouvert depuis l'onglet Profil de la barre du bas
+- [x] Infos de l'utilisateur connecté : e-mail, date de création du compte
+- [x] Bouton de déconnexion sous ces infos, retour à l'écran Connexion
+- [x] Une fois déconnectée, vérifier les erreurs de l'étape 03 (vérifié le 29/10) : mauvais mot de passe (« E-mail ou mot de passe incorrect. »), inscription avec un e-mail déjà utilisé (« Un compte existe déjà avec cet e-mail. »), mots de passe différents à l'inscription
+
+> Écart avec le cahier des charges : celui-ci ne prévoit pas d'écran Profil en V1 et place la déconnexion sur l'accueil. Ce Profil ne contient que l'e-mail, la date de création et la déconnexion. Nom, budget et thème restent hors V1.
+
+Terminé quand : on se déconnecte depuis le Profil et on revient sur Connexion.
+
+## 08 — F2 Formulaire de création
+
+Ajouter un abonnement.
+Doc : `docs/08-formulaire.md`
+
+- [x] Brancher le bouton « + » de l'accueil et le bouton « Ajouter un abonnement » de l'état vide sur le formulaire
+- [x] Champ nom du service
+- [x] Champ prix (clavier décimal, virgule ou point)
+- [x] Choix de fréquence, mensuelle par défaut
+- [x] Sélecteur de date du premier prélèvement, aujourd'hui par défaut
+- [x] Choix d'un tag existant (facultatif) : pastilles « Aucun » + tags
+- [x] Champ site du service (facultatif), nettoyé avant enregistrement
+- [x] Erreur affichée sous chaque champ invalide
+- [x] Bouton « Ajouter » sans effet tant qu'un champ obligatoire est invalide
+- [x] Enregistrement puis retour à l'accueil mis à jour
+
+Terminé quand : un abonnement créé apparaît au bon endroit dans la liste. (Vérifié le 29/10.)
+
+## 08b — Socle du cahier des charges complet
+
+Mettre le code et la base au niveau du nouveau cahier des charges avant d'ajouter des écrans. À faire en premier : avec le nouveau `theme.ts`, l'app ne compile plus.
+Doc : `docs/08b-socle.md`
+
+**Thème clair et sombre**
+
+- [x] `ThemeProvider` + hook `useTheme()` (attendus par `theme.ts`) : préférence Auto (par défaut, suit le téléphone), Clair ou Sombre, gardée dans AsyncStorage
+- [x] Migrer tous les écrans et composants vers le nouveau `theme.ts` (`palettes`, `space`, `radius`, `size`, `type`, `fonts`, `shadow`, `hitSlop`) ; aucun code hexadécimal ailleurs
+- [x] `app.json` : `userInterfaceStyle: "automatic"` ; barre d'état adaptée au thème
+- [x] Vérifier chaque écran existant en clair et en sombre (Connexion, Inscription, Accueil, Formulaire, Profil, 3 nov.)
+
+**Base de données** (`orbit/supabase/migration-01.sql`)
+
+- [x] Couleurs de tag : la contrainte passe des codes hexadécimaux aux 8 identifiants de `tagColors` (`indigo` … `ocean`) ; conversion des tags existants
+- [x] `subscriptions` : `is_trial` (booléen, faux par défaut), `manage_url` (facultatif, commence par `https://`), `paused_at` (date et heure de mise en pause)
+- [x] `src/types/database.ts` et `seed-demo.sql` mis à jour
+- [x] RLS revérifiée avec le script à deux comptes (22 vérifications conformes, 3 nov.)
+
+**F1 — Compte**
+
+- [x] Tutoiement sur Connexion et Inscription (messages et tests)
+- [x] Inscription titrée « Créer un compte » : prénom et nom, enregistrés dans `user_metadata` (`first_name`, `last_name`)
+- [x] Erreurs sous le champ concerné
+
+**F2 — Formulaire**
+
+- [x] Case « Essai gratuit » : cochée, le champ de date devient « Fin de l'essai »
+- [x] Champ « Lien de gestion » (facultatif, `https://…`) et sa validation
+- [ ] Le formulaire ne se cache jamais derrière le clavier (vérifié sur iPhone ; reste Android, émulateur Medium_Phone_API_36.1 disponible)
+
+**F3 — Accueil**
+
+- [x] Règle « Rappel affiché » complète : gris au-delà de 7 jours, normal de 4 à 7, orange de 2 à 3, badges rouges « Demain » / « Aujourd'hui » (orange à 2–3 jours couvert par les tests, pas encore vu à l'écran)
+- [x] Essai gratuit : badge « Essai », « X jours d'essai restants », badges « Fin demain » / « Fin aujourd'hui » ; coût 0 tant que l'essai court (exclu du total)
+- [x] Abonnements en pause regroupés sous « Abonnements en pause (N) »
+- [x] Anneau du nombre d'abonnements en `react-native-svg`, découpé par tag
+- [x] Tirer la liste vers le bas pour recharger
+- [x] États de la liste : 4 lignes squelettes au chargement ; erreur « Impossible de charger tes abonnements. » + « Réessayer » (codés ; trop brefs ou rares pour être vus, revérifiés à l'étape 18)
+- [x] Ligne lisible d'une traite par VoiceOver (« Netflix, 13,49 € par mois, prélevé demain ») (phrase couverte par les tests ; écoute VoiceOver à l'étape 18)
+
+**Navigation** (avancée depuis l'étape 13, le 3 nov.)
+
+- [x] Vrai groupe d'onglets Expo Router (`expo-router/js-tabs`) : Abonnements, Statistiques, Profil, avec la barre de la maquette ; la barre reste visible sur les trois onglets
+- [x] Onglet Statistiques : titre et état vide de F8 (contenu à l'étape 13)
+- [x] Onglet Profil titré « Compte et paramètres » (contenu complet à l'étape 14)
+
+**Règles de calcul**
+
+- [x] Tests : rappel coloré, essai gratuit (coût, rappel, fin d'essai), lien de gestion
+
+Terminé quand : l'app compile, s'affiche en clair et en sombre conforme à la maquette, et un essai gratuit s'ajoute et s'affiche correctement.
+
+## 09 — F4 Filtrer et rechercher
+
+Doc : `docs/09-filtre-recherche.md`
+
+- [ ] Rangée des tags défilable, précédée de « Tous », affichée seulement à partir du premier tag
+- [ ] Toucher un tag filtre la liste ; « Tous » retire le filtre ; tag actif mis en avant
+- [ ] Total, carte et anneau inchangés par le filtre
+- [ ] Tag sans abonnement : « Aucun abonnement Streaming », « Rien dans cette catégorie pour l'instant. », bouton « Voir tous »
+- [ ] Champ « Rechercher un abonnement » au-dessus de la liste : filtre par nom pendant la frappe, sans tenir compte des majuscules ni des accents, combiné avec le tag
+- [ ] Croix pour vider le champ ; aucun résultat : « Aucun abonnement pour “ disn ” » + « Effacer la recherche »
+- [ ] Tests : recherche (accents, majuscules, combinaison avec le tag, ordre conservé)
+
+Terminé quand : filtre et recherche se combinent, et les deux états « aucun résultat » s'affichent.
+
+## 10 — F5 Gérer les tags
+
+Doc : `docs/10-tags.md`
+
+- [ ] Feuille « Nouveau tag » / « Modifier le tag » : nom (30 caractères, unique), 8 couleurs de la palette
+- [ ] « + Nouveau tag » dans le formulaire d'abonnement ; le tag créé est sélectionné
+- [ ] Appui long sur un tag de l'accueil : renommer, changer la couleur, supprimer
+- [ ] Suppression : confirmation indiquant le nombre d'abonnements concernés ; ils passent « sans tag »
+- [ ] Erreur « nom déjà utilisé »
+
+Terminé quand : créer, modifier et supprimer un tag se répercute sur l'accueil et le formulaire.
+
+## 11 — F6 Détail d'un abonnement
+
+Doc : `docs/11-detail.md`
+
+- [ ] Toucher une ligne de l'accueil ouvre le détail (titre : nom du service, bouton retour)
+- [ ] En-tête : icône, nom, tag et fréquence, montant et unité, bouton « Modifier »
+- [ ] Bandeau « En pause — exclu du total jusqu'à sa reprise. »
+- [ ] Prochain prélèvement en toutes lettres et compte à rebours « J-X » (« Aujourd'hui » à 0)
+- [ ] Coût annuel ; part du budget (masquée sans budget)
+- [ ] Les 3 prochaines échéances avec leur montant
+- [ ] Ligne « Rappels » (« Désactivés » tant que l'étape 15 n'est pas faite)
+- [ ] Essai : bandeau « Essai gratuit — devient payant le 12 novembre (13,49 € / mois) »
+- [ ] « Gérer ou résilier » si un lien de gestion existe (`expo-web-browser`)
+- [ ] Boutons « Mettre en pause » / « Reprendre » et « Supprimer » (branchés à l'étape 12)
+- [ ] Tests : 3 prochaines échéances, compte à rebours, part du budget
+
+Terminé quand : le détail affiche les bonnes valeurs pour un mensuel, un annuel, une pause et un essai.
+
+## 12 — F7 Modifier, mettre en pause, reprendre, supprimer
+
+Doc : `docs/12-actions.md`
+
+- [ ] Composant toast : monte depuis le bas, 5 secondes avec barre de progression, bouton d'action, annoncé par VoiceOver et TalkBack ; un nouveau toast remplace le précédent
+- [ ] Textes des toasts du cahier des charges (ajout, modification, pause, reprise, suppression, erreur), abonnement et essai gratuit ; toast d'ajout de F2 avec « Annuler »
+- [ ] Modifier : formulaire prérempli, titré « Modifier l'abonnement »
+- [ ] Pause : `paused_at` rempli, exclu du total, des statistiques et des rappels ; reprise : `paused_at` vidé, calendrier d'origine
+- [ ] Un essai ne se met pas en pause (le détail propose « Gérer ou résilier »)
+- [ ] Suppression immédiate, retour à l'accueil, toast « Annuler » qui recrée l'abonnement à l'identique
+- [ ] Gestes sur une ligne (`ReanimatedSwipeable`) : à gauche « Supprimer » (jusqu'au bout = suppression directe), à droite « Pause » / « Reprendre » (désactivé sur un essai) ; une seule ligne ouverte à la fois
+- [ ] Équivalents sans geste : `accessibilityActions` « Supprimer », « Mettre en pause »
+- [ ] Aide au geste : au premier abonnement ajouté, la ligne glisse légèrement puis revient, une seule fois
+- [ ] Ligne « Tu économises X € par mois grâce à tes pauses » sous la carte du total
+- [ ] Erreur pendant une action : écran inchangé, toast « Ça n'a pas marché, réessaie. » + « Réessayer »
+- [ ] Tests : économies par mois
+
+Terminé quand : chaque action se reflète sur l'accueil et le détail, et « Annuler » rétablit l'état précédent.
+
+## 13 — F8 Statistiques
+
+Doc : `docs/13-statistiques.md`
+
+- [x] Vrai groupe d'onglets Expo Router (Abonnements, Statistiques, Profil) : fait à l'étape 08b
+- [ ] Choix Mois / Année qui bascule tous les montants
+- [ ] Anneau de répartition par tag (`react-native-svg`) avec pourcentages ; « Sans tag »
+- [ ] Calendrier du mois en cours, un point de la couleur du tag par jour de prélèvement
+- [ ] « Le plus cher »
+- [ ] Carte « Tes économies » : par mois et depuis le début (masquée sans pause)
+- [ ] États : chargement, contenu, vide (« Pas encore de statistiques » + « Ajouter un abonnement »), erreur
+- [ ] Tests : répartition, le plus cher, économies depuis le début
+
+Terminé quand : les statistiques correspondent aux données d'exemple, en Mois et en Année.
+
+## 14 — F9 Profil complet et F10 Exemples
+
+Doc : `docs/14-profil.md`
+
+- [x] Onglet Profil titré « Compte et paramètres » (fait à l'étape 08b)
+- [ ] En-tête : initiales, prénom et nom, e-mail, nombre d'abonnements, part du budget, « membre depuis oct. 2026 »
+- [ ] Apparence : Auto / Clair / Sombre, appliquée tout de suite
+- [ ] Informations : prénom et nom modifiables, e-mail en lecture seule, budget mensuel facultatif (`updateUser`)
+- [ ] Blocs Rappels et Sécurité affichés (branchés aux étapes 15 et 16)
+- [ ] Données : « Charger les exemples », « Vider la liste » (confirmation), « Revoir la présentation » (branché à l'étape 17)
+- [ ] Bas de page : « Se déconnecter », « Orbit 1.0.0 »
+- [ ] Budget sur l'accueil : barre qui se remplit, « 68 % de ton budget de 150 € », orange et « 12,00 € au-dessus de ton budget » au-delà de 100 % ; sinon lien « Définir un budget »
+- [ ] Budget dans le formulaire : « Ton total passera à … » en orange au-dessus du budget
+- [ ] Part du budget dans le détail
+- [ ] Bouton « Essayer avec des exemples » dans l'état vide ; les 7 exemples et leurs tags, datés à partir du jour même
+- [ ] Tests : part du budget, alerte, barre plafonnée
+
+Terminé quand : modifier le nom, le budget et le thème se répercute partout, et les exemples se chargent et se vident.
+
+## 15 — N1 Notifications de rappel
+
+Doc : `docs/15-notifications.md`
+
+- [ ] Installer `expo-notifications` ; canal Android « Rappels de prélèvement » ; build de développement
+- [ ] Feuille « Ne rate plus aucun prélèvement » avant la fenêtre système ; « Plus tard » reproposé une fois après le premier ajout, puis 7 jours après ; permission refusée : « Ouvrir les réglages »
+- [ ] Profil : interrupteur et trois moments (3 jours avant et la veille cochés par défaut, le jour même en option)
+- [ ] Programmation : prochaine échéance de chaque abonnement actif, à 9 h, rappels passés sautés, une seule notification par jour regroupant plusieurs prélèvements, limite iOS de 64, rien pour les pauses ; textes du cahier des charges (abonnement et fin d'essai)
+- [ ] Reprogrammation à chaque ouverture et après chaque ajout, modification, pause ou suppression
+- [ ] Toucher une notification ouvre le détail (ou l'accueil si elle en regroupe plusieurs)
+- [ ] Ligne « Rappels » du détail branchée
+- [ ] Tests : calcul des dates et regroupement des notifications
+
+Terminé quand : une notification de test arrive à l'heure prévue sur iPhone et sur Android.
+
+## 16 — N2 Verrouillage Face ID / empreinte
+
+Doc : `docs/16-verrouillage.md`
+
+- [ ] Installer `expo-local-authentication` ; `NSFaceIDUsageDescription` et `USE_BIOMETRIC` dans `app.json`
+- [ ] Feuille « Garde tes abonnements pour toi » avant la première activation
+- [ ] Profil : « Verrouiller avec Face ID » / « … avec l'empreinte », désactivé par défaut ; l'activer demande une authentification réussie
+- [ ] Sans biométrie : interrupteur inactif et « Configure Face ID ou une empreinte dans les réglages du téléphone. »
+- [ ] Écran « Orbit est verrouillé » + « Déverrouiller », au lancement et après plus de 30 secondes en arrière-plan ; code du téléphone en secours
+- [ ] Préférence gardée sur le téléphone, réinitialisée à la déconnexion
+
+Terminé quand : l'app se verrouille et se déverrouille sur un vrai téléphone.
+
+## 17 — F11 Présentation, F12 Lancement et animations
+
+Doc : `docs/17-presentation-animations.md`
+
+- [ ] Présentation : 5 écrans à faire glisser, points, « Suivant », « Passer », « C'est parti » ; écrans 4 et 5 = feuilles d'autorisation ; écran 5 sauté sans biométrie
+- [ ] Vue une fois par téléphone ; « Revoir la présentation » dans le profil
+- [ ] Splash natif clair et sombre (`app.json`), puis splash animé : logo et planète en SVG, anneau 4 s par tour, satellite du logo en ellipse (1,6 s), sortie en fondu à 3,4 s (ou dès que l'app est prête si c'est plus tard), 8 s au plus
+- [ ] Catalogue d'animations du cahier des charges (total, anneaux, barre de budget, liste en cascade, ajout/suppression/pause, rangée de tags, feuilles, toast, badges, onglets, état vide)
+- [ ] Micro-animations écran par écran (champ qui tremble, planète dans le bouton, bouton « + » à 45°, coche d'enregistrement, etc.)
+- [ ] Animations des illustrations de la présentation (carte qui flotte, cascade, démonstration du glissement, anneau sur la puce de tag, notifications qui tombent, barre qui se remplit)
+- [ ] Verrouillage : ligne de scan et anneau pulsé autour de Face ID ; fenêtres de confirmation en fondu et zoom
+- [ ] « Réduire les animations » respecté partout (`useReducedMotion`)
+
+Terminé quand : chaque animation du catalogue est en place et se réduit à un fondu avec l'option système.
+
+## 18 — Audit UI/UX et accessibilité
+
+Doc : `docs/18-audit.md`
+
+- [ ] Checklist « Interface » du cahier des charges, écran par écran
+- [ ] Checklist « Accessibilité » : VoiceOver et TalkBack sur toute l'app, rôles et états, actions sans geste
+- [ ] Checklist « Thème et code » : conformité à la maquette en clair et en sombre, aucun hexadécimal hors `theme.ts`
+- [ ] Plus grande taille de police système : aucun texte coupé
+- [ ] Audit croisé : cinq remarques reçues, au moins trois corrigées
+
+Terminé quand : toutes les cases des trois checklists du cahier des charges sont cochées.
+
+## 19 — Recette finale iPhone et Android
+
+Doc : `docs/19-recette.md`
+
+- [ ] Builds de développement iOS et Android, testés sur vrai téléphone
+- [ ] Parcours complet : inscription, présentation, exemples, ajout (dont essai), filtre, recherche, tags, détail, modification, pause, suppression et « Annuler », statistiques, profil, thème, rappels, verrouillage, déconnexion
+- [ ] Cas limites : abonnement du 31, prélèvement aujourd'hui, fin d'essai, tag supprimé, liste vide, favicon introuvable, hors connexion, deux comptes (RLS)
+- [ ] `npm test`, `npx tsc --noEmit`, `npx expo lint`, `npx expo-doctor` sans erreur
+- [ ] `seed-demo.sql` sans vraie adresse e-mail ; `.env` absent du dépôt
+- [ ] Relecture de toute la documentation `docs/`
+
+Terminé quand : tous les parcours passent sur les deux plateformes.

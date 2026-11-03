@@ -2,7 +2,8 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { motion, radius, size, space } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
@@ -15,14 +16,14 @@ type ButtonProps = {
   icon?: SymbolViewProps['name'];
 };
 
-const variants = {
-  primary: { background: Colors.lime, pressed: Colors.limePressed, text: Colors.onLime },
-  secondary: { background: Colors.surfaceRaised, pressed: Colors.surfaceSunken, text: Colors.ink },
-  danger: { background: Colors.dangerSoft, pressed: Colors.dangerSoft, text: Colors.danger },
-} as const;
-
 export function Button({ label, onPress, variant = 'primary', disabled = false, icon }: ButtonProps) {
-  const colors = variants[variant];
+  const { colors } = useTheme();
+  const variants = {
+    primary: { background: colors.lime, pressed: colors.limePressed, text: colors.onLime, border: undefined },
+    secondary: { background: colors.surfaceRaised, pressed: colors.surfaceSunken, text: colors.ink, border: colors.lineStrong },
+    danger: { background: colors.dangerSoft, pressed: colors.dangerSoft, text: colors.danger, border: undefined },
+  };
+  const current = variants[variant];
 
   return (
     <Pressable
@@ -32,13 +33,13 @@ export function Button({ label, onPress, variant = 'primary', disabled = false, 
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        variant === 'secondary' && styles.outlined,
-        { backgroundColor: pressed ? colors.pressed : colors.background },
+        current.border && { borderWidth: 1, borderColor: current.border },
+        { backgroundColor: pressed ? current.pressed : current.background },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
-      {icon ? <SymbolView name={icon} tintColor={colors.text} size={20} /> : null}
-      <AppText variant="bodyLg" color={colors.text}>
+      {icon ? <SymbolView name={icon} tintColor={current.text} size={20} /> : null}
+      <AppText variant="bodyLg" color={current.text}>
         {label}
       </AppText>
     </Pressable>
@@ -47,20 +48,16 @@ export function Button({ label, onPress, variant = 'primary', disabled = false, 
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
-    borderRadius: Radius.pill,
-    paddingHorizontal: Spacing[6],
+    minHeight: size.field,
+    borderRadius: radius.pill,
+    paddingHorizontal: space[6],
     flexDirection: 'row',
-    gap: Spacing[2],
+    gap: space[2],
     alignItems: 'center',
     justifyContent: 'center',
   },
-  outlined: {
-    borderWidth: 1,
-    borderColor: Colors.lineStrong,
-  },
   pressed: {
-    transform: [{ scale: 0.97 }],
+    transform: [{ scale: motion.pressScale }],
   },
   disabled: {
     opacity: 0.4,

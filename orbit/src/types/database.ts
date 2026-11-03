@@ -43,6 +43,9 @@ export type Database = {
           is_paused: boolean;
           created_at: string;
           updated_at: string;
+          is_trial: boolean;
+          manage_url: string | null;
+          paused_at: string | null;
         };
         Insert: {
           id?: string;
@@ -56,6 +59,9 @@ export type Database = {
           is_paused?: boolean;
           created_at?: string;
           updated_at?: string;
+          is_trial?: boolean;
+          manage_url?: string | null;
+          paused_at?: string | null;
         };
         Update: {
           id?: string;
@@ -69,6 +75,9 @@ export type Database = {
           is_paused?: boolean;
           created_at?: string;
           updated_at?: string;
+          is_trial?: boolean;
+          manage_url?: string | null;
+          paused_at?: string | null;
         };
         Relationships: [
           {

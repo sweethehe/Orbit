@@ -1,12 +1,14 @@
 import { Text, type TextProps } from 'react-native';
 
-import { Colors, Typography, type TypographyVariant } from '@/constants/theme';
+import { type } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type AppTextProps = TextProps & {
-  variant?: TypographyVariant;
+  variant?: keyof typeof type;
   color?: string;
 };
 
-export function AppText({ variant = 'body', color = Colors.ink, style, ...rest }: AppTextProps) {
-  return <Text style={[Typography[variant], { color }, style]} {...rest} />;
+export function AppText({ variant = 'body', color, style, ...rest }: AppTextProps) {
+  const { colors } = useTheme();
+  return <Text style={[type[variant], { color: color ?? colors.ink }, style]} {...rest} />;
 }

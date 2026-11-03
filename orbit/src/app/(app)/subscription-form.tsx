@@ -13,13 +13,15 @@ import { Chip } from '@/components/chip';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SubscriptionIcon } from '@/components/subscription-icon';
 import { TextField } from '@/components/text-field';
-import { Colors, Fonts, Radius, Spacing, TouchMin } from '@/constants/theme';
+import { fonts, radius, size, space, tagColor } from '@/constants/theme';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
-import { formatEuro, monthlyTotal } from '@/lib/billing';
+import { useTheme } from '@/hooks/use-theme';
+import { daysUntil, formatEuro, monthlyCost, monthlyTotal } from '@/lib/billing';
 import { createSubscription } from '@/lib/subscriptions';
 import {
   normalizeWebsite,
   parsePrice,
+  validateManageUrl,
   validatePrice,
   validateSubscriptionName,
   validateWebsite,
@@ -40,6 +42,7 @@ const CYCLES: { value: BillingCycle; label: string }[] = [
 ];
 
 export default function SubscriptionFormScreen() {
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { subscriptions, tags } = useSubscriptions();
 
@@ -47,23 +50,32 @@ export default function SubscriptionFormScreen() {
   const [website, setWebsite] = useState('');
   const [priceText, setPriceText] = useState('');
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
+  const [isTrial, setIsTrial] = useState(false);
   const [startDate, setStartDate] = useState(new Date());
   const [tagId, setTagId] = useState<string | null>(null);
+  const [manageUrl, setManageUrl] = useState('');
   const [showIosCalendar, setShowIosCalendar] = useState(false);
-  // « tried » : l'utilisatrice a appuyé sur Ajouter ; « touched » : elle a quitté le champ.
+  // « tried » : appui sur Ajouter ; « touched » : le champ a été quitté.
   const [tried, setTried] = useState(false);
-  const [touched, setTouched] = useState({ price: false, website: false });
+  const [touched, setTouched] = useState({ price: false, website: false, manageUrl: false });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const nameError = validateSubscriptionName(name);
   const priceError = validatePrice(priceText);
   const websiteError = validateWebsite(website);
+  const manageUrlError = validateManageUrl(manageUrl);
   const price = parsePrice(priceText);
   const domain = website.trim() && !websiteError ? normalizeWebsite(website) : null;
-  const tagColor = tags.find((tag) => tag.id === tagId)?.color ?? null;
-  const totalAfter = monthlyTotal(subscriptions) + (price ? (cycle === 'monthly' ? price : price / 12) : 0);
-  const dateLabel = format(startDate, 'EEEE d MMMM yyyy', { locale: fr });
+  const tagColorId = tags.find((tag) => tag.id === tagId)?.color ?? null;
+  const startDay = format(startDate, 'yyyy-MM-dd');
+  const added = price
+    ? monthlyCost({ price, billing_cycle: cycle, start_date: startDay, is_paused: false, is_trial: isTrial })
+    : 0;
+  const totalAfter = monthlyTotal(subscriptions) + added;
+  const dateText = format(startDate, 'EEEE d MMMM yyyy', { locale: fr });
+  const dateLabel = `${daysUntil(startDate) === 0 ? 'Aujourd’hui · ' : ''}${dateText.charAt(0).toUpperCase()}${dateText.slice(1)}`;
+  const dateTitle = isTrial ? 'Fin de l’essai' : 'Premier prélèvement';
 
   function openCalendar() {
     if (Platform.OS === 'android') {
@@ -79,7 +91,7 @@ export default function SubscriptionFormScreen() {
 
   async function handleSubmit() {
     setTried(true);
-    if (nameError || priceError || websiteError || price === null) return;
+    if (nameError || priceError || websiteError || manageUrlError || price === null) return;
 
     setSubmitting(true);
     setFormError(null);
@@ -88,9 +100,11 @@ export default function SubscriptionFormScreen() {
         name: name.trim(),
         price,
         billing_cycle: cycle,
-        start_date: format(startDate, 'yyyy-MM-dd'),
+        start_date: startDay,
         tag_id: tagId,
         website: domain,
+        is_trial: isTrial,
+        manage_url: manageUrl.trim() || null,
       });
       router.back();
     } catch (error) {
@@ -100,12 +114,20 @@ export default function SubscriptionFormScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.handle} />
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: colors.surface }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
       <View style={styles.header}>
-        <AppText style={styles.title}>Nouvel abonnement</AppText>
-        <Pressable role="button" aria-label="Fermer" onPress={() => router.back()} style={styles.close}>
-          <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={Colors.ink} size={18} />
+        <AppText style={styles.title} role="heading">
+          Nouvel abonnement
+        </AppText>
+        <Pressable
+          role="button"
+          aria-label="Fermer"
+          onPress={() => router.back()}
+          style={[styles.close, { backgroundColor: colors.surfaceSunken }]}>
+          <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={colors.ink} size={18} />
         </Pressable>
       </View>
 
@@ -120,7 +142,7 @@ export default function SubscriptionFormScreen() {
             maxLength={50}
           />
           <View style={styles.wrap}>
-            <AppText variant="caption" color={Colors.inkMuted}>
+            <AppText variant="caption" color={colors.inkMuted}>
               Populaires :
             </AppText>
             {POPULAR.map((item) => (
@@ -153,7 +175,7 @@ export default function SubscriptionFormScreen() {
           keyboardType="url"
           autoCapitalize="none"
           autoCorrect={false}
-          leading={<SubscriptionIcon key={domain ?? ''} name={name || '?'} website={domain} tagColor={tagColor} small />}
+          leading={<SubscriptionIcon key={domain ?? ''} name={name || '?'} website={domain} tagColorId={tagColorId} small />}
         />
 
         <View style={styles.row}>
@@ -166,51 +188,73 @@ export default function SubscriptionFormScreen() {
               onBlur={() => setTouched((t) => ({ ...t, price: true }))}
               keyboardType="decimal-pad"
               trailing={
-                <AppText variant="bodyLg" color={Colors.inkMuted}>
+                <AppText variant="bodyLg" color={colors.inkMuted} style={styles.euro}>
                   €
                 </AppText>
               }
             />
           </View>
           <View style={[styles.half, styles.group]}>
-            <AppText variant="label" color={Colors.inkMuted}>
+            <AppText variant="label" color={colors.inkMuted}>
               Fréquence
             </AppText>
             <SegmentedControl options={CYCLES} value={cycle} onChange={setCycle} label="Fréquence" />
           </View>
         </View>
         {(tried || touched.price) && priceError ? (
-          <AppText variant="caption" color={Colors.danger} style={styles.priceError}>
+          <AppText variant="caption" color={colors.danger} style={styles.priceError}>
             {priceError}
           </AppText>
         ) : null}
 
+        <Pressable
+          role="checkbox"
+          aria-checked={isTrial}
+          onPress={() => setIsTrial((on) => !on)}
+          style={styles.checkRow}>
+          <View
+            style={[
+              styles.check,
+              { borderColor: isTrial ? colors.ink : colors.lineStrong, backgroundColor: isTrial ? colors.ink : colors.surfaceRaised },
+            ]}>
+            {isTrial ? <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} tintColor={colors.surface} size={14} /> : null}
+          </View>
+          <View style={styles.checkText}>
+            <AppText variant="bodyLg">Essai gratuit</AppText>
+            <AppText variant="caption" color={colors.inkMuted}>
+              Orbit te prévient avant la fin de l’essai.
+            </AppText>
+          </View>
+        </Pressable>
+
         <View style={styles.group}>
-          <AppText variant="label" color={Colors.inkMuted}>
-            Date du premier prélèvement
+          <AppText variant="label" color={colors.inkMuted}>
+            {dateTitle}
           </AppText>
           <Pressable
             role="button"
-            aria-label={`Date du premier prélèvement : ${dateLabel}. Ouvrir le calendrier`}
+            aria-label={`${dateTitle} : ${dateLabel}. Ouvrir le calendrier`}
             onPress={openCalendar}
-            style={({ pressed }) => [styles.dateButton, pressed && styles.datePressed]}>
-            <SymbolView name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }} tintColor={Colors.inkMuted} size={18} />
-            <AppText variant="bodyLg">{dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</AppText>
+            style={({ pressed }) => [
+              styles.dateButton,
+              { borderColor: colors.lineStrong, backgroundColor: pressed ? colors.surfaceSunken : colors.surfaceRaised },
+            ]}>
+            <SymbolView name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }} tintColor={colors.inkMuted} size={18} />
+            <AppText variant="bodyLg">{dateLabel}</AppText>
           </Pressable>
           {showIosCalendar ? (
             <DateTimePicker
               value={startDate}
               mode="date"
               display="inline"
-              accentColor={Colors.ink}
-              themeVariant="light"
+              accentColor={colors.ink}
               onValueChange={(_event, date) => setStartDate(date)}
             />
           ) : null}
         </View>
 
         <View style={styles.group}>
-          <AppText variant="label" color={Colors.inkMuted}>
+          <AppText variant="label" color={colors.inkMuted}>
             Tag (optionnel)
           </AppText>
           <View style={styles.wrap}>
@@ -219,7 +263,7 @@ export default function SubscriptionFormScreen() {
               <Chip
                 key={tag.id}
                 label={tag.name}
-                dotColor={tag.color}
+                dotColor={tagColor(tag.color)}
                 selected={tagId === tag.id}
                 onPress={() => setTagId(tag.id)}
               />
@@ -227,24 +271,40 @@ export default function SubscriptionFormScreen() {
           </View>
         </View>
 
-        {price ? (
-          <AppText variant="caption" color={Colors.inkMuted} style={styles.after}>
-            {'Ton total passera à '}
-            <AppText variant="caption" style={styles.bold}>
-              {formatEuro(totalAfter)}
-            </AppText>
-            {' par mois'}
-          </AppText>
-        ) : null}
+        <TextField
+          label="Lien de gestion (facultatif)"
+          placeholder="https://…"
+          value={manageUrl}
+          onChangeText={setManageUrl}
+          onBlur={() => setTouched((t) => ({ ...t, manageUrl: true }))}
+          error={tried || touched.manageUrl ? manageUrlError : undefined}
+          help="La page de ton compte chez le service, pour le gérer ou le résilier."
+          keyboardType="url"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
 
         {formError ? (
-          <AppText variant="caption" color={Colors.danger} style={styles.after}>
+          <AppText variant="caption" color={colors.danger} style={styles.centered}>
             {formError}
           </AppText>
         ) : null}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing[2] }]}>
+      <View
+        style={[
+          styles.footer,
+          { paddingBottom: insets.bottom + space[2], backgroundColor: colors.surface, borderTopColor: colors.line },
+        ]}>
+        {price ? (
+          <AppText variant="caption" color={colors.inkMuted} style={styles.centered}>
+            {'Ton total passera à '}
+            <AppText variant="caption" color={colors.ink} style={styles.bold}>
+              {formatEuro(totalAfter)}
+            </AppText>
+            {' par mois'}
+          </AppText>
+        ) : null}
         <Button label="Ajouter l’abonnement" onPress={handleSubmit} disabled={submitting} />
       </View>
     </KeyboardAvoidingView>
@@ -254,42 +314,39 @@ export default function SubscriptionFormScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: Colors.surface,
   },
   handle: {
     alignSelf: 'center',
     width: 36,
     height: 5,
-    marginTop: Spacing[2],
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.lineStrong,
+    marginTop: space[2],
+    borderRadius: radius.pill,
     opacity: 0.5,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing[5],
-    paddingVertical: Spacing[2],
+    paddingHorizontal: space[5],
+    paddingVertical: space[2],
   },
   title: {
-    fontFamily: Fonts.displaySemiBold,
+    fontFamily: fonts.display,
     fontSize: 22,
     lineHeight: 28,
   },
   close: {
-    width: TouchMin,
-    height: TouchMin,
-    borderRadius: Radius.pill,
+    width: size.touchMin,
+    height: size.touchMin,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surfaceSunken,
   },
   content: {
     gap: 18,
-    paddingHorizontal: Spacing[5],
-    paddingTop: Spacing[2],
-    paddingBottom: Spacing[5],
+    paddingHorizontal: space[5],
+    paddingTop: space[2],
+    paddingBottom: space[5],
   },
   group: {
     gap: 6,
@@ -302,38 +359,53 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
-    gap: Spacing[3],
+    gap: space[3],
   },
   half: {
     flex: 1,
   },
+  euro: {
+    marginRight: space[3],
+  },
   priceError: {
     marginTop: -12,
   },
-  dateButton: {
-    height: 52,
+  checkRow: {
+    minHeight: size.touchMin,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing[3],
-    paddingHorizontal: Spacing[4],
+    gap: space[3],
+  },
+  check: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkText: {
+    flex: 1,
+  },
+  dateButton: {
+    height: size.field,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingHorizontal: space[4],
     borderWidth: 1,
-    borderColor: Colors.lineStrong,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surfaceRaised,
+    borderRadius: radius.md,
   },
-  datePressed: {
-    backgroundColor: Colors.surfaceSunken,
-  },
-  after: {
+  centered: {
     textAlign: 'center',
   },
   bold: {
-    fontFamily: Fonts.sansBold,
-    color: Colors.ink,
+    fontFamily: fonts.sansBold,
   },
   footer: {
-    paddingTop: Spacing[3],
-    paddingHorizontal: Spacing[5],
-    backgroundColor: Colors.surface,
+    gap: space[2],
+    paddingTop: space[3],
+    paddingHorizontal: space[5],
+    borderTopWidth: 1,
   },
 });

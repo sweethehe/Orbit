@@ -2,9 +2,9 @@ import type { PostgrestError } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
 import type { Tag } from '@/types/database';
-import type { TagColor } from '@/constants/theme';
+import type { TagColorId } from '@/constants/theme';
 
-export type TagInput = { name: string; color: TagColor };
+export type TagInput = { name: string; color: TagColorId };
 
 export async function fetchTags(): Promise<Tag[]> {
   const { data, error } = await supabase.from('tags').select('*').order('name');
@@ -38,5 +38,5 @@ export async function deleteTag(id: string): Promise<void> {
 // 23505 : code Postgres d'une contrainte unique non respectée, ici unique (user_id, name).
 function tagError(error: PostgrestError): Error {
   if (error.code === '23505') return new Error('Un tag porte déjà ce nom.');
-  return new Error('Impossible d’enregistrer le tag. Vérifiez votre connexion et réessayez.');
+  return new Error('Ça n’a pas marché, réessaie.');
 }

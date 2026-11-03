@@ -4,11 +4,11 @@
 -- Les dates sont calculées à partir d'aujourd'hui pour montrer chaque rappel.
 
 with me as (
-  select id from auth.users where email = 'missanonymeuh@gmail.com'
+  select id from auth.users where email = 'ton.email@exemple.com'
 ),
 streaming as (
   insert into public.tags (user_id, name, color)
-  select id, 'Streaming', '#C9372F' from me
+  select id, 'Streaming', 'coral' from me
   returning id, user_id
 )
 insert into public.subscriptions (user_id, name, price, billing_cycle, start_date, tag_id, website, is_paused)

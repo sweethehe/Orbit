@@ -1,23 +1,33 @@
 export const PASSWORD_MIN_LENGTH = 6;
 
 export function validateEmail(email: string): string | undefined {
-  if (!email.trim()) return 'Saisissez votre e-mail.';
+  if (!email.trim()) return 'Indique ton e-mail.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return 'Cet e-mail n’est pas valide.';
 }
 
+export function validatePassword(password: string): string | undefined {
+  if (!password) return 'Indique ton mot de passe.';
+}
+
 export function validateNewPassword(password: string): string | undefined {
-  if (password.length < PASSWORD_MIN_LENGTH) {
-    return `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères.`;
-  }
+  if (password.length < PASSWORD_MIN_LENGTH) return `${PASSWORD_MIN_LENGTH} caractères minimum.`;
 }
 
 export function validatePasswordConfirmation(password: string, confirmation: string): string | undefined {
   if (confirmation !== password) return 'Les mots de passe ne correspondent pas.';
 }
 
+export function validateFirstName(firstName: string): string | undefined {
+  if (!firstName.trim()) return 'Indique ton prénom.';
+}
+
+export function validateLastName(lastName: string): string | undefined {
+  if (!lastName.trim()) return 'Indique ton nom.';
+}
+
 export function validateSubscriptionName(name: string): string | undefined {
   if (!name.trim()) return 'Donne un nom au service, par ex. Spotify.';
-  if (name.trim().length > 50) return 'Le nom ne doit pas dépasser 50 caractères.';
+  if (name.trim().length > 50) return '50 caractères maximum.';
 }
 
 // Accepte « 9,99 » comme « 9.99 » ; renvoie null si le texte n'est pas un prix valide.
@@ -48,7 +58,12 @@ export function validateWebsite(text: string): string | undefined {
   }
 }
 
+export function validateManageUrl(text: string): string | undefined {
+  if (!text.trim()) return undefined;
+  if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(text.trim())) return 'L’adresse doit commencer par https://';
+}
+
 export function validateTagName(name: string): string | undefined {
-  if (!name.trim()) return 'Saisissez un nom de tag.';
-  if (name.trim().length > 30) return 'Le nom ne doit pas dépasser 30 caractères.';
+  if (!name.trim()) return 'Donne un nom au tag.';
+  if (name.trim().length > 30) return '30 caractères maximum.';
 }

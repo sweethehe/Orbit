@@ -1,48 +1,47 @@
-import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
-import { Colors, Fonts } from '@/constants/theme';
+import { fonts, size } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
-export const TAB_BAR_HEIGHT = 56;
-
-type Tab = {
-  label: string;
-  icon: SymbolViewProps['name'];
-  active?: boolean;
-  onPress?: () => void;
+const icons: Record<string, SymbolViewProps['name']> = {
+  index: { ios: 'rectangle.grid.1x2', android: 'view_agenda', web: 'view_agenda' },
+  statistics: { ios: 'chart.pie', android: 'pie_chart', web: 'pie_chart' },
+  profile: { ios: 'person', android: 'person', web: 'person' },
 };
 
-// Barre du bas des maquettes. Seul l'accueil l'affiche ; « Statistiques » est hors V1 et ne fait rien.
-const tabs: Tab[] = [
-  { label: 'Abonnements', icon: { ios: 'rectangle.grid.1x2', android: 'view_agenda', web: 'view_agenda' }, active: true },
-  { label: 'Statistiques', icon: { ios: 'chart.pie', android: 'pie_chart', web: 'pie_chart' } },
-  { label: 'Profil', icon: { ios: 'person', android: 'person', web: 'person' }, onPress: () => router.push('/profile') },
-];
-
-export function TabBar() {
-  const insets = useSafeAreaInsets();
+// Barre d'onglets de la maquette, donnée aux onglets d'Expo Router par la prop `tabBar`.
+export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const { colors } = useTheme();
 
   return (
-    <View style={[styles.bar, { height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }]}>
-      {tabs.map((tab) => {
-        const color = tab.active ? Colors.ink : Colors.inkMuted;
+    <View
+      style={[
+        styles.bar,
+        {
+          height: size.tabBar + insets.bottom,
+          paddingBottom: insets.bottom,
+          backgroundColor: colors.navBg,
+          borderTopColor: colors.navLine,
+        },
+      ]}>
+      {state.routes.map((route, index) => {
+        const focused = state.index === index;
+        const label = descriptors[route.key].options.title ?? route.name;
+        const color = focused ? colors.navActive : colors.navMuted;
+
+        function onPress() {
+          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+        }
+
         return (
-          <Pressable
-            key={tab.label}
-            role="tab"
-            aria-label={tab.label}
-            aria-selected={tab.active}
-            onPress={tab.onPress}
-            style={styles.tab}>
-            <SymbolView name={tab.icon} tintColor={color} size={22} />
-            <AppText
-              variant="caption"
-              color={color}
-              style={{ fontFamily: tab.active ? Fonts.sansBold : Fonts.sansMedium }}>
-              {tab.label}
+          <Pressable key={route.key} role="tab" aria-label={label} aria-selected={focused} onPress={onPress} style={styles.tab}>
+            <SymbolView name={icons[route.name]} tintColor={color} size={22} />
+            <AppText variant="caption" color={color} style={{ fontFamily: focused ? fonts.sansBold : fonts.sansMedium }}>
+              {label}
             </AppText>
           </Pressable>
         );
@@ -53,14 +52,8 @@ export function TabBar() {
 
 const styles = StyleSheet.create({
   bar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     flexDirection: 'row',
-    backgroundColor: Colors.surfaceRaised,
     borderTopWidth: 1,
-    borderTopColor: Colors.line,
   },
   tab: {
     flex: 1,

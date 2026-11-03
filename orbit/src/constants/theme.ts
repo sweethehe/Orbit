@@ -1,94 +1,194 @@
-export const Colors = {
-  surface: '#F5F3EE',
-  surfaceRaised: '#FFFFFF',
-  surfaceSunken: '#ECE9E2',
-  line: '#E2DED5',
-  lineStrong: '#8A877F',
-  ink: '#14152B',
-  inkMuted: '#5E6072',
-  night: '#16173A',
-  onNight: '#F5F3EE',
-  onNightMuted: '#B9BBD6',
-  nightLine: 'rgba(185, 187, 214, 0.2)',
-  lime: '#C8F25A',
-  onLime: '#14152B',
-  limePressed: '#B3DC45',
-  limeSoft: '#EEF9D2',
-  limeInk: '#4D5A1A',
-  danger: '#BF332B',
-  dangerSoft: '#FBE6E4',
-  pressed: '#14152B0F',
-  scrim: '#0F101473',
-  onTag: '#FFFFFF',
+/**
+ * Orbit — thème centralisé.
+ * Seul fichier de l'app qui contient des valeurs hexadécimales.
+ * Les composants lisent les couleurs via `useTheme()` (voir src/hooks/use-theme.tsx).
+ */
+import { Platform, TextStyle } from 'react-native';
+
+const light = {
+  surface: '#f5f3ee',
+  surfaceRaised: '#ffffff',
+  surfaceSunken: '#ece9e2',
+  line: '#e2ded5', // séparateurs uniquement
+  lineStrong: '#8a877f', // bordure de champ au repos (≥ 3:1)
+  ink: '#14152b',
+  inkMuted: '#5e6072',
+  night: '#16173a',
+  onNight: '#f5f3ee',
+  onNightMuted: '#b9bbd6',
+  nightLine: 'rgba(185,187,214,0.2)',
+  lime: '#bfe36b', // action : boutons, +, onglet actif
+  limePressed: '#afd35c',
+  // Barre d'onglets : actif en ink (clair) / lime (sombre)
+  navBg: '#ffffff',
+  navLine: '#e2ded5',
+  navMuted: '#5e6072',
+  navActive: '#14152b',
+  onLime: '#14152b',
+  limeSoft: '#c9df94', // en clair : lime doux plein + texte ink (12,3:1)
+  limeInk: '#14152b',
+  trialBg: '#ebe8ff',
+  trialInk: '#4a35c8',
+  bubble: '#ece9e2', // erreur, aucun résultat, notifications coupées
+  bubbleInk: '#14152b',
+  danger: '#bf332b', // corrigé : 4,71:1 sur dangerSoft
+  onDanger: '#ffffff',
+  dangerSoft: '#fbe6e4',
+  warning: '#a84b07', // « Dans 2–3 jours », budget dépassé (≥ 5:1)
+  warningSoft: '#fdf0dc',
+  warningOnNight: '#ffb547',
+  pressed: 'rgba(20,21,43,0.06)', // voile iOS + ripple Android
+  scrim: 'rgba(15,16,20,0.45)',
+  skeleton: '#e7e3da',
+  skeletonHighlight: '#f3f0e9',
+  onTag: '#ffffff',
+};
+
+type Palette = typeof light;
+
+const dark: Palette = {
+  surface: '#0f1014',
+  surfaceRaised: '#1a1b21',
+  surfaceSunken: '#08090c',
+  line: '#2a2c34',
+  lineStrong: '#6d6f80',
+  ink: '#f2f1ec',
+  inkMuted: '#a3a5b4',
+  night: '#1e1f44',
+  onNight: '#f5f3ee',
+  onNightMuted: '#b9bbd6',
+  nightLine: 'rgba(185,187,214,0.2)',
+  lime: '#bfe36b',
+  limePressed: '#cdea86',
+  navBg: '#1a1b21',
+  navLine: '#2a2c34',
+  navMuted: '#a3a5b4',
+  navActive: '#bfe36b',
+  onLime: '#14152b',
+  limeSoft: '#262d1c',
+  limeInk: '#c9df94',
+  trialBg: '#262352',
+  trialInk: '#c4bcff',
+  bubble: '#24252e',
+  bubbleInk: '#f2f1ec',
+  danger: '#ff7a70',
+  onDanger: '#14152b',
+  dangerSoft: '#3a1714',
+  warning: '#f5a524',
+  warningSoft: '#3a2a0c',
+  warningOnNight: '#ffb547',
+  pressed: 'rgba(242,241,236,0.08)',
+  scrim: 'rgba(0,0,0,0.6)',
+  skeleton: '#22232b',
+  skeletonHighlight: '#2c2d36',
+  onTag: '#ffffff',
+};
+
+/**
+ * Les 8 couleurs proposées à la création d'un tag (colonne tags.color),
+ * identiques dans les deux thèmes, toujours avec onTag dessus (≥ 5:1).
+ */
+export const tagColors = {
+  indigo: { label: 'Indigo', color: '#4c4fb8' },
+  lavender: { label: 'Lavande', color: '#7352c2' },
+  plum: { label: 'Prune', color: '#963d79' },
+  coral: { label: 'Corail', color: '#bd4638' },
+  amber: { label: 'Ambre', color: '#9c5c0c' },
+  olive: { label: 'Olive', color: '#5c6b12' },
+  pine: { label: 'Sapin', color: '#1f6b59' },
+  ocean: { label: 'Océan', color: '#1d628e' },
+} as const;
+export type TagColorId = keyof typeof tagColors;
+/** Abonnement sans tag : initiale sur gris, « Sans tag » dans les statistiques. */
+export const noTagColor = '#5e6072';
+export const tagColor = (id?: string | null) => (id && id in tagColors ? tagColors[id as TagColorId].color : noTagColor);
+
+export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 } as const;
+export const radius = { sm: 10, md: 14, lg: 22, xl: 32, pill: 999 } as const;
+
+export const size = {
+  touchMin: 44, // cible minimale
+  tile: 44, // tuile favicon / monogramme
+  fab: 60,
+  field: 52,
+  tabBar: 56, // + insets.bottom
+  listBottom: 108, // paddingBottom de la FlatList (+ insets.bottom) : le + ne cache rien
 } as const;
 
-// Ordre et valeurs à garder identiques à la contrainte CHECK de la table `tags`.
-export const TagColors = [
-  '#C9372F',
-  '#B4317A',
-  '#2F62D9',
-  '#6B46D6',
-  '#0E7A6D',
-  '#3F7D20',
-  '#A65A08',
-  '#5E6072',
-] as const;
+/** hitSlop pour les puces plus petites que 44. */
+export const hitSlop = {
+  chip: { top: 2, bottom: 2, left: 0, right: 0 }, // puce 40
+  chipSmall: { top: 4, bottom: 4, left: 2, right: 2 }, // puce 36
+} as const;
 
-export type TagColor = (typeof TagColors)[number];
-
-// Avec des polices chargées par useFonts, chaque graisse est une famille distincte :
-// on ne règle donc jamais fontWeight, sinon Android simule un gras par-dessus.
-export const Fonts = {
-  displaySemiBold: 'SpaceGrotesk_600SemiBold',
+/** Noms exposés par @expo-google-fonts (useFonts dans _layout.tsx). */
+export const fonts = {
+  display: 'SpaceGrotesk_600SemiBold',
   displayBold: 'SpaceGrotesk_700Bold',
-  sansRegular: 'PlusJakartaSans_400Regular',
+  sans: 'PlusJakartaSans_400Regular',
   sansMedium: 'PlusJakartaSans_500Medium',
-  sansSemiBold: 'PlusJakartaSans_600SemiBold',
+  sansSemi: 'PlusJakartaSans_600SemiBold',
   sansBold: 'PlusJakartaSans_700Bold',
 } as const;
 
-export const Typography = {
-  amountHero: { fontFamily: Fonts.displaySemiBold, fontSize: 52, lineHeight: 56 },
-  titleLg: { fontFamily: Fonts.displaySemiBold, fontSize: 28, lineHeight: 34 },
-  titleMd: { fontFamily: Fonts.displaySemiBold, fontSize: 20, lineHeight: 26 },
-  amount: { fontFamily: Fonts.displaySemiBold, fontSize: 17, lineHeight: 22 },
-  monogram: { fontFamily: Fonts.displayBold, fontSize: 20, lineHeight: 20 },
-  bodyLg: { fontFamily: Fonts.sansSemiBold, fontSize: 16, lineHeight: 22 },
-  body: { fontFamily: Fonts.sansRegular, fontSize: 15, lineHeight: 22 },
-  label: { fontFamily: Fonts.sansSemiBold, fontSize: 13, lineHeight: 18 },
-  caption: { fontFamily: Fonts.sansMedium, fontSize: 12, lineHeight: 16 },
-  overline: {
-    fontFamily: Fonts.sansBold,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 0.88,
-    textTransform: 'uppercase',
-  },
+const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
+
+export const type = {
+  amountHero: { fontFamily: fonts.display, fontSize: 52, lineHeight: 56, letterSpacing: -1.56, ...tabular },
+  titleLg: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.56 },
+  titleMd: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
+  amount: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, ...tabular },
+  monogram: { fontFamily: fonts.displayBold, fontSize: 20, lineHeight: 20 },
+  bodyLg: { fontFamily: fonts.sansSemi, fontSize: 16, lineHeight: 22 },
+  body: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22 },
+  label: { fontFamily: fonts.sansSemi, fontSize: 13, lineHeight: 18 },
+  caption: { fontFamily: fonts.sansMedium, fontSize: 12, lineHeight: 16 },
+  overline: { fontFamily: fonts.sansBold, fontSize: 11, lineHeight: 14, letterSpacing: 0.88, textTransform: 'uppercase' },
+} satisfies Record<string, TextStyle>;
+
+export const shadow = {
+  fab: Platform.select({
+    ios: { shadowColor: '#14152b', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 8 } },
+    default: { elevation: 6 },
+  }),
+};
+
+/** Durées du catalogue d'animations (ms) ; toutes réduites à un fondu si useReducedMotion(). */
+export const motion = {
+  press: 120, pressScale: 0.97,
+  toggle: 200, tagSlide: 200, toastIn: 200, toastLife: 5000,
+  row: 250, rowStagger: 40, rowStaggerMax: 8,
+  badgePop: 300, splashFade: 300, themeFade: 300, dialogIn: 200,
+  periodSwitch: 400, saveCheck: 400,
+  counter: 600, budgetBar: 600, rings: 700, lockClose: 600,
+  busyOrbit: 1200, skeletonShimmer: 1200, emptyOrbit: 8000,
+  // Lancement (maquette) : anneau 4 s par tour, satellite du logo 1,6 s, sortie à 3,4 s.
+  splashOrbit: 4000, splashSatellite: 1600, splashExitAt: 3400, splashMax: 8000,
+  // Présentation et verrouillage (maquette).
+  onboardingEnter: 500, onboardingFloat: 5000, onboardingDrop: 700, onboardingFill: 1200,
+  demoSwipe: 4200, pressRing: 1600, faceScan: 1800, facePulse: 2400,
 } as const;
 
-export type TypographyVariant = keyof typeof Typography;
+export const palettes = { light, dark };
+export type ColorScheme = keyof typeof palettes;
+export type ThemePreference = ColorScheme | 'auto';
 
-export const Spacing = {
-  1: 4,
-  2: 8,
-  3: 12,
-  4: 16,
-  5: 20,
-  6: 24,
-  8: 32,
-} as const;
+export function makeTheme(scheme: ColorScheme) {
+  return { scheme, colors: palettes[scheme], tagColors, tagColor, space, radius, size, type, shadow, hitSlop, motion };
+}
+export type Theme = ReturnType<typeof makeTheme>;
 
-export const Radius = {
-  sm: 10,
-  md: 14,
-  lg: 22,
-  xl: 32,
-  pill: 999,
-} as const;
+/** Formats français. */
+export const formatEUR = (value: number) =>
+  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(value);
 
-export const Shadows = {
-  card: '0 1px 2px rgba(20, 21, 43, 0.04)',
-  fab: '0 8px 20px rgba(20, 21, 43, 0.18)',
-} as const;
-
-export const TouchMin = 44;
+/** Rappel affiché sous le nom (règle « Rappel affiché » du cahier des charges). */
+export type ReminderTone = 'muted' | 'normal' | 'warning' | 'badge';
+export function reminderTone(days: number, isTrial: boolean): ReminderTone {
+  if (days <= 1) return 'badge'; // « Aujourd'hui », « Demain », « Fin demain »…
+  if (days <= 3) return 'warning';
+  if (isTrial || days <= 7) return 'normal';
+  return 'muted';
+}
+export const reminderColor = (tone: ReminderTone, c: Palette) =>
+  tone === 'warning' ? c.warning : tone === 'normal' ? c.ink : tone === 'badge' ? c.danger : c.inkMuted;

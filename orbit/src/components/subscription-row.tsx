@@ -1,9 +1,11 @@
+import { SymbolView } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { SubscriptionIcon } from '@/components/subscription-icon';
-import { Colors, Fonts, Radius, Shadows, Spacing } from '@/constants/theme';
-import { formatEuro, formatShortDate, nextBillingDate, reminderLabel } from '@/lib/billing';
+import { fonts, radius, reminderColor, reminderTone, size, space } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { formatEuro, isInTrial, reminder, spokenLabel } from '@/lib/billing';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
 
 type SubscriptionRowProps = {
@@ -11,48 +13,63 @@ type SubscriptionRowProps = {
 };
 
 export function SubscriptionRow({ subscription }: SubscriptionRowProps) {
+  const { colors } = useTheme();
   const paused = subscription.is_paused;
-  const billingDate = nextBillingDate(subscription);
-  const reminder = reminderLabel(billingDate);
-  const date = formatShortDate(billingDate);
-  // Comme la maquette : « Aujourd'hui » et « Demain » passent dans un badge rouge, les autres rappels restent en texte.
-  const urgent = !paused && (reminder === 'Aujourd’hui' || reminder === 'Demain');
-  const caption = paused ? 'exclu du total' : urgent || !reminder ? date : `${reminder} · ${date}`;
+  const trial = isInTrial(subscription);
+  const r = reminder(subscription);
+  const tone = reminderTone(r.days, r.trial);
+  // La couleur renforce le texte (gris, normal, orange) ; elle ne porte jamais seule l'information.
+  const textColor = paused || r.badge ? colors.inkMuted : reminderColor(tone, colors);
+  const strong = !paused && !r.badge && tone === 'warning';
 
   return (
-    <View style={[styles.row, paused && styles.pausedRow]}>
+    <View
+      accessible
+      aria-label={spokenLabel(subscription)}
+      style={[styles.row, { backgroundColor: paused ? colors.surfaceSunken : colors.surfaceRaised }]}>
       <View style={paused && styles.pausedIcon}>
         <SubscriptionIcon
           name={subscription.name}
           website={subscription.website}
-          tagColor={subscription.tag?.color ?? null}
+          tagColorId={subscription.tag?.color ?? null}
         />
       </View>
       <View style={styles.text}>
-        <AppText variant="bodyLg" numberOfLines={1} color={paused ? Colors.inkMuted : Colors.ink}>
+        <AppText variant="bodyLg" numberOfLines={1} color={paused ? colors.inkMuted : colors.ink}>
           {subscription.name}
         </AppText>
         <View style={styles.captionRow}>
-          {urgent ? (
-            <AppText variant="caption" color={Colors.danger} style={[styles.badge, styles.urgentBadge]}>
-              {reminder}
-            </AppText>
+          {trial ? (
+            <View style={[styles.badge, styles.trialBadge, { backgroundColor: colors.trialBg }]}>
+              <SymbolView name={{ ios: 'gift', android: 'redeem', web: 'redeem' }} tintColor={colors.trialInk} size={12} />
+              <AppText variant="caption" color={colors.trialInk} style={styles.badgeText}>
+                Essai
+              </AppText>
+            </View>
           ) : null}
           {paused ? (
-            <AppText variant="caption" color={Colors.limeInk} style={[styles.badge, styles.pausedBadge]}>
-              En pause
-            </AppText>
+            <View style={[styles.badge, { backgroundColor: colors.limeSoft }]}>
+              <AppText variant="caption" color={colors.limeInk} style={styles.badgeText}>
+                En pause
+              </AppText>
+            </View>
+          ) : r.badge ? (
+            <View style={[styles.badge, { backgroundColor: colors.dangerSoft }]}>
+              <AppText variant="caption" color={colors.danger} style={styles.badgeText}>
+                {r.badge}
+              </AppText>
+            </View>
           ) : null}
-          <AppText variant="caption" color={Colors.inkMuted}>
-            {caption}
+          <AppText variant="caption" color={textColor} style={strong && styles.strong} numberOfLines={1}>
+            {paused ? 'exclu du total' : r.text}
           </AppText>
         </View>
       </View>
       <View style={styles.amount}>
-        <AppText variant="amount" color={paused ? Colors.inkMuted : Colors.ink}>
+        <AppText variant="amount" color={paused ? colors.inkMuted : colors.ink}>
           {formatEuro(subscription.price)}
         </AppText>
-        <AppText variant="caption" color={Colors.inkMuted}>
+        <AppText variant="caption" color={colors.inkMuted}>
           {subscription.billing_cycle === 'monthly' ? '/ mois' : '/ an'}
         </AppText>
       </View>
@@ -65,18 +82,11 @@ const styles = StyleSheet.create({
     minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing[3],
+    gap: space[3],
     paddingVertical: 10,
     paddingLeft: 10,
-    paddingRight: Spacing[4],
-    borderRadius: Radius.lg,
-    backgroundColor: Colors.surfaceRaised,
-    boxShadow: Shadows.card,
-  },
-  // Ligne « enfoncée » : fond plus foncé que les lignes actives, sans ombre.
-  pausedRow: {
-    backgroundColor: Colors.surfaceSunken,
-    boxShadow: 'none',
+    paddingRight: space[4],
+    borderRadius: radius.lg,
   },
   pausedIcon: {
     opacity: 0.45,
@@ -91,19 +101,24 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   badge: {
-    fontFamily: Fonts.sansSemiBold,
-    borderRadius: Radius.pill,
-    paddingHorizontal: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
     paddingVertical: 1,
-    overflow: 'hidden',
   },
-  urgentBadge: {
-    backgroundColor: Colors.dangerSoft,
+  trialBadge: {
+    paddingLeft: 6,
   },
-  pausedBadge: {
-    backgroundColor: Colors.limeSoft,
+  badgeText: {
+    fontFamily: fonts.sansSemi,
+  },
+  strong: {
+    fontFamily: fonts.sansBold,
   },
   amount: {
     alignItems: 'flex-end',
+    minWidth: size.touchMin,
   },
 });

@@ -1,12 +1,16 @@
 import {
   annualCost,
+  costByTag,
   formatAmount,
   formatEuro,
   formatShortDate,
+  isInTrial,
+  monthlyCost,
   monthlyTotal,
   nextBillingDate,
-  reminderLabel,
+  reminder,
   sortSubscriptions,
+  spokenLabel,
   upcomingWeek,
 } from '@/lib/billing';
 import type { BillingCycle } from '@/types/database';
@@ -20,6 +24,7 @@ function sub(overrides: {
   billing_cycle?: BillingCycle;
   start_date?: string;
   is_paused?: boolean;
+  is_trial?: boolean;
 }) {
   return {
     name: 'Netflix',
@@ -27,6 +32,7 @@ function sub(overrides: {
     billing_cycle: 'monthly' as BillingCycle,
     start_date: '2026-01-15',
     is_paused: false,
+    is_trial: false,
     ...overrides,
   };
 }
@@ -66,17 +72,87 @@ describe('nextBillingDate', () => {
   });
 });
 
-describe('reminderLabel', () => {
+describe('reminder', () => {
   const today = day(2026, 10, 29);
 
   it.each([
-    [day(2026, 10, 29), 'Aujourd’hui'],
-    [day(2026, 10, 30), 'Demain'],
-    [day(2026, 10, 31), 'Dans 2 jours'],
-    [day(2026, 11, 5), 'Dans 7 jours'],
-    [day(2026, 11, 6), null],
-  ])('pour le %s renvoie %s', (billingDate, expected) => {
-    expect(reminderLabel(billingDate, today)).toBe(expected);
+    ['2026-01-29', 'Aujourd’hui', '29 oct.'],
+    ['2026-01-30', 'Demain', '30 oct.'],
+    ['2026-01-31', null, 'Dans 2 jours'],
+    ['2026-01-05', null, 'Dans 7 jours'],
+    ['2026-01-06', null, '6 nov.'],
+  ])('abonnement du %s : badge %s, texte %s', (start, badge, text) => {
+    const r = reminder(sub({ start_date: start }), today);
+    expect(r.badge).toBe(badge);
+    expect(r.text).toBe(text);
+    expect(r.trial).toBe(false);
+  });
+
+  it.each([
+    ['2026-10-29', 'Fin aujourd’hui', '29 oct.'],
+    ['2026-10-30', 'Fin demain', '30 oct.'],
+    ['2026-11-03', null, '5 jours d’essai restants'],
+  ])('essai finissant le %s : badge %s, texte %s', (end, badge, text) => {
+    const r = reminder(sub({ is_trial: true, start_date: end }), today);
+    expect(r.badge).toBe(badge);
+    expect(r.text).toBe(text);
+    expect(r.trial).toBe(true);
+  });
+
+  it('un essai terminé redevient un abonnement normal', () => {
+    const r = reminder(sub({ is_trial: true, start_date: '2026-09-01' }), today);
+    expect(r.trial).toBe(false);
+    expect(r.text).toBe('Dans 3 jours');
+  });
+});
+
+describe('essai gratuit', () => {
+  const today = day(2026, 10, 29);
+
+  it('est en cours tant que la date de fin n’est pas atteinte', () => {
+    expect(isInTrial(sub({ is_trial: true, start_date: '2026-11-03' }), today)).toBe(true);
+    expect(isInTrial(sub({ is_trial: true, start_date: '2026-10-29' }), today)).toBe(false);
+    expect(isInTrial(sub({ start_date: '2026-11-03' }), today)).toBe(false);
+  });
+
+  it('coûte 0 pendant l’essai, puis son prix', () => {
+    expect(monthlyCost(sub({ price: 13.49, is_trial: true, start_date: '2026-11-03' }), today)).toBe(0);
+    expect(monthlyCost(sub({ price: 13.49, is_trial: true, start_date: '2026-10-29' }), today)).toBe(13.49);
+  });
+
+  it('est exclu du total', () => {
+    const subs = [sub({ price: 13.49 }), sub({ price: 89.9, billing_cycle: 'yearly', is_trial: true, start_date: '2026-11-12' })];
+    expect(monthlyTotal(subs, today)).toBe(13.49);
+  });
+});
+
+describe('spokenLabel', () => {
+  const today = day(2026, 10, 29);
+
+  it('lit une ligne d’une traite', () => {
+    expect(plain(spokenLabel(sub({ price: 13.49, start_date: '2026-01-30' }), today))).toBe('Netflix, 13,49 € par mois, prélevé demain');
+    expect(plain(spokenLabel(sub({ price: 13.49, start_date: '2026-01-02' }), today))).toBe('Netflix, 13,49 € par mois, prélevé dans 4 jours');
+    expect(plain(spokenLabel(sub({ price: 13.49, start_date: '2026-01-12' }), today))).toBe('Netflix, 13,49 € par mois, prélevé le 12 novembre');
+    expect(plain(spokenLabel(sub({ price: 13.49, is_paused: true }), today))).toBe('Netflix, 13,49 € par mois, en pause');
+    expect(plain(spokenLabel(sub({ price: 89.9, billing_cycle: 'yearly', is_trial: true, start_date: '2026-11-03' }), today))).toBe(
+      'Netflix, 89,90 € par an, essai gratuit, 5 jours d’essai restants',
+    );
+  });
+});
+
+describe('costByTag', () => {
+  it('regroupe le coût mensuel par couleur de tag, du plus gros au plus petit', () => {
+    const today = day(2026, 10, 29);
+    const subs = [
+      { ...sub({ price: 10 }), tag: { color: 'coral' } },
+      { ...sub({ price: 5 }), tag: { color: 'coral' } },
+      { ...sub({ price: 20 }), tag: null },
+      { ...sub({ price: 50, is_paused: true }), tag: { color: 'ocean' } },
+    ];
+    expect(costByTag(subs, today)).toEqual([
+      { colorId: null, cost: 20 },
+      { colorId: 'coral', cost: 15 },
+    ]);
   });
 });
 

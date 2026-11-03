@@ -1,20 +1,13 @@
 import { Stack } from 'expo-router';
 
-import { Colors, Fonts } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function AppLayout() {
+  const { colors } = useTheme();
+
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: Colors.surface },
-        headerStyle: { backgroundColor: Colors.surface },
-        headerShadowVisible: false,
-        headerTintColor: Colors.ink,
-        headerTitleStyle: { fontFamily: Fonts.displaySemiBold },
-        headerBackButtonDisplayMode: 'minimal',
-      }}>
-      <Stack.Screen name="profile" options={{ headerShown: true, title: 'Profil' }} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
+      <Stack.Screen name="(tabs)" />
       <Stack.Screen name="subscription-form" options={{ presentation: 'modal' }} />
     </Stack>
   );

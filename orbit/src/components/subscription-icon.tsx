@@ -3,23 +3,26 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { Colors, Radius, TouchMin } from '@/constants/theme';
+import { radius, size, tagColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type SubscriptionIconProps = {
   name: string;
   website: string | null;
-  tagColor: string | null;
+  // Identifiant de couleur du tag (`tags.color`), ou null sans tag.
+  tagColorId: string | null;
   // Version réduite (32 points), pour l'aperçu dans le champ « Site du service » du formulaire.
   small?: boolean;
 };
 
-export function SubscriptionIcon({ name, website, tagColor, small = false }: SubscriptionIconProps) {
+export function SubscriptionIcon({ name, website, tagColorId, small = false }: SubscriptionIconProps) {
+  const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
-  const size = small && styles.small;
+  const tileSize = small && styles.small;
 
   if (website && !failed) {
     return (
-      <View style={[styles.tile, styles.imageTile, size]}>
+      <View style={[styles.tile, tileSize, { backgroundColor: colors.surfaceRaised, borderColor: colors.line, borderWidth: 1 }]}>
         <Image
           source={{ uri: `https://www.google.com/s2/favicons?domain=${website}&sz=128` }}
           style={small ? styles.smallImage : styles.image}
@@ -31,8 +34,8 @@ export function SubscriptionIcon({ name, website, tagColor, small = false }: Sub
   }
 
   return (
-    <View style={[styles.tile, size, { backgroundColor: tagColor ?? Colors.lineStrong }]}>
-      <AppText variant="monogram" color={Colors.onTag} style={small && styles.smallLetter}>
+    <View style={[styles.tile, tileSize, { backgroundColor: tagColor(tagColorId) }]}>
+      <AppText variant="monogram" color={colors.onTag} style={small && styles.smallLetter}>
         {name.charAt(0).toUpperCase()}
       </AppText>
     </View>
@@ -41,16 +44,11 @@ export function SubscriptionIcon({ name, website, tagColor, small = false }: Sub
 
 const styles = StyleSheet.create({
   tile: {
-    width: TouchMin,
-    height: TouchMin,
-    borderRadius: Radius.md,
+    width: size.tile,
+    height: size.tile,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  imageTile: {
-    backgroundColor: Colors.surfaceRaised,
-    borderWidth: 1,
-    borderColor: Colors.line,
   },
   image: {
     width: 28,
@@ -59,7 +57,7 @@ const styles = StyleSheet.create({
   small: {
     width: 32,
     height: 32,
-    borderRadius: Radius.sm,
+    borderRadius: radius.sm,
   },
   smallImage: {
     width: 18,

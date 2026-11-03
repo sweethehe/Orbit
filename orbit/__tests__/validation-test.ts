@@ -1,5 +1,9 @@
 import {
   normalizeWebsite,
+  validateFirstName,
+  validateLastName,
+  validateManageUrl,
+  validatePassword,
   parsePrice,
   validateEmail,
   validateNewPassword,
@@ -12,7 +16,7 @@ import {
 
 describe('compte', () => {
   it('valide l’e-mail', () => {
-    expect(validateEmail('')).toBe('Saisissez votre e-mail.');
+    expect(validateEmail('')).toBe('Indique ton e-mail.');
     expect(validateEmail('maelle')).toBe('Cet e-mail n’est pas valide.');
     expect(validateEmail(' maelle@exemple.fr ')).toBeUndefined();
   });
@@ -78,5 +82,23 @@ describe('nom de tag', () => {
     expect(validateTagName('')).toBeDefined();
     expect(validateTagName('a'.repeat(31))).toBeDefined();
     expect(validateTagName('Streaming')).toBeUndefined();
+  });
+});
+
+describe('inscription', () => {
+  it('demande le prénom, le nom et le mot de passe', () => {
+    expect(validateFirstName(' ')).toBe('Indique ton prénom.');
+    expect(validateLastName('')).toBe('Indique ton nom.');
+    expect(validateFirstName('Léa')).toBeUndefined();
+    expect(validatePassword('')).toBe('Indique ton mot de passe.');
+  });
+});
+
+describe('lien de gestion', () => {
+  it('est facultatif et doit commencer par https://', () => {
+    expect(validateManageUrl('')).toBeUndefined();
+    expect(validateManageUrl('https://www.netflix.com/account')).toBeUndefined();
+    expect(validateManageUrl('http://netflix.com')).toBe('L’adresse doit commencer par https://');
+    expect(validateManageUrl('netflix.com')).toBeDefined();
   });
 });

@@ -12,13 +12,15 @@ export type SubscriptionInput = {
   start_date: string;
   tag_id: string | null;
   website: string | null;
+  is_trial: boolean;
+  manage_url: string | null;
 };
 
 // « tag:tags(...) » ramène le tag lié par tag_id et le range dans une propriété nommée « tag ».
 const SELECT_WITH_TAG = '*, tag:tags(id, name, color)';
 
-const LOAD_ERROR = 'Impossible de charger les abonnements. Vérifiez votre connexion et réessayez.';
-const SAVE_ERROR = 'Impossible d’enregistrer l’abonnement. Vérifiez votre connexion et réessayez.';
+const LOAD_ERROR = 'Impossible de charger tes abonnements.';
+const SAVE_ERROR = 'Ça n’a pas marché, réessaie.';
 
 export async function fetchSubscriptions(): Promise<SubscriptionWithTag[]> {
   const { data, error } = await supabase.from('subscriptions').select(SELECT_WITH_TAG);
@@ -47,11 +49,14 @@ export async function updateSubscription(id: string, input: SubscriptionInput): 
 }
 
 export async function setSubscriptionPaused(id: string, isPaused: boolean): Promise<void> {
-  const { error } = await supabase.from('subscriptions').update({ is_paused: isPaused }).eq('id', id);
+  const { error } = await supabase
+    .from('subscriptions')
+    .update({ is_paused: isPaused, paused_at: isPaused ? new Date().toISOString() : null })
+    .eq('id', id);
   if (error) throw new Error(SAVE_ERROR);
 }
 
 export async function deleteSubscription(id: string): Promise<void> {
   const { error } = await supabase.from('subscriptions').delete().eq('id', id);
-  if (error) throw new Error('Impossible de supprimer l’abonnement. Vérifiez votre connexion et réessayez.');
+  if (error) throw new Error(SAVE_ERROR);
 }
