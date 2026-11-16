@@ -7,17 +7,37 @@ type Schedule = Pick<Subscription, 'billing_cycle' | 'start_date'>;
 type BillingFields = Pick<Subscription, 'price' | 'billing_cycle' | 'start_date' | 'is_paused' | 'is_trial'>;
 
 export function nextBillingDate(sub: Schedule, today: Date = new Date()): Date {
+  return upcomingBillingDates(sub, 1, today)[0];
+}
+
+// La prochaine échéance puis les suivantes, avec la même règle (fiche détail : les 3 prochaines).
+export function upcomingBillingDates(sub: Schedule, count: number, today: Date = new Date()): Date[] {
   const start = parseISO(sub.start_date);
   const todayStart = startOfDay(today);
-  let periods = 0;
-  let candidate = start;
   // On repart toujours de la date d'origine (et non de l'échéance précédente) :
   // un abonnement du 31 janvier tombe le 28 février puis revient au 31 mars.
-  while (candidate < todayStart) {
-    periods += 1;
-    candidate = sub.billing_cycle === 'monthly' ? addMonths(start, periods) : addYears(start, periods);
-  }
-  return candidate;
+  const dateAt = (periods: number) =>
+    sub.billing_cycle === 'monthly' ? addMonths(start, periods) : addYears(start, periods);
+  let periods = 0;
+  while (dateAt(periods) < todayStart) periods += 1;
+  return Array.from({ length: count }, (_, index) => dateAt(periods + index));
+}
+
+// Compte à rebours de la fiche détail : « J-3 », ou « Aujourd'hui » le jour même.
+export function countdown(days: number): string {
+  return days === 0 ? 'Aujourd’hui' : `J-${days}`;
+}
+
+// Part du budget mensuel, en % arrondi à l'unité ; null sans budget (la carte est alors masquée).
+export function budgetShare(cost: number, budget: number | null): number | null {
+  if (!budget || budget <= 0) return null;
+  return Math.round((cost / budget) * 100);
+}
+
+// Remplissage de la barre d'essai : un essai de 30 jours se remplit jour après jour,
+// avec un minimum visible de 6 % (maquette).
+export function trialProgress(daysLeft: number): number {
+  return Math.max(6, Math.min(100, Math.round(100 - (daysLeft / 30) * 100)));
 }
 
 export function daysUntil(date: Date, today: Date = new Date()): number {

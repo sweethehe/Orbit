@@ -28,6 +28,8 @@ const light = {
   onLime: '#14152b',
   limeSoft: '#c9df94', // en clair : lime doux plein + texte ink (12,3:1)
   limeInk: '#14152b',
+  heroBg: '#bfe36b', // bandeau « Prochain prélèvement » de la fiche détail
+  heroInk: '#14152b',
   trialBg: '#ebe8ff',
   trialInk: '#4a35c8',
   bubble: '#ece9e2', // erreur, aucun résultat, notifications coupées
@@ -69,6 +71,8 @@ const dark: Palette = {
   onLime: '#14152b',
   limeSoft: '#262d1c',
   limeInk: '#c9df94',
+  heroBg: '#262d1c',
+  heroInk: '#d3e5a6',
   trialBg: '#262352',
   trialInk: '#c4bcff',
   bubble: '#24252e',
@@ -120,6 +124,7 @@ export const size = {
   emptyBubble: 72, // rond des états « aucun résultat »
   dialogAction: 48, // boutons Annuler / Supprimer d'une fenêtre de confirmation
   swatch: 32, // rond de couleur de la feuille du tag
+  detailTile: 56, // icône de l'abonnement dans la fiche détail
   tabBar: 56, // + insets.bottom
   listBottom: 108, // paddingBottom de la FlatList (+ insets.bottom) : le + ne cache rien
 } as const;

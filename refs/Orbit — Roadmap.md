@@ -234,17 +234,17 @@ Terminé quand : créer, modifier et supprimer un tag se répercute sur l'accuei
 
 Doc : `docs/11-detail.md`
 
-- [ ] Toucher une ligne de l'accueil ouvre le détail (titre : nom du service, bouton retour)
-- [ ] En-tête : icône, nom, tag et fréquence, montant et unité, bouton « Modifier »
-- [ ] Bandeau « En pause — exclu du total jusqu'à sa reprise. »
-- [ ] Prochain prélèvement en toutes lettres et compte à rebours « J-X » (« Aujourd'hui » à 0)
-- [ ] Coût annuel ; part du budget (masquée sans budget)
-- [ ] Les 3 prochaines échéances avec leur montant
-- [ ] Ligne « Rappels » (« Désactivés » tant que l'étape 15 n'est pas faite)
-- [ ] Essai : bandeau « Essai gratuit — devient payant le 12 novembre (13,49 € / mois) »
-- [ ] « Gérer ou résilier » si un lien de gestion existe (`expo-web-browser`)
-- [ ] Boutons « Mettre en pause » / « Reprendre » et « Supprimer » (branchés à l'étape 12)
-- [ ] Tests : 3 prochaines échéances, compte à rebours, part du budget
+- [x] Toucher une ligne de l'accueil ouvre le détail (titre : nom du service, bouton retour ; barre d'onglets masquée)
+- [x] En-tête : icône, nom, tag et fréquence, montant et unité, bouton « Modifier »
+- [x] Bandeau « En pause — exclu du total jusqu'à sa reprise. »
+- [x] Prochain prélèvement en toutes lettres et compte à rebours « J-X » (« Aujourd'hui » à 0)
+- [x] Coût annuel ; part du budget (sans budget : « Aucun budget défini », choix du 16 nov.)
+- [x] Les 3 prochaines échéances avec leur montant
+- [x] Ligne « Rappels » (« Désactivés » tant que l'étape 15 n'est pas faite)
+- [x] Essai : bandeau « Essai gratuit · 5 jours restants », « Devient payant le 12 novembre · 13,49 € / mois » et barre d'avancement (texte de la maquette du 16 nov.)
+- [x] « Gérer ou résilier » si un lien de gestion existe (`expo-web-browser`)
+- [x] Boutons « Mettre en pause » / « Reprendre » et « Supprimer » (branchés à l'étape 12)
+- [x] Tests : 3 prochaines échéances, compte à rebours, part du budget
 
 Terminé quand : le détail affiche les bonnes valeurs pour un mensuel, un annuel, une pause et un essai.
 
@@ -295,7 +295,7 @@ Doc : `docs/14-profil.md`
 - [ ] Bas de page : « Se déconnecter », « Orbit 1.0.0 »
 - [ ] Budget sur l'accueil : barre qui se remplit, « 68 % de ton budget de 150 € », orange et « 12,00 € au-dessus de ton budget » au-delà de 100 % ; sinon lien « Définir un budget »
 - [ ] Budget dans le formulaire : « Ton total passera à … » en orange au-dessus du budget
-- [ ] Part du budget dans le détail
+- [ ] Part du budget dans le détail ; sans budget, la carte « Aucun budget défini » mène au champ budget du profil
 - [ ] Bouton « Essayer avec des exemples » dans l'état vide ; les 7 exemples et leurs tags, datés à partir du jour même
 - [ ] Tests : part du budget, alerte, barre plafonnée
 

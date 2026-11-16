@@ -1,18 +1,19 @@
 import { SymbolView } from 'expo-symbols';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { SubscriptionIcon } from '@/components/subscription-icon';
-import { fonts, radius, reminderColor, reminderTone, size, space } from '@/constants/theme';
+import { fonts, motion, radius, reminderColor, reminderTone, size, space } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatEuro, isInTrial, reminder, spokenLabel } from '@/lib/billing';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
 
 type SubscriptionRowProps = {
   subscription: SubscriptionWithTag;
+  onPress: () => void;
 };
 
-export function SubscriptionRow({ subscription }: SubscriptionRowProps) {
+export function SubscriptionRow({ subscription, onPress }: SubscriptionRowProps) {
   const { colors } = useTheme();
   const paused = subscription.is_paused;
   const trial = isInTrial(subscription);
@@ -23,10 +24,15 @@ export function SubscriptionRow({ subscription }: SubscriptionRowProps) {
   const strong = !paused && !r.badge && tone === 'warning';
 
   return (
-    <View
-      accessible
+    <Pressable
+      role="button"
       aria-label={spokenLabel(subscription)}
-      style={[styles.row, { backgroundColor: paused ? colors.surfaceSunken : colors.surfaceRaised, borderColor: colors.cardBorder }]}>
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: paused ? colors.surfaceSunken : colors.surfaceRaised, borderColor: colors.cardBorder },
+        pressed && styles.pressed,
+      ]}>
       <View style={paused && styles.pausedIcon}>
         <SubscriptionIcon
           name={subscription.name}
@@ -73,7 +79,7 @@ export function SubscriptionRow({ subscription }: SubscriptionRowProps) {
           {subscription.billing_cycle === 'monthly' ? '/ mois' : '/ an'}
         </AppText>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -88,6 +94,9 @@ const styles = StyleSheet.create({
     paddingRight: space[4],
     borderRadius: radius.lg,
     borderWidth: 1,
+  },
+  pressed: {
+    transform: [{ scale: motion.pressScale }],
   },
   pausedIcon: {
     opacity: 0.45,

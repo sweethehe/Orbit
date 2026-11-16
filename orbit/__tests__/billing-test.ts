@@ -1,5 +1,7 @@
 import {
   annualCost,
+  budgetShare,
+  countdown,
   costByTag,
   formatAmount,
   formatEuro,
@@ -11,6 +13,8 @@ import {
   reminder,
   sortSubscriptions,
   spokenLabel,
+  trialProgress,
+  upcomingBillingDates,
   upcomingWeek,
 } from '@/lib/billing';
 import type { BillingCycle } from '@/types/database';
@@ -69,6 +73,60 @@ describe('nextBillingDate', () => {
 
   it('gère le 29 février des années bissextiles', () => {
     expect(nextBillingDate(sub({ start_date: '2028-01-31' }), day(2028, 2, 1))).toEqual(day(2028, 2, 29));
+  });
+});
+
+describe('upcomingBillingDates', () => {
+  it('renvoie les 3 prochaines échéances d’un mensuel', () => {
+    expect(upcomingBillingDates(sub({ start_date: '2026-01-15' }), 3, day(2026, 10, 29))).toEqual([
+      day(2026, 11, 15),
+      day(2026, 12, 15),
+      day(2027, 1, 15),
+    ]);
+  });
+
+  it('garde le jour d’origine après un mois court (31 janvier)', () => {
+    expect(upcomingBillingDates(sub({ start_date: '2026-01-31' }), 3, day(2026, 2, 1))).toEqual([
+      day(2026, 2, 28),
+      day(2026, 3, 31),
+      day(2026, 4, 30),
+    ]);
+  });
+
+  it('compte l’échéance du jour comme la première', () => {
+    expect(upcomingBillingDates(sub({ start_date: '2026-01-29' }), 3, day(2026, 10, 29))[0]).toEqual(day(2026, 10, 29));
+  });
+
+  it('avance d’un an pour un annuel', () => {
+    expect(
+      upcomingBillingDates(sub({ billing_cycle: 'yearly', start_date: '2024-03-10' }), 3, day(2026, 10, 29)),
+    ).toEqual([day(2027, 3, 10), day(2028, 3, 10), day(2029, 3, 10)]);
+  });
+});
+
+describe('fiche détail', () => {
+  it('affiche le compte à rebours en J-X, et « Aujourd’hui » à 0', () => {
+    expect(countdown(3)).toBe('J-3');
+    expect(countdown(1)).toBe('J-1');
+    expect(countdown(0)).toBe('Aujourd’hui');
+  });
+
+  it('calcule la part du budget, arrondie à l’unité', () => {
+    expect(budgetShare(13.49, 150)).toBe(9);
+    expect(budgetShare(75, 150)).toBe(50);
+    expect(budgetShare(0, 150)).toBe(0);
+  });
+
+  it('masque la part du budget sans budget', () => {
+    expect(budgetShare(13.49, null)).toBeNull();
+    expect(budgetShare(13.49, 0)).toBeNull();
+  });
+
+  it('remplit la barre d’essai jour après jour, avec 6 % au minimum', () => {
+    expect(trialProgress(30)).toBe(6);
+    expect(trialProgress(15)).toBe(50);
+    expect(trialProgress(3)).toBe(90);
+    expect(trialProgress(0)).toBe(100);
   });
 });
 

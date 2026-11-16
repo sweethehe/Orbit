@@ -127,11 +127,11 @@ Le formulaire monte depuis le bas de l'écran et ne se cache jamais derrière le
 - En-tête : icône, nom, tag et fréquence, montant et unité, bouton « Modifier ».
 - En pause : bandeau « En pause — exclu du total jusqu'à sa reprise. »
 - Prochain prélèvement : date en toutes lettres et compte à rebours (« J-3 »).
-- Coût annuel et part du budget (masquée sans budget).
+- Coût annuel et part du budget. Sans budget, la carte reste affichée avec « Aucun budget défini ».
 - Les 3 prochaines échéances avec leur montant.
 - Rappels : les moments réglés dans le profil (« 3 jours avant, la veille »), ou « Désactivés ».
 - Actions : « Mettre en pause » ou « Reprendre », et « Supprimer » en rouge.
-- En essai : bandeau « Essai gratuit — devient payant le 12 novembre (13,49 € / mois) ».
+- En essai : bandeau « Essai gratuit · 5 jours restants », « Devient payant le 12 novembre · 13,49 € / mois » et une barre qui montre l'avancement de l'essai.
 - Si un lien de gestion est renseigné : bouton « Gérer ou résilier », qui ouvre la page dans le navigateur intégré (`expo-web-browser`).
 
 ### F7 — Modifier, mettre en pause, reprendre, supprimer
@@ -356,7 +356,7 @@ Tout se calcule dans l'app à partir de la date du premier prélèvement ; rien 
 | Total annuel | Total mensuel × 12. |
 | 7 prochains jours | Abonnements actifs dont la prochaine échéance tombe dans les 7 jours, et la somme de leurs prix. |
 | Coût annuel (détail) | Prix × 12 pour un mensuel, prix pour un annuel. |
-| Part du budget | Coût mensuel ÷ budget, en %, arrondi à l'unité. Profil : total mensuel ÷ budget. Masquée sans budget. |
+| Part du budget | Coût mensuel ÷ budget, en %, arrondi à l'unité. Profil : total mensuel ÷ budget. Sans budget : masquée dans le profil ; « Aucun budget défini » dans le détail. |
 | Répartition par tag | Coût mensuel de chaque tag ÷ total, en %. En mode Année, les montants sont × 12 et les pourcentages restent les mêmes. |
 | Le plus cher | L'abonnement actif au plus gros coût mensuel ; à égalité, le premier par nom. |
 | Date de la notification | Prochaine échéance moins chaque délai coché (3 jours, 1 jour, 0), à 9 h 00 ; un rappel dont l'heure est passée est sauté. Plusieurs prélèvements le même jour donnent une seule notification. |

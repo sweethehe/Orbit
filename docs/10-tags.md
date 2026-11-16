@@ -318,6 +318,8 @@ Il est appliqué à `subscription-row.tsx`, aux lignes squelettes (`home-skeleto
 
 **Tailles ajoutées dans `size`** : `dialogAction: 48` (boutons de la fenêtre de confirmation) et `swatch: 32` (ronds de couleur).
 
+**Plus d'air autour de la recherche**, à ta demande. Dans `index.tsx`, le champ est posé dans une `View` avec `marginVertical: space[2]` : 8 points de marge en haut et en bas (`marginVertical` = les deux à la fois). Ils s'ajoutent aux 12 points d'écart entre les éléments de l'en-tête, soit 20 points entre la carte du total et la recherche, puis entre la recherche et les tags.
+
 ---
 
 ## 7. Le document pour l'IA de design
@@ -325,7 +327,7 @@ Il est appliqué à `subscription-row.tsx`, aux lignes squelettes (`home-skeleto
 `refs/Orbit — Changements à reporter dans la maquette.md` liste ce qui est dans l'app mais pas encore dans la maquette, pour que l'IA qui la produit l'intègre :
 
 - le texte et le titre de l'état « tag sans abonnement » (doc 09) ;
-- l'espace au-dessus des boutons des états « aucun résultat » ;
+- l'espace au-dessus des boutons des états « aucun résultat », et autour de la recherche ;
 - l'accord singulier/pluriel de la fenêtre de suppression ;
 - la hauteur maximale de la feuille du tag ;
 - le nom accessible des puces de tag ;

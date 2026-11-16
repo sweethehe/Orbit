@@ -93,7 +93,10 @@ export default function HomeScreen() {
           keyExtractor={(item) => (item.kind === 'row' ? item.subscription.id : 'paused-header')}
           renderItem={({ item }) =>
             item.kind === 'row' ? (
-              <SubscriptionRow subscription={item.subscription} />
+              <SubscriptionRow
+                subscription={item.subscription}
+                onPress={() => router.navigate({ pathname: '/subscription/[id]', params: { id: item.subscription.id } })}
+              />
             ) : (
               <AppText variant="label" color={colors.inkMuted} role="heading" style={styles.pausedHeader}>
                 {`Abonnements en pause (${item.count})`}
@@ -107,7 +110,11 @@ export default function HomeScreen() {
             <View style={styles.header}>
               {header}
               <TotalCard subscriptions={subscriptions} />
-              {subscriptions.length > 0 ? <SearchField value={query} onChangeText={setQuery} /> : null}
+              {subscriptions.length > 0 ? (
+                <View style={styles.search}>
+                  <SearchField value={query} onChangeText={setQuery} />
+                </View>
+              ) : null}
               {tags.length > 0 ? (
                 <ScrollView
                   horizontal
@@ -268,6 +275,10 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     marginTop: space[2],
+  },
+  // Écarte la recherche de la carte du total et de la rangée des tags (12 + 8 = 20 points de chaque côté).
+  search: {
+    marginVertical: space[2],
   },
   tagRow: {
     marginHorizontal: -space[5],

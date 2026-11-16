@@ -28,6 +28,34 @@ Planche « 04 · Les cinq états de la liste », états « Aucun résultat · ta
 
 **À faire** : mettre **24 px entre le dernier texte et le bouton** (« Voir tous », « Effacer la recherche »). Les autres éléments gardent 12 px entre eux. En test, le bouton était trop collé au texte.
 
+## 2 bis. Accueil : espace autour de la recherche
+
+Planches « 03 · Accueil » et « 06 · Tags ».
+
+**À faire** : mettre **20 px entre la carte du total et le champ « Rechercher un abonnement »**, et **20 px entre ce champ et la rangée des tags**. Avant, il y avait 12 px. En test, le champ paraissait collé à la carte et aux tags.
+
+## 2 ter. Fiche détail : espace avant « Prochaines échéances »
+
+Planche « 07 · Détail d'un abonnement ».
+
+**À faire** : mettre **20 px au-dessus et au-dessous des cartes « Coût annuel » / « Part du budget »** : entre elles et ce qui précède (la carte sombre, ou le bandeau pause / essai), puis entre elles et la carte « Prochaines échéances ». Avant, il y avait 12 px. Les autres espaces de la fiche restent à 12 px.
+
+## 2 quater. Fiche détail : espace au-dessus des bandeaux pause et essai
+
+Planche « 07 · Détail d'un abonnement », vignettes « En pause » et « Essai ».
+
+**À faire** : mettre **20 px entre la carte sombre (nom et montant) et le bandeau** « En pause — exclu du total jusqu'à sa reprise. » ou le bandeau « Essai gratuit ». Avant, il y avait 12 px.
+
+## 2 quinquies. Fiche détail : carte « Part du budget » sans budget
+
+Planche « 07 · Détail d'un abonnement ».
+
+**Aujourd'hui** : sans budget, la carte « Part du budget » disparaît, et « Coût annuel » prend toute la largeur.
+
+**À faire** : garder les deux cartes côte à côte. Sans budget, la carte « Part du budget » montre, sous son libellé et à la place du pourcentage et de la barre, **« Aucun budget défini »** (Plus Jakarta Sans 600, 16 px, couleur `ink`).
+
+Pourquoi : en test, une carte qui disparaît ne dit pas à l'utilisatrice qu'un budget existe. Le lien « Définir un budget » de la carte du total, sur l'accueil, reste le moyen d'en ajouter un. Le cahier des charges a été mis à jour. À l'étape 14, toucher cette carte mènera aussi au champ budget du profil : prévois l'état pressé de la carte.
+
 ## 3. Feuille du tag : fenêtre « Supprimer le tag »
 
 Planche « 06 · Tags », vignette « Supprimer le tag ».
@@ -72,6 +100,17 @@ Le `theme.ts` fourni avec la maquette du 16 novembre est plus ancien que celui d
 
 **Commentaire d'en-tête** : les composants lisent les couleurs via `useTheme()`, défini dans `src/hooks/use-theme.tsx`. Le fichier `ThemeProvider.tsx` n'existe pas.
 
+**Couleurs ajoutées dans les palettes** : la maquette utilise `--hero-bg` et `--hero-ink` pour le bandeau « Prochain prélèvement » de la fiche détail, mais ton `theme.ts` ne les contient pas.
+
+```ts
+// clair
+heroBg: '#bfe36b',
+heroInk: '#14152b',
+// sombre
+heroBg: '#262d1c',
+heroInk: '#d3e5a6',
+```
+
 **Tailles ajoutées dans `size`** :
 
 ```ts
@@ -79,6 +118,7 @@ search: 48,        // champ « Rechercher un abonnement »
 emptyBubble: 72,   // rond des états « aucun résultat »
 dialogAction: 48,  // boutons Annuler / Supprimer d'une fenêtre de confirmation
 swatch: 32,        // rond de couleur de la feuille du tag
+detailTile: 56,    // icône de l'abonnement dans la fiche détail
 ```
 
 **Fonction ajoutée après `tagColor`** :
