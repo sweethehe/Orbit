@@ -20,6 +20,7 @@ import { TagSheet } from '@/components/tag-sheet';
 import { ToastHost, useToast } from '@/components/toast';
 import { TotalCard } from '@/components/total-card';
 import { fonts, motion, radius, shadow, size, space, tagColor } from '@/constants/theme';
+import { useProfile } from '@/hooks/use-profile';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
@@ -43,7 +44,8 @@ export default function HomeScreen() {
   // Tag ouvert par un appui long dans la feuille « Modifier le tag ».
   const [editedTag, setEditedTag] = useState<Tag | null>(null);
   const { toast } = useToast();
-  const { togglePause, remove } = useSubscriptionActions();
+  const { togglePause, remove, loadExamples } = useSubscriptionActions();
+  const { budget } = useProfile();
   // Abonnement dont la suppression attend la confirmation (« Supprimer Netflix ? »).
   const [pendingDelete, setPendingDelete] = useState<SubscriptionWithTag | null>(null);
   // La ligne ouverte en ce moment : en ouvrir une autre referme celle-ci.
@@ -148,7 +150,7 @@ export default function HomeScreen() {
           ListHeaderComponent={
             <View style={styles.header}>
               {header}
-              <TotalCard subscriptions={subscriptions} />
+              <TotalCard subscriptions={subscriptions} budget={budget} onSetBudget={() => router.navigate('/profile')} />
               {savings > 0 ? (
                 <View style={[styles.savings, { backgroundColor: colors.limeSoft }]}>
                   <SymbolView name={{ ios: 'banknote', android: 'savings', web: 'savings' }} tintColor={colors.limeInk} size={18} />
@@ -246,11 +248,14 @@ export default function HomeScreen() {
                 <AppText color={colors.inkMuted} style={[styles.centeredText, styles.emptyText]}>
                   Ajoute ton premier abonnement : Orbit calcule ton total et te prévient avant chaque prélèvement.
                 </AppText>
-                <Button
-                  label="Ajouter un abonnement"
-                  icon={{ ios: 'plus', android: 'add', web: 'add' }}
-                  onPress={openForm}
-                />
+                <View style={styles.emptyActions}>
+                  <Button
+                    label="Ajouter un abonnement"
+                    icon={{ ios: 'plus', android: 'add', web: 'add' }}
+                    onPress={openForm}
+                  />
+                  <Button label="Essayer avec des exemples" variant="secondary" onPress={() => loadExamples(tags)} />
+                </View>
               </View>
             )
           }
@@ -416,6 +421,10 @@ const styles = StyleSheet.create({
   emptyText: {
     maxWidth: 290,
     marginBottom: space[5],
+  },
+  emptyActions: {
+    alignSelf: 'stretch',
+    gap: space[3],
   },
   fab: {
     position: 'absolute',

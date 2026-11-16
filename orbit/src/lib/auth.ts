@@ -27,6 +27,17 @@ export async function signUp(input: {
   return null;
 }
 
+export type Profile = { firstName: string; lastName: string; monthlyBudget: number | null };
+
+// Prénom, nom et budget vivent dans les métadonnées du compte (user_metadata), pas dans une table.
+// On envoie toujours les trois clés : la fiche reste complète quelle que soit la façon dont Supabase la fusionne.
+export async function updateProfile(profile: Profile): Promise<void> {
+  const { error } = await supabase.auth.updateUser({
+    data: { first_name: profile.firstName, last_name: profile.lastName, monthly_budget: profile.monthlyBudget },
+  });
+  if (error) throw new Error('Ça n’a pas marché, réessaie.');
+}
+
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
 }

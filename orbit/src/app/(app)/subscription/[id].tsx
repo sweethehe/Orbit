@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SubscriptionIcon } from '@/components/subscription-icon';
 import { ToastHost } from '@/components/toast';
 import { fonts, radius, size, space, tagColor } from '@/constants/theme';
-import { useSession } from '@/hooks/use-session';
+import { useProfile } from '@/hooks/use-profile';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -38,7 +38,7 @@ export default function SubscriptionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { session } = useSession();
+  const { budget } = useProfile();
   const [subscription, setSubscription] = useState<SubscriptionWithTag | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -127,8 +127,7 @@ export default function SubscriptionDetailScreen() {
   const days = daysUntil(dues[0]);
   // En essai jusqu'au jour de fin inclus, comme le rappel de la liste (« Fin aujourd'hui »).
   const trial = r.trial;
-  const budgetValue = Number(session?.user.user_metadata?.monthly_budget) || null;
-  const share = budgetShare(monthlyCost(sub), budgetValue);
+  const share = budgetShare(monthlyCost(sub), budget);
   const nextLabel = trial ? 'Fin de l’essai' : sub.is_paused ? 'Échéance si tu le reprends' : 'Prochain prélèvement';
   const nextLong = capitalize(format(dues[0], 'EEEE d MMMM', { locale: fr }));
   const dueLabel = (date: Date) =>
@@ -234,8 +233,16 @@ export default function SubscriptionDetailScreen() {
             </AppText>
             <AppText style={styles.statValue}>{formatEuro(annualCost(sub))}</AppText>
           </View>
-          {/* Toujours affichée : sans budget, elle le dit au lieu de disparaître. */}
-          <View style={[styles.card, styles.statCard, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
+          {/* Toujours affichée : sans budget, elle le dit, et la toucher mène au champ budget du profil. */}
+          <Pressable
+            role={share === null ? 'link' : undefined}
+            disabled={share !== null}
+            onPress={() => router.navigate('/profile')}
+            style={({ pressed }) => [
+              styles.card,
+              styles.statCard,
+              { backgroundColor: pressed ? colors.surfaceSunken : colors.surfaceRaised, borderColor: colors.cardBorder },
+            ]}>
             <View style={[styles.statIcon, { backgroundColor: colors.surfaceSunken }]}>
               <SymbolView name={{ ios: 'chart.pie', android: 'pie_chart', web: 'pie_chart' }} tintColor={colors.ink} size={14} />
             </View>
@@ -252,7 +259,7 @@ export default function SubscriptionDetailScreen() {
             ) : (
               <AppText variant="bodyLg">Aucun budget défini</AppText>
             )}
-          </View>
+          </Pressable>
         </View>
 
         <View style={[styles.card, styles.listCard, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>

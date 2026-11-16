@@ -81,23 +81,39 @@ export async function deleteSubscription(id: string): Promise<void> {
   notifyChange();
 }
 
-// « Annuler » après une suppression : on réinsère la ligne avec toutes ses colonnes,
-// identifiant et date de création compris, pour la recréer à l'identique.
-export async function restoreSubscription(sub: Subscription): Promise<void> {
-  const { error } = await supabase.from('subscriptions').insert({
-    id: sub.id,
-    name: sub.name,
-    price: sub.price,
-    billing_cycle: sub.billing_cycle,
-    start_date: sub.start_date,
-    tag_id: sub.tag_id,
-    website: sub.website,
-    is_paused: sub.is_paused,
-    paused_at: sub.paused_at,
-    is_trial: sub.is_trial,
-    manage_url: sub.manage_url,
-    created_at: sub.created_at,
-  });
+// « Charger les exemples » : plusieurs abonnements d'un coup.
+export async function insertSubscriptions(rows: (SubscriptionInput & { is_paused: boolean; paused_at: string | null })[]): Promise<void> {
+  const { error } = await supabase.from('subscriptions').insert(rows);
+  if (error) throw new Error(SAVE_ERROR);
+  notifyChange();
+}
+
+// « Vider la liste » : supprime ces abonnements ; les tags restent.
+export async function deleteSubscriptions(ids: string[]): Promise<void> {
+  const { error } = await supabase.from('subscriptions').delete().in('id', ids);
+  if (error) throw new Error(SAVE_ERROR);
+  notifyChange();
+}
+
+// « Annuler » après une suppression : on réinsère les lignes avec toutes leurs colonnes,
+// identifiant et date de création compris, pour les recréer à l'identique.
+export async function restoreSubscriptions(subs: Subscription[]): Promise<void> {
+  const { error } = await supabase.from('subscriptions').insert(
+    subs.map((sub) => ({
+      id: sub.id,
+      name: sub.name,
+      price: sub.price,
+      billing_cycle: sub.billing_cycle,
+      start_date: sub.start_date,
+      tag_id: sub.tag_id,
+      website: sub.website,
+      is_paused: sub.is_paused,
+      paused_at: sub.paused_at,
+      is_trial: sub.is_trial,
+      manage_url: sub.manage_url,
+      created_at: sub.created_at,
+    })),
+  );
   if (error) throw new Error(SAVE_ERROR);
   notifyChange();
 }

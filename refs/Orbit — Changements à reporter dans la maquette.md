@@ -56,6 +56,14 @@ Planche « 07 · Détail d'un abonnement ».
 
 Pourquoi : en test, une carte qui disparaît ne dit pas à l'utilisatrice qu'un budget existe. Le lien « Définir un budget » de la carte du total, sur l'accueil, reste le moyen d'en ajouter un. Le cahier des charges a été mis à jour. À l'étape 14, toucher cette carte mènera aussi au champ budget du profil : prévois l'état pressé de la carte.
 
+## 2 sexies. Profil : budget invalide et enregistrement
+
+Planche « 09 · Profil ».
+
+- **Budget invalide** : la maquette n'a pas d'état d'erreur pour le champ « Budget mensuel ». L'app affiche sous le champ, en rouge, **« Indique un montant, par ex. 100. »** (calqué sur l'erreur du prix du formulaire), et n'enregistre pas. Ajoute cette vignette d'erreur.
+- **Enregistrement** : prénom, nom et budget s'enregistrent quand on quitte le champ, sans bouton. Rien à dessiner, mais garde ce principe si tu ajoutes un état « enregistré ».
+- **« Vider la liste »** : après confirmation, un toast **« Liste vidée »** avec **« Annuler »** (5 secondes) ; à ajouter à la planche des toasts.
+
 ## 3. Feuille du tag : fenêtre « Supprimer le tag »
 
 Planche « 06 · Tags », vignette « Supprimer le tag ».

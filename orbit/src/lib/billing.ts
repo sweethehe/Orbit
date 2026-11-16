@@ -131,6 +131,54 @@ export function monthlySavings(subs: Pick<Subscription, 'price' | 'billing_cycle
   return Math.round(cents) / 100;
 }
 
+export type BudgetStatus = {
+  // Part du budget utilisée, en % arrondi : peut dépasser 100.
+  percent: number;
+  // Remplissage de la barre, plafonné à 100 %.
+  fill: number;
+  // Écart au-dessus du budget, en euros, ou 0 sous le budget.
+  over: number;
+};
+
+// Barre de budget de l'accueil et part du budget du profil. null sans budget.
+export function budgetStatus(total: number, budget: number | null): BudgetStatus | null {
+  if (!budget || budget <= 0) return null;
+  const percent = Math.round((total / budget) * 100);
+  return { percent, fill: Math.min(100, percent), over: total > budget ? Math.round((total - budget) * 100) / 100 : 0 };
+}
+
+// « 150 € » pour un budget rond, « 150,50 € » sinon (maquette).
+export function formatBudget(amount: number): string {
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+// Phrase sous le formulaire d'abonnement. En orange (over) si le nouveau total dépasse le budget ;
+// l'ajout reste possible. Pour un essai, elle rappelle la date de fin et le prix qui suivra.
+export function totalAfterLine(input: {
+  after: number;
+  budget: number | null;
+  price: number;
+  billingCycle: Subscription['billing_cycle'];
+  trialEnd: Date | null;
+}): { text: string; over: boolean } {
+  const { after, budget, price, billingCycle, trialEnd } = input;
+  if (trialEnd) {
+    return {
+      text: `Gratuit jusqu’au ${formatShortDate(trialEnd)}, puis ${formatEuro(price)} ${billingCycle === 'monthly' ? '/ mois' : '/ an'}`,
+      over: false,
+    };
+  }
+  if (budget && budget > 0 && after > budget) {
+    return { text: `Ton total passera à ${formatEuro(after)}, au-dessus de ton budget de ${formatBudget(budget)}`, over: true };
+  }
+  return { text: `Ton total passera à ${formatEuro(after)} par mois`, over: false };
+}
+
 export function annualCost(sub: Pick<Subscription, 'price' | 'billing_cycle'>): number {
   const priceCents = Math.round(sub.price * 100);
   return (sub.billing_cycle === 'monthly' ? priceCents * 12 : priceCents) / 100;

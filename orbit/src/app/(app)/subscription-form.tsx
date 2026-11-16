@@ -16,10 +16,11 @@ import { TagSheet } from '@/components/tag-sheet';
 import { TextField } from '@/components/text-field';
 import { useToast } from '@/components/toast';
 import { firstFreeTagColor, fonts, radius, size, space, tagColor } from '@/constants/theme';
+import { useProfile } from '@/hooks/use-profile';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
-import { daysUntil, formatEuro, monthlyCost, monthlyTotal } from '@/lib/billing';
+import { daysUntil, monthlyCost, monthlyTotal, reminder, totalAfterLine } from '@/lib/billing';
 import { createSubscription, deleteSubscription, fetchSubscription, updateSubscription } from '@/lib/subscriptions';
 import { addedMessage, editedMessage } from '@/lib/toast-messages';
 import {
@@ -54,6 +55,7 @@ export default function SubscriptionFormScreen() {
   const editing = Boolean(id);
   const { showToast } = useToast();
   const { undo } = useSubscriptionActions();
+  const { budget } = useProfile();
 
   const [name, setName] = useState('');
   const [website, setWebsite] = useState('');
@@ -105,6 +107,10 @@ export default function SubscriptionFormScreen() {
     : 0;
   // En modification, l'ancien coût de l'abonnement est retiré du total avant d'ajouter le nouveau.
   const totalAfter = monthlyTotal(subscriptions.filter((sub) => sub.id !== id)) + added;
+  const trialRunning = isTrial && reminder({ billing_cycle: cycle, start_date: startDay, is_trial: true }).trial;
+  const afterLine = price
+    ? totalAfterLine({ after: totalAfter, budget, price, billingCycle: cycle, trialEnd: trialRunning ? startDate : null })
+    : null;
   const dateText = format(startDate, 'EEEE d MMMM yyyy', { locale: fr });
   const dateLabel = `${daysUntil(startDate) === 0 ? 'Aujourd’hui · ' : ''}${dateText.charAt(0).toUpperCase()}${dateText.slice(1)}`;
   const dateTitle = isTrial ? 'Fin de l’essai' : 'Premier prélèvement';
@@ -344,13 +350,14 @@ export default function SubscriptionFormScreen() {
           styles.footer,
           { paddingBottom: insets.bottom + space[2], backgroundColor: colors.surface, borderTopColor: colors.line },
         ]}>
-        {price ? (
-          <AppText variant="caption" color={colors.inkMuted} style={styles.centered}>
-            {'Ton total passera à '}
-            <AppText variant="caption" color={colors.ink} style={styles.bold}>
-              {formatEuro(totalAfter)}
-            </AppText>
-            {' par mois'}
+        {/* En orange au-dessus du budget ; l'ajout reste possible. aria-live : lu quand la phrase change. */}
+        {afterLine ? (
+          <AppText
+            variant="label"
+            aria-live="polite"
+            color={afterLine.over ? colors.warning : colors.inkMuted}
+            style={[styles.centered, afterLine.over && styles.bold]}>
+            {afterLine.text}
           </AppText>
         ) : null}
         <Button

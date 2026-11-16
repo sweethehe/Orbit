@@ -22,6 +22,14 @@ export async function createTag(input: TagInput): Promise<Tag> {
   return data;
 }
 
+// « Charger les exemples » : plusieurs tags d'un coup, renvoyés avec leur identifiant.
+export async function createTags(inputs: TagInput[]): Promise<Tag[]> {
+  if (inputs.length === 0) return [];
+  const { data, error } = await supabase.from('tags').insert(inputs).select();
+  if (error) throw tagError(error);
+  return data;
+}
+
 export async function updateTag(id: string, input: TagInput): Promise<void> {
   const { error } = await supabase
     .from('tags')

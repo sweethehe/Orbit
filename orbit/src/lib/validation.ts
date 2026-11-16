@@ -42,6 +42,12 @@ export function validatePrice(text: string): string | undefined {
   if (parsePrice(text) === null) return 'Indique un montant, par ex. 9,99.';
 }
 
+// Budget du profil : facultatif. Vide = pas de budget ; sinon un montant comme un prix.
+export function validateBudget(text: string): string | undefined {
+  if (!text.trim()) return undefined;
+  if (parsePrice(text) === null) return 'Indique un montant, par ex. 100.';
+}
+
 export function normalizeWebsite(text: string): string {
   return text
     .trim()

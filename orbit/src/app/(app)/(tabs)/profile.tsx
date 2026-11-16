@@ -1,59 +1,285 @@
 import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { radius, space } from '@/constants/theme';
-import { useSession } from '@/hooks/use-session';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { SegmentedControl } from '@/components/segmented-control';
+import { TextField } from '@/components/text-field';
+import { ToastHost, useToast } from '@/components/toast';
+import { fonts, radius, size, space, type ThemePreference } from '@/constants/theme';
+import { useProfile } from '@/hooks/use-profile';
+import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
+import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
-import { signOut } from '@/lib/auth';
+import { signOut, updateProfile } from '@/lib/auth';
+import { budgetStatus, monthlyTotal } from '@/lib/billing';
+import { ERROR_MESSAGE } from '@/lib/toast-messages';
+import { parsePrice, validateBudget } from '@/lib/validation';
 
-// Version minimale ; le profil complet de la maquette arrive à l'étape 14.
+const APPEARANCE: { value: ThemePreference; label: string; icon: SymbolViewProps['name'] }[] = [
+  { value: 'auto', label: 'Auto', icon: { ios: 'circle.lefthalf.filled', android: 'contrast', web: 'contrast' } },
+  { value: 'light', label: 'Clair', icon: { ios: 'sun.max', android: 'light_mode', web: 'light_mode' } },
+  { value: 'dark', label: 'Sombre', icon: { ios: 'moon', android: 'dark_mode', web: 'dark_mode' } },
+];
+
+// Choix de la maquette : 3 jours avant et la veille cochés par défaut (branchés à l'étape 15).
+const MOMENTS = [
+  { label: '3 jours avant', checked: true },
+  { label: 'La veille', checked: true },
+  { label: 'Le jour même', checked: false },
+];
+
 export default function ProfileScreen() {
-  const { colors } = useTheme();
-  const { session } = useSession();
-  const user = session?.user;
-  const fullName = [user?.user_metadata.first_name, user?.user_metadata.last_name].filter(Boolean).join(' ');
+  const { colors, preference, setPreference } = useTheme();
+  const profile = useProfile();
+  const { subscriptions, tags } = useSubscriptions();
+  const { loadExamples, clearList } = useSubscriptionActions();
+  const { showToast } = useToast();
+  const [firstName, setFirstName] = useState(profile.firstName);
+  const [lastName, setLastName] = useState(profile.lastName);
+  // « 150 » ou « 150,50 » : le budget tel qu'il s'écrit dans le champ.
+  const [budgetText, setBudgetText] = useState(profile.budget ? String(profile.budget).replace('.', ',') : '');
+  const [confirmingClear, setConfirmingClear] = useState(false);
+
+  const budgetError = validateBudget(budgetText);
+  const status = budgetStatus(monthlyTotal(subscriptions), profile.budget);
+  const initials = `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase() || '?';
+  const memberSince = profile.createdAt ? format(parseISO(profile.createdAt), 'MMM yyyy', { locale: fr }) : '—';
+  const count = subscriptions.length;
+
+  // Enregistré quand on quitte un champ, si quelque chose a changé et que le budget est valide.
+  async function save() {
+    const monthlyBudget = budgetText.trim() ? parsePrice(budgetText) : null;
+    if (budgetError) return;
+    const unchanged =
+      firstName.trim() === profile.firstName && lastName.trim() === profile.lastName && monthlyBudget === profile.budget;
+    if (unchanged) return;
+    try {
+      await updateProfile({ firstName: firstName.trim(), lastName: lastName.trim(), monthlyBudget });
+    } catch {
+      showToast({ message: ERROR_MESSAGE, error: true, action: { label: 'Réessayer', onPress: save } });
+    }
+  }
 
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.surface }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.titleBlock}>
-          <AppText variant="titleLg" role="heading">
-            Compte et paramètres
-          </AppText>
-        </View>
-
-        <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
-          {fullName ? (
-            <View style={styles.field}>
-              <AppText variant="label" color={colors.inkMuted}>
-                Nom
-              </AppText>
-              <AppText variant="bodyLg">{fullName}</AppText>
-            </View>
-          ) : null}
-          <View style={styles.field}>
+      <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.titleBlock}>
             <AppText variant="label" color={colors.inkMuted}>
-              E-mail
+              Profil
             </AppText>
-            <AppText variant="bodyLg">{user?.email}</AppText>
+            <AppText variant="titleLg" role="heading">
+              Compte et paramètres
+            </AppText>
           </View>
-          {user ? (
-            <View style={styles.field}>
-              <AppText variant="label" color={colors.inkMuted}>
-                Compte créé le
-              </AppText>
-              <AppText variant="bodyLg">{format(parseISO(user.created_at), 'd MMMM yyyy', { locale: fr })}</AppText>
-            </View>
-          ) : null}
-        </View>
 
-        <Button label="Se déconnecter" variant="danger" onPress={signOut} />
-      </ScrollView>
+          <View style={[styles.identity, { backgroundColor: colors.night }]}>
+            <View style={styles.identityTop}>
+              <View style={[styles.avatar, { backgroundColor: colors.lime }]}>
+                <AppText color={colors.onLime} style={styles.initials}>
+                  {initials}
+                </AppText>
+              </View>
+              <View style={styles.flex}>
+                <AppText color={colors.onNight} style={styles.fullName}>
+                  {`${profile.firstName} ${profile.lastName}`.trim() || profile.email}
+                </AppText>
+                <AppText variant="caption" color={colors.onNightMuted}>
+                  {profile.email}
+                </AppText>
+              </View>
+            </View>
+            <View style={[styles.figures, { borderTopColor: colors.nightLine }]}>
+              <Figure value={String(count)} label={count > 1 ? 'abonnements' : 'abonnement'} />
+              <Figure
+                value={status ? `${status.percent} %` : '—'}
+                label="du budget"
+                color={status && status.over > 0 ? colors.warningOnNight : colors.lime}
+              />
+              <Figure value={memberSince} label="membre depuis" />
+            </View>
+          </View>
+
+          <SectionTitle>Apparence</SectionTitle>
+          {/* Appliqué tout de suite et gardé sur le téléphone (ThemeProvider, doc 08b). */}
+          <SegmentedControl options={APPEARANCE} value={preference} onChange={setPreference} label="Thème" />
+
+          <SectionTitle>Informations</SectionTitle>
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <TextField label="Prénom" value={firstName} onChangeText={setFirstName} onEndEditing={save} autoComplete="given-name" />
+            </View>
+            <View style={styles.flex}>
+              <TextField label="Nom" value={lastName} onChangeText={setLastName} onEndEditing={save} autoComplete="family-name" />
+            </View>
+          </View>
+          <TextField
+            label="E-mail"
+            value={profile.email}
+            editable={false}
+            aria-readonly
+            help="L’e-mail sert à te connecter, il ne se modifie pas ici."
+            trailing={<SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={colors.inkMuted} size={16} style={styles.lock} />}
+          />
+          <TextField
+            label="Budget mensuel (facultatif)"
+            placeholder="ex. 100"
+            value={budgetText}
+            onChangeText={setBudgetText}
+            onEndEditing={save}
+            keyboardType="decimal-pad"
+            error={budgetError}
+            help="Sert à la part du budget et à l’alerte de dépassement."
+            trailing={
+              <AppText variant="bodyLg" color={colors.inkMuted} style={styles.euro}>
+                €
+              </AppText>
+            }
+          />
+
+          {/* Rappels et Sécurité : affichés comme dans la maquette, branchés aux étapes 15 et 16. */}
+          <SectionTitle>Rappels</SectionTitle>
+          <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
+            <View style={styles.switchRow}>
+              <View style={styles.flex}>
+                <AppText variant="bodyLg">Rappels avant prélèvement</AppText>
+                <AppText variant="caption" color={colors.inkMuted}>
+                  Notification à 9 h 00
+                </AppText>
+              </View>
+              <Switch value={false} disabled aria-label="Rappels avant prélèvement" />
+            </View>
+            {MOMENTS.map((moment) => (
+              <View key={moment.label}>
+                <View style={[styles.separator, { backgroundColor: colors.line }]} />
+                <View role="checkbox" aria-checked={moment.checked} aria-disabled style={[styles.momentRow, styles.disabled]}>
+                  <View
+                    style={[
+                      styles.check,
+                      { borderColor: moment.checked ? colors.ink : colors.lineStrong, backgroundColor: moment.checked ? colors.ink : colors.surfaceRaised },
+                    ]}>
+                    {moment.checked ? (
+                      <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} tintColor={colors.surface} size={14} />
+                    ) : null}
+                  </View>
+                  <AppText>{moment.label}</AppText>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          <SectionTitle>Sécurité</SectionTitle>
+          <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
+            <View style={styles.switchRow}>
+              <View style={styles.flex}>
+                <AppText variant="bodyLg">{Platform.OS === 'ios' ? 'Verrouiller avec Face ID' : 'Verrouiller avec l’empreinte'}</AppText>
+                <AppText variant="caption" color={colors.inkMuted}>
+                  Demandé à l’ouverture et après 30 s en arrière-plan.
+                </AppText>
+              </View>
+              <Switch value={false} disabled aria-label={Platform.OS === 'ios' ? 'Verrouiller avec Face ID' : 'Verrouiller avec l’empreinte'} />
+            </View>
+          </View>
+
+          <SectionTitle>Données</SectionTitle>
+          <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
+            <ActionRow
+              icon={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }}
+              label="Charger les exemples"
+              onPress={() => loadExamples(tags)}
+            />
+            <View style={[styles.separator, styles.separatorIndented, { backgroundColor: colors.line }]} />
+            <ActionRow
+              icon={{ ios: 'trash', android: 'delete', web: 'delete' }}
+              label="Vider la liste"
+              danger
+              onPress={() => {
+                if (count > 0) setConfirmingClear(true);
+              }}
+            />
+            <View style={[styles.separator, styles.separatorIndented, { backgroundColor: colors.line }]} />
+            {/* La présentation arrive à l'étape 17. */}
+            <ActionRow icon={{ ios: 'play.rectangle', android: 'slideshow', web: 'slideshow' }} label="Revoir la présentation" />
+          </View>
+
+          <View style={styles.logout}>
+            <Button label="Se déconnecter" variant="secondary" onPress={signOut} />
+          </View>
+          <AppText variant="caption" color={colors.inkMuted} style={styles.version}>
+            Orbit 1.0.0
+          </AppText>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <ToastHost bottom={space[3]} />
+
+      <Modal visible={confirmingClear} transparent animationType="fade" onRequestClose={() => setConfirmingClear(false)}>
+        <ConfirmDialog
+          title="Vider la liste ?"
+          message={`${count} ${count > 1 ? 'abonnements seront supprimés' : 'abonnement sera supprimé'}. Tes tags restent. Tu pourras annuler pendant 5 secondes.`}
+          confirmLabel="Vider"
+          onCancel={() => setConfirmingClear(false)}
+          onConfirm={() => {
+            setConfirmingClear(false);
+            clearList(subscriptions);
+          }}
+        />
+      </Modal>
     </SafeAreaView>
+  );
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <AppText variant="titleMd" role="heading" style={styles.sectionTitle}>
+      {children}
+    </AppText>
+  );
+}
+
+function Figure({ value, label, color }: { value: string; label: string; color?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View>
+      <AppText color={color ?? colors.onNight} style={styles.figureValue}>
+        {value}
+      </AppText>
+      <AppText variant="caption" color={colors.onNightMuted}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+function ActionRow({
+  icon,
+  label,
+  onPress,
+  danger = false,
+}: {
+  icon: SymbolViewProps['name'];
+  label: string;
+  onPress?: () => void;
+  danger?: boolean;
+}) {
+  const { colors } = useTheme();
+  const tint = danger ? colors.danger : colors.ink;
+  return (
+    <Pressable
+      role="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.actionRow, pressed && { backgroundColor: colors.pressed }]}>
+      <SymbolView name={icon} tintColor={tint} size={18} />
+      <AppText variant="bodyLg" color={tint}>
+        {label}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -61,22 +287,119 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
+  flex: {
+    flex: 1,
+  },
   content: {
-    gap: space[6],
+    gap: space[3],
     paddingHorizontal: space[5],
-    paddingBottom: space[6],
+    paddingBottom: space[8] + size.toast,
   },
   titleBlock: {
-    minHeight: 60,
+    minHeight: 64,
+    justifyContent: 'center',
+    gap: 2,
+  },
+  identity: {
+    padding: space[5],
+    borderRadius: radius.lg,
+  },
+  identityTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  avatar: {
+    width: size.detailTile,
+    height: size.detailTile,
+    borderRadius: radius.pill,
+    alignItems: 'center',
     justifyContent: 'center',
   },
+  initials: {
+    fontFamily: fonts.displayBold,
+    fontSize: 20,
+    lineHeight: 24,
+  },
+  fullName: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  figures: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: space[4],
+    paddingTop: 14,
+    borderTopWidth: 1,
+  },
+  figureValue: {
+    fontFamily: fonts.display,
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  sectionTitle: {
+    marginTop: space[3],
+  },
+  row: {
+    flexDirection: 'row',
+    gap: space[3],
+  },
+  lock: {
+    marginRight: space[3],
+  },
+  euro: {
+    marginRight: space[3],
+  },
   card: {
-    gap: space[4],
-    padding: space[4],
     borderRadius: radius.lg,
     borderWidth: 1,
+    overflow: 'hidden',
   },
-  field: {
-    gap: space[1],
+  switchRow: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingVertical: 10,
+    paddingHorizontal: space[4],
+  },
+  separator: {
+    height: 1,
+    marginLeft: space[4],
+  },
+  separatorIndented: {
+    marginLeft: 48,
+  },
+  momentRow: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingHorizontal: space[4],
+  },
+  disabled: {
+    opacity: 0.45,
+  },
+  check: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionRow: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingHorizontal: space[4],
+  },
+  logout: {
+    marginTop: space[4],
+  },
+  version: {
+    textAlign: 'center',
   },
 });

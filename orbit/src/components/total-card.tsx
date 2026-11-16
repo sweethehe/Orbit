@@ -1,24 +1,32 @@
-import { StyleSheet, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { TagRing } from '@/components/tag-ring';
-import { fonts, radius, space } from '@/constants/theme';
+import { fonts, radius, size, space } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { costByTag, formatAmount, formatEuro, monthlyTotal, upcomingWeek } from '@/lib/billing';
+import { budgetStatus, costByTag, formatAmount, formatBudget, formatEuro, monthlyTotal, upcomingWeek } from '@/lib/billing';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
 
 type TotalCardProps = {
   subscriptions: SubscriptionWithTag[];
+  budget: number | null;
+  // Lien « Définir un budget », affiché sans budget : il mène au profil.
+  onSetBudget: () => void;
 };
 
 const RING = 96;
 
-export function TotalCard({ subscriptions }: TotalCardProps) {
+export function TotalCard({ subscriptions, budget, onSetBudget }: TotalCardProps) {
   const { colors } = useTheme();
   const count = subscriptions.length;
   const total = monthlyTotal(subscriptions);
   const week = upcomingWeek(subscriptions);
   const groups = costByTag(subscriptions);
+  const status = budgetStatus(total, budget);
+  // Au-delà de 100 %, la barre reste pleine et passe en orange ; le texte dit de combien on dépasse.
+  const over = status !== null && status.over > 0;
+  const budgetColor = over ? colors.warningOnNight : colors.lime;
   const weekLabel =
     week.count === 0
       ? 'Rien de prélevé dans les 7 jours'
@@ -64,6 +72,31 @@ export function TotalCard({ subscriptions }: TotalCardProps) {
         </View>
       </View>
 
+      {status && budget ? (
+        <View style={styles.budget}>
+          <View style={[styles.track, { backgroundColor: colors.nightLine }]}>
+            <View style={[styles.fill, { width: `${status.fill}%`, backgroundColor: budgetColor }]} />
+          </View>
+          <View style={styles.budgetTextRow}>
+            {over ? (
+              <SymbolView name={{ ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' }} tintColor={budgetColor} size={14} />
+            ) : null}
+            <AppText variant="caption" color={over ? budgetColor : colors.onNightMuted} style={styles.budgetText}>
+              {over
+                ? `${formatEuro(status.over)} au-dessus de ton budget`
+                : `${status.percent} % de ton budget de ${formatBudget(budget)}`}
+            </AppText>
+          </View>
+        </View>
+      ) : (
+        <Pressable role="link" onPress={onSetBudget} style={styles.setBudget}>
+          <AppText variant="label" color={colors.onNight} style={styles.setBudgetText}>
+            Définir un budget
+          </AppText>
+          <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.onNight} size={12} />
+        </Pressable>
+      )}
+
       <View style={[styles.week, { borderTopColor: colors.nightLine }]}>
         <AppText variant="label" color={colors.onNightMuted} style={styles.weekLabel}>
           {weekLabel}
@@ -108,6 +141,39 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sansSemi,
     fontSize: 10,
     lineHeight: 12,
+  },
+  budget: {
+    marginTop: 14,
+    gap: space[2],
+  },
+  track: {
+    height: 6,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: 6,
+    borderRadius: radius.pill,
+  },
+  budgetTextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  budgetText: {
+    fontFamily: fonts.sansSemi,
+  },
+  setBudget: {
+    alignSelf: 'flex-start',
+    minHeight: size.touchMin,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: space[2],
+  },
+  setBudgetText: {
+    fontFamily: fonts.sansBold,
+    textDecorationLine: 'underline',
   },
   week: {
     minHeight: 36,

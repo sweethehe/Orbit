@@ -287,17 +287,17 @@ Terminé quand : les statistiques correspondent aux données d'exemple, en Mois 
 Doc : `docs/14-profil.md`
 
 - [x] Onglet Profil titré « Compte et paramètres » (fait à l'étape 08b)
-- [ ] En-tête : initiales, prénom et nom, e-mail, nombre d'abonnements, part du budget, « membre depuis oct. 2026 »
-- [ ] Apparence : Auto / Clair / Sombre, appliquée tout de suite
-- [ ] Informations : prénom et nom modifiables, e-mail en lecture seule, budget mensuel facultatif (`updateUser`)
-- [ ] Blocs Rappels et Sécurité affichés (branchés aux étapes 15 et 16)
-- [ ] Données : « Charger les exemples », « Vider la liste » (confirmation), « Revoir la présentation » (branché à l'étape 17)
-- [ ] Bas de page : « Se déconnecter », « Orbit 1.0.0 »
-- [ ] Budget sur l'accueil : barre qui se remplit, « 68 % de ton budget de 150 € », orange et « 12,00 € au-dessus de ton budget » au-delà de 100 % ; sinon lien « Définir un budget »
-- [ ] Budget dans le formulaire : « Ton total passera à … » en orange au-dessus du budget
-- [ ] Part du budget dans le détail ; sans budget, la carte « Aucun budget défini » mène au champ budget du profil
-- [ ] Bouton « Essayer avec des exemples » dans l'état vide ; les 7 exemples et leurs tags, datés à partir du jour même
-- [ ] Tests : part du budget, alerte, barre plafonnée
+- [x] En-tête : initiales, prénom et nom, e-mail, nombre d'abonnements, part du budget, « membre depuis oct. 2026 »
+- [x] Apparence : Auto / Clair / Sombre, appliquée tout de suite
+- [x] Informations : prénom et nom modifiables, e-mail en lecture seule, budget mensuel facultatif (`updateUser`)
+- [x] Blocs Rappels et Sécurité affichés, grisés (branchés aux étapes 15 et 16)
+- [x] Données : « Charger les exemples », « Vider la liste » (confirmation, puis toast « Annuler »), « Revoir la présentation » (affiché, branché à l'étape 17)
+- [x] Bas de page : « Se déconnecter », « Orbit 1.0.0 »
+- [x] Budget sur l'accueil : barre qui se remplit, « 68 % de ton budget de 150 € », orange et « 12,00 € au-dessus de ton budget » au-delà de 100 % ; sinon lien « Définir un budget »
+- [x] Budget dans le formulaire : « Ton total passera à … » en orange au-dessus du budget
+- [x] Part du budget dans le détail ; sans budget, la carte « Aucun budget défini » mène au profil, où se trouve le champ budget
+- [x] Bouton « Essayer avec des exemples » dans l'état vide ; les 7 exemples et leurs tags, datés à partir du jour même
+- [x] Tests : part du budget, alerte, barre plafonnée
 
 Terminé quand : modifier le nom, le budget et le thème se répercute partout, et les exemples se chargent et se vident.
 
