@@ -116,7 +116,7 @@ export default function SubscriptionFormScreen() {
   return (
     <KeyboardAvoidingView
       style={[styles.screen, { backgroundColor: colors.surface }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior="padding">
       <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
       <View style={styles.header}>
         <AppText style={styles.title} role="heading">
