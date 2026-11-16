@@ -3,15 +3,18 @@ import { fr } from 'date-fns/locale';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SubscriptionIcon } from '@/components/subscription-icon';
+import { ToastHost } from '@/components/toast';
 import { fonts, radius, size, space, tagColor } from '@/constants/theme';
 import { useSession } from '@/hooks/use-session';
+import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useTheme } from '@/hooks/use-theme';
 import {
   annualCost,
@@ -24,7 +27,8 @@ import {
   trialProgress,
   upcomingBillingDates,
 } from '@/lib/billing';
-import { fetchSubscription, type SubscriptionWithTag } from '@/lib/subscriptions';
+import { fetchSubscription, onSubscriptionsChange, type SubscriptionWithTag } from '@/lib/subscriptions';
+import { deleteConfirmation } from '@/lib/toast-messages';
 
 // « jeudi 12 novembre » → « Jeudi 12 novembre ».
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -37,12 +41,18 @@ export default function SubscriptionDetailScreen() {
   const { session } = useSession();
   const [subscription, setSubscription] = useState<SubscriptionWithTag | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { togglePause, remove } = useSubscriptionActions();
 
   const load = useCallback(async () => {
     try {
       const found = await fetchSubscription(id);
-      // Abonnement introuvable (supprimé entre-temps) : on revient à la liste.
-      if (!found) router.back();
+      // Abonnement introuvable : il vient d'être supprimé (d'ici ou d'ailleurs), on revient à la liste.
+      if (!found) {
+        router.back();
+        return;
+      }
       setSubscription(found);
       setError(null);
     } catch (caught) {
@@ -57,6 +67,15 @@ export default function SubscriptionDetailScreen() {
     }, [load]),
   );
 
+  // Recharge aussi après une pause, une reprise ou un « Annuler » de toast.
+  useEffect(() => onSubscriptionsChange(load), [load]);
+
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true);
+    await action();
+    setBusy(false);
+  }
+
   const topBar = (
     <View style={styles.topBar}>
       <Pressable
@@ -67,8 +86,13 @@ export default function SubscriptionDetailScreen() {
         <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={colors.ink} size={18} />
       </Pressable>
       {subscription ? (
-        // « Modifier » ouvrira le formulaire prérempli à l'étape 12.
-        <Pressable role="button" style={[styles.edit, { backgroundColor: colors.surfaceRaised, borderColor: colors.line }]}>
+        <Pressable
+          role="button"
+          onPress={() => router.navigate({ pathname: '/subscription-form', params: { id: subscription.id } })}
+          style={({ pressed }) => [
+            styles.edit,
+            { backgroundColor: pressed ? colors.surfaceSunken : colors.surfaceRaised, borderColor: colors.line },
+          ]}>
           <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} tintColor={colors.ink} size={14} />
           <AppText variant="label" style={styles.bold}>
             Modifier
@@ -116,10 +140,18 @@ export default function SubscriptionDetailScreen() {
 
   // Boutons du bas (maquette) : un essai ne se met pas en pause, il propose « Gérer ou résilier ».
   const actions: { key: string; label: string; variant: 'primary' | 'secondary' | 'danger'; icon?: SymbolViewProps['name']; onPress?: () => void }[] = [];
-  if (sub.is_paused) actions.push({ key: 'resume', label: 'Reprendre', variant: 'primary', icon: { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' } });
-  else if (!trial) actions.push({ key: 'pause', label: 'Mettre en pause', variant: 'secondary', icon: { ios: 'pause', android: 'pause', web: 'pause' } });
+  const pauseOrResume = () => run(() => togglePause(sub));
+  // « Supprimer » demande d'abord confirmation ; après la suppression, le rechargement automatique
+  // ne trouve plus l'abonnement et ramène à la liste, où le toast propose encore « Annuler ».
+  const confirmation = deleteConfirmation(sub);
+  const deleteAndLeave = () => {
+    setConfirmingDelete(false);
+    run(() => remove(sub));
+  };
+  if (sub.is_paused) actions.push({ key: 'resume', label: 'Reprendre', variant: 'primary', icon: { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }, onPress: pauseOrResume });
+  else if (!trial) actions.push({ key: 'pause', label: 'Mettre en pause', variant: 'secondary', icon: { ios: 'pause', android: 'pause', web: 'pause' }, onPress: pauseOrResume });
   else if (canManage) actions.push({ key: 'manage', label: 'Gérer ou résilier', variant: 'primary', icon: { ios: 'arrow.up.right.square', android: 'open_in_new', web: 'open_in_new' }, onPress: openManage });
-  actions.push({ key: 'delete', label: 'Supprimer', variant: 'danger' });
+  actions.push({ key: 'delete', label: 'Supprimer', variant: 'danger', onPress: () => setConfirmingDelete(true) });
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
@@ -268,7 +300,6 @@ export default function SubscriptionDetailScreen() {
         ) : null}
       </ScrollView>
 
-      {/* « Mettre en pause », « Reprendre » et « Supprimer » sont branchés à l'étape 12. */}
       <View
         style={[
           styles.footer,
@@ -276,10 +307,23 @@ export default function SubscriptionDetailScreen() {
         ]}>
         {actions.map((action) => (
           <View key={action.key} style={styles.flex}>
-            <Button label={action.label} variant={action.variant} icon={action.icon} onPress={action.onPress} />
+            <Button label={action.label} variant={action.variant} icon={action.icon} onPress={action.onPress} disabled={busy} />
           </View>
         ))}
       </View>
+
+      {/* Au-dessus des boutons du bas : 12 + 52 + 8 points de pied, plus 12 points d'écart. */}
+      <ToastHost bottom={insets.bottom + space[3] + size.field + space[2] + space[3]} />
+
+      {confirmingDelete ? (
+        <ConfirmDialog
+          title={confirmation.title}
+          message={confirmation.message}
+          confirmLabel="Supprimer"
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={deleteAndLeave}
+        />
+      ) : null}
     </View>
   );
 }

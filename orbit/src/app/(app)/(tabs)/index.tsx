@@ -1,27 +1,36 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { HomeSkeleton } from '@/components/home-skeleton';
 import { OrbitIllustration } from '@/components/orbit-illustration';
 import { SearchField } from '@/components/search-field';
-import { SubscriptionRow } from '@/components/subscription-row';
+import { SwipeableRow } from '@/components/swipeable-row';
 import { TagSheet } from '@/components/tag-sheet';
+import { ToastHost, useToast } from '@/components/toast';
 import { TotalCard } from '@/components/total-card';
 import { fonts, motion, radius, shadow, size, space, tagColor } from '@/constants/theme';
+import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
-import { sortSubscriptions } from '@/lib/billing';
+import { formatEuro, monthlySavings, sortSubscriptions } from '@/lib/billing';
 import { filterSubscriptions } from '@/lib/search';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
+import { deleteConfirmation } from '@/lib/toast-messages';
 import type { Tag } from '@/types/database';
+
+// Gardé sur le téléphone : l'aide au geste de glissement n'est montrée qu'une fois.
+const SWIPE_HINT_KEY = 'orbit.swipeHintSeen';
 
 type ListItem = { kind: 'row'; subscription: SubscriptionWithTag } | { kind: 'paused-header'; count: number };
 
@@ -33,6 +42,30 @@ export default function HomeScreen() {
   const [query, setQuery] = useState('');
   // Tag ouvert par un appui long dans la feuille « Modifier le tag ».
   const [editedTag, setEditedTag] = useState<Tag | null>(null);
+  const { toast } = useToast();
+  const { togglePause, remove } = useSubscriptionActions();
+  // Abonnement dont la suppression attend la confirmation (« Supprimer Netflix ? »).
+  const [pendingDelete, setPendingDelete] = useState<SubscriptionWithTag | null>(null);
+  // La ligne ouverte en ce moment : en ouvrir une autre referme celle-ci.
+  const openRow = useRef<SwipeableMethods | null>(null);
+  // null tant que la préférence n'est pas lue ; true si l'aide a déjà été vue.
+  const [hintSeen, setHintSeen] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem(SWIPE_HINT_KEY).then((value) => setHintSeen(value === 'true'));
+  }, []);
+
+  const finishHint = useCallback(() => {
+    setHintSeen(true);
+    AsyncStorage.setItem(SWIPE_HINT_KEY, 'true');
+  }, []);
+
+  function handleRowOpen(methods: SwipeableMethods) {
+    if (openRow.current && openRow.current !== methods) openRow.current.close();
+    openRow.current = methods;
+  }
+  // Calculées sur tous les abonnements, comme le total : le filtre ne les change pas.
+  const savings = monthlySavings(subscriptions);
   const today = format(new Date(), 'EEEE d MMMM', { locale: fr });
   const openForm = () => router.push('/subscription-form');
 
@@ -93,9 +126,15 @@ export default function HomeScreen() {
           keyExtractor={(item) => (item.kind === 'row' ? item.subscription.id : 'paused-header')}
           renderItem={({ item }) =>
             item.kind === 'row' ? (
-              <SubscriptionRow
+              <SwipeableRow
                 subscription={item.subscription}
                 onPress={() => router.navigate({ pathname: '/subscription/[id]', params: { id: item.subscription.id } })}
+                onTogglePause={() => togglePause(item.subscription)}
+                onDelete={() => setPendingDelete(item.subscription)}
+                onOpen={handleRowOpen}
+                // Au premier abonnement ajouté, la ligne montre une fois le geste de glissement.
+                hint={hintSeen === false && subscriptions.length === 1}
+                onHintDone={finishHint}
               />
             ) : (
               <AppText variant="label" color={colors.inkMuted} role="heading" style={styles.pausedHeader}>
@@ -110,6 +149,18 @@ export default function HomeScreen() {
             <View style={styles.header}>
               {header}
               <TotalCard subscriptions={subscriptions} />
+              {savings > 0 ? (
+                <View style={[styles.savings, { backgroundColor: colors.limeSoft }]}>
+                  <SymbolView name={{ ios: 'banknote', android: 'savings', web: 'savings' }} tintColor={colors.limeInk} size={18} />
+                  <AppText variant="label" color={colors.limeInk} style={styles.savingsText}>
+                    {'Tu économises '}
+                    <AppText variant="label" color={colors.limeInk} style={styles.savingsAmount}>
+                      {formatEuro(savings)}
+                    </AppText>
+                    {' par mois grâce à tes pauses'}
+                  </AppText>
+                </View>
+              ) : null}
               {subscriptions.length > 0 ? (
                 <View style={styles.search}>
                   <SearchField value={query} onChangeText={setQuery} />
@@ -151,6 +202,8 @@ export default function HomeScreen() {
           }
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          // Faire défiler la liste referme la ligne ouverte.
+          onScrollBeginDrag={() => openRow.current?.close()}
           ListEmptyComponent={
             subscriptions.length > 0 ? (
               query.trim() ? (
@@ -210,12 +263,31 @@ export default function HomeScreen() {
         onPress={openForm}
         style={({ pressed }) => [
           styles.fab,
+          // Le « + » remonte au-dessus du toast pour ne pas le cacher (maquette).
+          toast && styles.fabAboveToast,
           shadow.fab,
           { backgroundColor: pressed ? colors.limePressed : colors.lime },
           pressed && styles.fabPressed,
         ]}>
         <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor={colors.onLime} size={26} />
       </Pressable>
+
+      <ToastHost bottom={space[3]} />
+
+      {/* Fenêtre posée par-dessus tout l'écran, barre d'onglets comprise. */}
+      <Modal visible={pendingDelete !== null} transparent animationType="fade" onRequestClose={() => setPendingDelete(null)}>
+        {pendingDelete ? (
+          <ConfirmDialog
+            {...deleteConfirmation(pendingDelete)}
+            confirmLabel="Supprimer"
+            onCancel={() => setPendingDelete(null)}
+            onConfirm={() => {
+              remove(pendingDelete);
+              setPendingDelete(null);
+            }}
+          />
+        ) : null}
+      </Modal>
 
       {editedTag ? (
         <TagSheet
@@ -280,6 +352,21 @@ const styles = StyleSheet.create({
   search: {
     marginVertical: space[2],
   },
+  savings: {
+    minHeight: size.touchMin,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: space[2],
+    paddingHorizontal: space[4],
+    borderRadius: radius.pill,
+  },
+  savingsText: {
+    flex: 1,
+  },
+  savingsAmount: {
+    fontFamily: fonts.displayBold,
+  },
   tagRow: {
     marginHorizontal: -space[5],
   },
@@ -339,6 +426,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  fabAboveToast: {
+    bottom: space[4] + size.toast + space[3],
   },
   fabPressed: {
     transform: [{ scale: motion.pressScale }],

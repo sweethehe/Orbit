@@ -33,7 +33,7 @@ Ces choix valent pour toute l'app ; ceux marqués « nouveau » changent par rap
 | Rappels (nouveau) | Notifications locales 3 jours avant, la veille et le jour même ; chaque moment se coche ou se décoche. Inactives tant que l'utilisateur ne les a pas autorisées. |
 | Verrouillage (nouveau) | Face ID ou empreinte à l'ouverture, désactivé par défaut. |
 | Présentation (nouveau) | Quelques écrans à faire glisser après l'inscription ou la première connexion, qui présentent l'app, ses gestes et ses autorisations. |
-| Suppression (nouveau) | Immédiate avec un toast « Annuler » de 5 secondes ; « Vider la liste » demande une confirmation. |
+| Suppression (nouveau) | Double confirmation : la fenêtre « Supprimer Netflix ? », puis un toast « Annuler » de 5 secondes ; « Vider la liste » demande aussi une confirmation. |
 | Exemples (nouveau) | Un bouton « Essayer avec des exemples » dans l'état vide et le profil, comme dans la maquette. |
 | Hors connexion | Non géré : un message d'erreur et un bouton « Réessayer ». |
 
@@ -103,7 +103,7 @@ Le formulaire monte depuis le bas de l'écran et ne se cache jamais derrière le
 - Une barre de recherche au-dessus de la liste (F4).
 - Si au moins un abonnement est en pause, une ligne sous la carte du total : « Tu économises 25,47 € par mois grâce à tes pauses ».
 - Gestes sur une ligne d'abonnement :
-  - glisser vers la gauche révèle un bouton rouge « Supprimer » ; glisser jusqu'au bout supprime directement, avec le toast « Annuler » ;
+  - glisser vers la gauche révèle un bouton rouge « Supprimer » ; le toucher, ou glisser jusqu'au bout, ouvre la fenêtre « Supprimer Netflix ? », puis le toast « Annuler » ;
   - glisser vers la droite révèle « Pause », ou « Reprendre » pour un abonnement en pause ; désactivé sur un essai ;
   - une seule ligne ouverte à la fois ; toucher ailleurs la referme.
 - Au premier abonnement ajouté, la ligne glisse légèrement à gauche puis revient, une seule fois, pour montrer le geste.
@@ -138,7 +138,7 @@ Le formulaire monte depuis le bas de l'écran et ne se cache jamais derrière le
 
 - Modifier ouvre le formulaire de F2 prérempli, titré « Modifier l'abonnement ».
 - Mettre en pause retire l'abonnement du total, des statistiques et des rappels. Reprendre l'y remet, sur son calendrier d'origine.
-- Supprimer efface l'abonnement et ramène à l'accueil, avec le toast de suppression et « Annuler » pendant 5 secondes. Annuler le recrée à l'identique.
+- Supprimer ouvre d'abord la fenêtre « Supprimer Netflix ? » (« Il sera retiré d'Orbit et de tes rappels. Ça ne le résilie pas chez le service. » ; pour un essai : « L'essai sera retiré d'Orbit, mais pas résilié : pense à le faire chez le service. »). Confirmer efface l'abonnement et ramène à l'accueil, avec le toast de suppression et « Annuler » pendant 5 secondes. Annuler le recrée à l'identique.
 - Un essai gratuit ne se met pas en pause : l'essai continue chez le service quoi qu'il arrive, et la pause couperait le rappel de fin. Le détail propose à la place « Gérer ou résilier ».
 - La pause enregistre sa date de début, qui sert au compteur d'économies.
 

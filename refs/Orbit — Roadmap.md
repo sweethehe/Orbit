@@ -252,18 +252,18 @@ Terminé quand : le détail affiche les bonnes valeurs pour un mensuel, un annue
 
 Doc : `docs/12-actions.md`
 
-- [ ] Composant toast : monte depuis le bas, 5 secondes avec barre de progression, bouton d'action, annoncé par VoiceOver et TalkBack ; un nouveau toast remplace le précédent
-- [ ] Textes des toasts du cahier des charges (ajout, modification, pause, reprise, suppression, erreur), abonnement et essai gratuit ; toast d'ajout de F2 avec « Annuler »
-- [ ] Modifier : formulaire prérempli, titré « Modifier l'abonnement »
-- [ ] Pause : `paused_at` rempli, exclu du total, des statistiques et des rappels ; reprise : `paused_at` vidé, calendrier d'origine
-- [ ] Un essai ne se met pas en pause (le détail propose « Gérer ou résilier »)
-- [ ] Suppression immédiate, retour à l'accueil, toast « Annuler » qui recrée l'abonnement à l'identique
-- [ ] Gestes sur une ligne (`ReanimatedSwipeable`) : à gauche « Supprimer » (jusqu'au bout = suppression directe), à droite « Pause » / « Reprendre » (désactivé sur un essai) ; une seule ligne ouverte à la fois
-- [ ] Équivalents sans geste : `accessibilityActions` « Supprimer », « Mettre en pause »
-- [ ] Aide au geste : au premier abonnement ajouté, la ligne glisse légèrement puis revient, une seule fois
-- [ ] Ligne « Tu économises X € par mois grâce à tes pauses » sous la carte du total
-- [ ] Erreur pendant une action : écran inchangé, toast « Ça n'a pas marché, réessaie. » + « Réessayer »
-- [ ] Tests : économies par mois
+- [x] Composant toast : monte depuis le bas, 5 secondes avec barre de progression, bouton d'action, annoncé par VoiceOver et TalkBack ; un nouveau toast remplace le précédent
+- [x] Textes des toasts du cahier des charges (ajout, modification, pause, reprise, suppression, erreur), abonnement et essai gratuit ; toast d'ajout de F2 avec « Annuler »
+- [x] Modifier : formulaire prérempli, titré « Modifier l'abonnement »
+- [x] Pause : `paused_at` rempli, exclu du total, des statistiques et des rappels ; reprise : `paused_at` vidé, calendrier d'origine
+- [x] Un essai ne se met pas en pause (le détail propose « Gérer ou résilier »)
+- [x] Suppression avec double confirmation : fenêtre « Supprimer Netflix ? », puis retour à l'accueil et toast « Annuler » qui recrée l'abonnement à l'identique (choix du 16 nov.)
+- [x] Gestes sur une ligne (`ReanimatedSwipeable`) : à gauche « Supprimer » (le toucher ou glisser jusqu'au bout ouvre la confirmation), à droite « Pause » / « Reprendre » (désactivé sur un essai) ; une seule ligne ouverte à la fois
+- [x] Équivalents sans geste : `accessibilityActions` « Supprimer », « Mettre en pause »
+- [x] Aide au geste : au premier abonnement ajouté, la ligne glisse légèrement puis revient, une seule fois (codée ; non vue, le compte de test a déjà des abonnements)
+- [x] Ligne « Tu économises X € par mois grâce à tes pauses » sous la carte du total
+- [x] Erreur pendant une action : écran inchangé, toast « Ça n'a pas marché, réessaie. » + « Réessayer »
+- [x] Tests : économies par mois
 
 Terminé quand : chaque action se reflète sur l'accueil et le détail, et « Annuler » rétablit l'état précédent.
 

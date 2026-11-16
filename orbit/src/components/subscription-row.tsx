@@ -11,9 +11,12 @@ import type { SubscriptionWithTag } from '@/lib/subscriptions';
 type SubscriptionRowProps = {
   subscription: SubscriptionWithTag;
   onPress: () => void;
+  // Équivalents sans geste du glissement, proposés par VoiceOver et TalkBack.
+  accessibilityActions?: { name: string; label: string }[];
+  onAccessibilityAction?: (name: string) => void;
 };
 
-export function SubscriptionRow({ subscription, onPress }: SubscriptionRowProps) {
+export function SubscriptionRow({ subscription, onPress, accessibilityActions, onAccessibilityAction }: SubscriptionRowProps) {
   const { colors } = useTheme();
   const paused = subscription.is_paused;
   const trial = isInTrial(subscription);
@@ -28,6 +31,8 @@ export function SubscriptionRow({ subscription, onPress }: SubscriptionRowProps)
       role="button"
       aria-label={spokenLabel(subscription)}
       onPress={onPress}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={(event) => onAccessibilityAction?.(event.nativeEvent.actionName)}
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: paused ? colors.surfaceSunken : colors.surfaceRaised, borderColor: colors.cardBorder },

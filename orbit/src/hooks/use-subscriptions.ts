@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { fetchSubscriptions, type SubscriptionWithTag } from '@/lib/subscriptions';
+import { fetchSubscriptions, onSubscriptionsChange, type SubscriptionWithTag } from '@/lib/subscriptions';
 import { fetchTags } from '@/lib/tags';
 import type { Tag } from '@/types/database';
 
@@ -31,6 +31,9 @@ export function useSubscriptions() {
       refresh();
     }, [refresh]),
   );
+
+  // Recharge aussi après une modification faite ailleurs (un « Annuler » de toast, la fiche détail…).
+  useEffect(() => onSubscriptionsChange(refresh), [refresh]);
 
   return { subscriptions, tags, isLoading, error, refresh };
 }

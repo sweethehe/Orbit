@@ -109,6 +109,9 @@ heroInk: '#14152b',
 // sombre
 heroBg: '#262d1c',
 heroInk: '#d3e5a6',
+// les deux thèmes : fond du bouton « Annuler » d'un toast (la maquette l'écrit en dur dans .toast-act)
+toastAction: 'rgba(201,223,148,0.14)',
+toastActionPressed: 'rgba(201,223,148,0.28)',
 ```
 
 **Tailles ajoutées dans `size`** :
@@ -119,6 +122,8 @@ emptyBubble: 72,   // rond des états « aucun résultat »
 dialogAction: 48,  // boutons Annuler / Supprimer d'une fenêtre de confirmation
 swatch: 32,        // rond de couleur de la feuille du tag
 detailTile: 56,    // icône de l'abonnement dans la fiche détail
+toast: 60,         // hauteur minimale d'un toast
+swipeAction: 96,   // largeur des panneaux « Supprimer » et « Pause » d'une ligne glissée
 ```
 
 **Fonction ajoutée après `tagColor`** :

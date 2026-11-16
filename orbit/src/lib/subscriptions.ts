@@ -38,25 +38,66 @@ export async function fetchSubscription(id: string): Promise<SubscriptionWithTag
   return data;
 }
 
-export async function createSubscription(input: SubscriptionInput): Promise<void> {
-  const { error } = await supabase.from('subscriptions').insert(input);
+// Les écrans ouverts (accueil, fiche) s'abonnent ici pour se recharger après chaque modification,
+// y compris celles faites depuis le bouton « Annuler » d'un toast, sans passer par l'écran.
+const listeners = new Set<() => void>();
+
+export function onSubscriptionsChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function notifyChange() {
+  listeners.forEach((listener) => listener());
+}
+
+export async function createSubscription(input: SubscriptionInput): Promise<Subscription> {
+  const { data, error } = await supabase.from('subscriptions').insert(input).select().single();
   if (error) throw new Error(SAVE_ERROR);
+  notifyChange();
+  return data;
 }
 
 export async function updateSubscription(id: string, input: SubscriptionInput): Promise<void> {
   const { error } = await supabase.from('subscriptions').update(input).eq('id', id);
   if (error) throw new Error(SAVE_ERROR);
+  notifyChange();
 }
 
-export async function setSubscriptionPaused(id: string, isPaused: boolean): Promise<void> {
+// pausedAt : date et heure du début de la pause, ou null pour reprendre.
+// L'annulation d'une reprise redonne l'ancienne date, pour garder le compteur d'économies juste.
+export async function setSubscriptionPaused(id: string, pausedAt: string | null): Promise<void> {
   const { error } = await supabase
     .from('subscriptions')
-    .update({ is_paused: isPaused, paused_at: isPaused ? new Date().toISOString() : null })
+    .update({ is_paused: pausedAt !== null, paused_at: pausedAt })
     .eq('id', id);
   if (error) throw new Error(SAVE_ERROR);
+  notifyChange();
 }
 
 export async function deleteSubscription(id: string): Promise<void> {
   const { error } = await supabase.from('subscriptions').delete().eq('id', id);
   if (error) throw new Error(SAVE_ERROR);
+  notifyChange();
+}
+
+// « Annuler » après une suppression : on réinsère la ligne avec toutes ses colonnes,
+// identifiant et date de création compris, pour la recréer à l'identique.
+export async function restoreSubscription(sub: Subscription): Promise<void> {
+  const { error } = await supabase.from('subscriptions').insert({
+    id: sub.id,
+    name: sub.name,
+    price: sub.price,
+    billing_cycle: sub.billing_cycle,
+    start_date: sub.start_date,
+    tag_id: sub.tag_id,
+    website: sub.website,
+    is_paused: sub.is_paused,
+    paused_at: sub.paused_at,
+    is_trial: sub.is_trial,
+    manage_url: sub.manage_url,
+    created_at: sub.created_at,
+  });
+  if (error) throw new Error(SAVE_ERROR);
+  notifyChange();
 }

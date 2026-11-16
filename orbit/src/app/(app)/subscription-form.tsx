@@ -1,9 +1,9 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,11 +14,14 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { SubscriptionIcon } from '@/components/subscription-icon';
 import { TagSheet } from '@/components/tag-sheet';
 import { TextField } from '@/components/text-field';
+import { useToast } from '@/components/toast';
 import { firstFreeTagColor, fonts, radius, size, space, tagColor } from '@/constants/theme';
+import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
 import { daysUntil, formatEuro, monthlyCost, monthlyTotal } from '@/lib/billing';
-import { createSubscription } from '@/lib/subscriptions';
+import { createSubscription, deleteSubscription, fetchSubscription, updateSubscription } from '@/lib/subscriptions';
+import { addedMessage, editedMessage } from '@/lib/toast-messages';
 import {
   normalizeWebsite,
   parsePrice,
@@ -46,6 +49,11 @@ export default function SubscriptionFormScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { subscriptions, tags, refresh } = useSubscriptions();
+  // Avec un identifiant, le formulaire modifie cet abonnement (« Modifier l'abonnement ») ; sans, il en crée un.
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const editing = Boolean(id);
+  const { showToast } = useToast();
+  const { undo } = useSubscriptionActions();
 
   const [name, setName] = useState('');
   const [website, setWebsite] = useState('');
@@ -62,6 +70,27 @@ export default function SubscriptionFormScreen() {
   const [touched, setTouched] = useState({ price: false, website: false, manageUrl: false });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(!id);
+
+  // Modification : on charge l'abonnement une fois, puis on préremplit chaque champ.
+  useEffect(() => {
+    if (!id) return;
+    fetchSubscription(id)
+      .then((sub) => {
+        if (!sub) return;
+        setName(sub.name);
+        setWebsite(sub.website ?? '');
+        // « 13,49 » : la virgule française, comme si l'utilisatrice l'avait tapé.
+        setPriceText(sub.price.toFixed(2).replace('.', ','));
+        setCycle(sub.billing_cycle);
+        setIsTrial(sub.is_trial);
+        setStartDate(parseISO(sub.start_date));
+        setTagId(sub.tag_id);
+        setManageUrl(sub.manage_url ?? '');
+        setLoaded(true);
+      })
+      .catch((error) => setFormError(error instanceof Error ? error.message : String(error)));
+  }, [id]);
 
   const nameError = validateSubscriptionName(name);
   const priceError = validatePrice(priceText);
@@ -74,7 +103,8 @@ export default function SubscriptionFormScreen() {
   const added = price
     ? monthlyCost({ price, billing_cycle: cycle, start_date: startDay, is_paused: false, is_trial: isTrial })
     : 0;
-  const totalAfter = monthlyTotal(subscriptions) + added;
+  // En modification, l'ancien coût de l'abonnement est retiré du total avant d'ajouter le nouveau.
+  const totalAfter = monthlyTotal(subscriptions.filter((sub) => sub.id !== id)) + added;
   const dateText = format(startDate, 'EEEE d MMMM yyyy', { locale: fr });
   const dateLabel = `${daysUntil(startDate) === 0 ? 'Aujourd’hui · ' : ''}${dateText.charAt(0).toUpperCase()}${dateText.slice(1)}`;
   const dateTitle = isTrial ? 'Fin de l’essai' : 'Premier prélèvement';
@@ -97,17 +127,27 @@ export default function SubscriptionFormScreen() {
 
     setSubmitting(true);
     setFormError(null);
+    const input = {
+      name: name.trim(),
+      price,
+      billing_cycle: cycle,
+      start_date: startDay,
+      tag_id: tagId,
+      website: domain,
+      is_trial: isTrial,
+      manage_url: manageUrl.trim() || null,
+    };
     try {
-      await createSubscription({
-        name: name.trim(),
-        price,
-        billing_cycle: cycle,
-        start_date: startDay,
-        tag_id: tagId,
-        website: domain,
-        is_trial: isTrial,
-        manage_url: manageUrl.trim() || null,
-      });
+      if (id) {
+        await updateSubscription(id, input);
+        showToast({ message: editedMessage(input) });
+      } else {
+        const created = await createSubscription(input);
+        showToast({
+          message: addedMessage(created),
+          action: { label: 'Annuler', onPress: () => undo(() => deleteSubscription(created.id)) },
+        });
+      }
       router.back();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : String(error));
@@ -122,7 +162,7 @@ export default function SubscriptionFormScreen() {
       <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
       <View style={styles.header}>
         <AppText style={styles.title} role="heading">
-          Nouvel abonnement
+          {editing ? 'Modifier l’abonnement' : 'Nouvel abonnement'}
         </AppText>
         <Pressable
           role="button"
@@ -313,7 +353,11 @@ export default function SubscriptionFormScreen() {
             {' par mois'}
           </AppText>
         ) : null}
-        <Button label="Ajouter l’abonnement" onPress={handleSubmit} disabled={submitting} />
+        <Button
+          label={editing ? 'Enregistrer' : 'Ajouter l’abonnement'}
+          onPress={handleSubmit}
+          disabled={submitting || !loaded}
+        />
       </View>
 
       {creatingTag ? (

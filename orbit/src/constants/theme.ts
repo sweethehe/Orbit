@@ -18,6 +18,8 @@ const light = {
   onNight: '#f5f3ee',
   onNightMuted: '#b9bbd6',
   nightLine: 'rgba(185,187,214,0.2)',
+  toastAction: 'rgba(201,223,148,0.14)', // fond du bouton « Annuler » d'un toast
+  toastActionPressed: 'rgba(201,223,148,0.28)',
   lime: '#bfe36b', // action : boutons, +, onglet actif
   limePressed: '#afd35c',
   // Barre d'onglets : actif en ink (clair) / lime (sombre)
@@ -62,6 +64,8 @@ const dark: Palette = {
   onNight: '#f5f3ee',
   onNightMuted: '#b9bbd6',
   nightLine: 'rgba(185,187,214,0.2)',
+  toastAction: 'rgba(201,223,148,0.14)', // fond du bouton « Annuler » d'un toast
+  toastActionPressed: 'rgba(201,223,148,0.28)',
   lime: '#bfe36b',
   limePressed: '#cdea86',
   navBg: '#1a1b21',
@@ -122,6 +126,8 @@ export const size = {
   field: 52,
   search: 48, // champ « Rechercher un abonnement »
   emptyBubble: 72, // rond des états « aucun résultat »
+  toast: 60, // hauteur minimale d'un toast
+  swipeAction: 96, // largeur des panneaux « Supprimer » et « Pause » d'une ligne glissée
   dialogAction: 48, // boutons Annuler / Supprimer d'une fenêtre de confirmation
   swatch: 32, // rond de couleur de la feuille du tag
   detailTile: 56, // icône de l'abonnement dans la fiche détail

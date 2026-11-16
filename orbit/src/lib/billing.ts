@@ -123,6 +123,14 @@ export function costByTag(
   return [...groups.entries()].map(([colorId, cost]) => ({ colorId, cost })).sort((a, b) => b.cost - a.cost);
 }
 
+// « Tu économises X € par mois grâce à tes pauses » : le coût mensuel d'origine des abonnements en pause.
+export function monthlySavings(subs: Pick<Subscription, 'price' | 'billing_cycle' | 'is_paused'>[]): number {
+  const cents = subs
+    .filter((sub) => sub.is_paused)
+    .reduce((sum, sub) => sum + (sub.billing_cycle === 'monthly' ? sub.price : sub.price / 12) * 100, 0);
+  return Math.round(cents) / 100;
+}
+
 export function annualCost(sub: Pick<Subscription, 'price' | 'billing_cycle'>): number {
   const priceCents = Math.round(sub.price * 100);
   return (sub.billing_cycle === 'monthly' ? priceCents * 12 : priceCents) / 100;
