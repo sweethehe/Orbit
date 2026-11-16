@@ -178,7 +178,7 @@ Doc : `docs/08b-socle.md`
 
 - [x] Case « Essai gratuit » : cochée, le champ de date devient « Fin de l'essai »
 - [x] Champ « Lien de gestion » (facultatif, `https://…`) et sa validation
-- [ ] Le formulaire ne se cache jamais derrière le clavier (vérifié sur iPhone ; reste Android, émulateur Medium_Phone_API_36.1 disponible)
+- [x] Le formulaire ne se cache jamais derrière le clavier (vérifié sur iPhone, puis sur l'émulateur Android Medium_Phone le 16 nov. après passage à `behavior="padding"` ; Connexion et Inscription corrigées aussi)
 
 **F3 — Accueil**
 
@@ -206,13 +206,13 @@ Terminé quand : l'app compile, s'affiche en clair et en sombre conforme à la m
 
 Doc : `docs/09-filtre-recherche.md`
 
-- [ ] Rangée des tags défilable, précédée de « Tous », affichée seulement à partir du premier tag
-- [ ] Toucher un tag filtre la liste ; « Tous » retire le filtre ; tag actif mis en avant
-- [ ] Total, carte et anneau inchangés par le filtre
-- [ ] Tag sans abonnement : « Aucun abonnement Streaming », « Rien dans cette catégorie pour l'instant. », bouton « Voir tous »
-- [ ] Champ « Rechercher un abonnement » au-dessus de la liste : filtre par nom pendant la frappe, sans tenir compte des majuscules ni des accents, combiné avec le tag
-- [ ] Croix pour vider le champ ; aucun résultat : « Aucun abonnement pour “ disn ” » + « Effacer la recherche »
-- [ ] Tests : recherche (accents, majuscules, combinaison avec le tag, ordre conservé)
+- [x] Rangée des tags défilable, précédée de « Tous », affichée seulement à partir du premier tag
+- [x] Toucher un tag filtre la liste ; « Tous » retire le filtre ; tag actif mis en avant
+- [x] Total, carte et anneau inchangés par le filtre
+- [x] Tag sans abonnement : « Aucun abonnement dans Streaming », « Tu n'as encore rangé aucun abonnement dans ce tag. », bouton « Voir tous »
+- [x] Champ « Rechercher un abonnement » au-dessus de la liste : filtre par nom pendant la frappe, sans tenir compte des majuscules ni des accents, combiné avec le tag
+- [x] Croix pour vider le champ ; aucun résultat : « Aucun abonnement pour “ disn ” » + « Effacer la recherche »
+- [x] Tests : recherche (accents, majuscules, combinaison avec le tag, ordre conservé)
 
 Terminé quand : filtre et recherche se combinent, et les deux états « aucun résultat » s'affichent.
 

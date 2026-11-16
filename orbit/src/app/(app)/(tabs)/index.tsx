@@ -3,35 +3,43 @@ import { fr } from 'date-fns/locale';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
 import { HomeSkeleton } from '@/components/home-skeleton';
 import { OrbitIllustration } from '@/components/orbit-illustration';
+import { SearchField } from '@/components/search-field';
 import { SubscriptionRow } from '@/components/subscription-row';
 import { TotalCard } from '@/components/total-card';
-import { fonts, motion, radius, shadow, size, space } from '@/constants/theme';
+import { fonts, motion, radius, shadow, size, space, tagColor } from '@/constants/theme';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
 import { sortSubscriptions } from '@/lib/billing';
+import { filterSubscriptions } from '@/lib/search';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
 
 type ListItem = { kind: 'row'; subscription: SubscriptionWithTag } | { kind: 'paused-header'; count: number };
 
 export default function HomeScreen() {
   const { colors } = useTheme();
-  const { subscriptions, isLoading, error, refresh } = useSubscriptions();
+  const { subscriptions, tags, isLoading, error, refresh } = useSubscriptions();
   const [refreshing, setRefreshing] = useState(false);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const today = format(new Date(), 'EEEE d MMMM', { locale: fr });
   const openForm = () => router.push('/subscription-form');
 
+  // Un tag supprimé entre-temps ne filtre plus rien : on revient à « Tous ».
+  const activeTag = tags.find((tag) => tag.id === tagFilter) ?? null;
+  // Le filtre et la recherche ne touchent que la liste : le total et l'anneau gardent tous les abonnements.
+  const visible = filterSubscriptions(sortSubscriptions(subscriptions), activeTag?.id ?? null, query);
   // Les abonnements en pause sont regroupés en bas, sous un intertitre qui n'apparaît que s'il y en a.
-  const sorted = sortSubscriptions(subscriptions);
-  const pausedCount = sorted.filter((sub) => sub.is_paused).length;
+  const pausedCount = visible.filter((sub) => sub.is_paused).length;
   const items: ListItem[] = [];
-  for (const subscription of sorted) {
+  for (const subscription of visible) {
     if (subscription.is_paused && !items.some((item) => item.kind === 'paused-header')) {
       items.push({ kind: 'paused-header', count: pausedCount });
     }
@@ -95,6 +103,29 @@ export default function HomeScreen() {
             <View style={styles.header}>
               {header}
               <TotalCard subscriptions={subscriptions} />
+              {subscriptions.length > 0 ? <SearchField value={query} onChangeText={setQuery} /> : null}
+              {tags.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  role="radiogroup"
+                  aria-label="Filtrer par tag"
+                  style={styles.tagRow}
+                  contentContainerStyle={styles.tagRowContent}>
+                  <Chip label="Tous" a11yLabel="Tous les abonnements" selected={!activeTag} onPress={() => setTagFilter(null)} />
+                  {tags.map((tag) => (
+                    <Chip
+                      key={tag.id}
+                      label={tag.name}
+                      a11yLabel={`Filtrer par ${tag.name}`}
+                      dotColor={tagColor(tag.color)}
+                      selected={activeTag?.id === tag.id}
+                      onPress={() => setTagFilter(tag.id)}
+                    />
+                  ))}
+                </ScrollView>
+              ) : null}
               {subscriptions.length > 0 ? (
                 <View style={styles.sectionTitle}>
                   <AppText variant="titleMd">Prochains prélèvements</AppText>
@@ -105,21 +136,57 @@ export default function HomeScreen() {
               ) : null}
             </View>
           }
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <OrbitIllustration />
-              <AppText variant="titleMd" style={styles.emptyTitle}>
-                Rien en orbite pour l’instant
-              </AppText>
-              <AppText color={colors.inkMuted} style={[styles.centeredText, styles.emptyText]}>
-                Ajoute ton premier abonnement : Orbit calcule ton total et te prévient avant chaque prélèvement.
-              </AppText>
-              <Button
-                label="Ajouter un abonnement"
-                icon={{ ios: 'plus', android: 'add', web: 'add' }}
-                onPress={openForm}
-              />
-            </View>
+            subscriptions.length > 0 ? (
+              query.trim() ? (
+                <View style={styles.noResult}>
+                  <View style={[styles.bubble, { backgroundColor: colors.bubble }]}>
+                    <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} tintColor={colors.inkMuted} size={30} />
+                  </View>
+                  <AppText variant="titleMd" style={styles.centeredText}>
+                    {`Aucun abonnement pour “ ${query.trim()} ”`}
+                  </AppText>
+                  <AppText color={colors.inkMuted} style={styles.centeredText}>
+                    Vérifie l’orthographe ou essaie un autre nom.
+                  </AppText>
+                  <View style={styles.noResultAction}>
+                    <Button label="Effacer la recherche" variant="secondary" onPress={() => setQuery('')} />
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.noResult}>
+                  <View style={[styles.bubble, { backgroundColor: colors.bubble }]}>
+                    <View style={[styles.bubbleDot, { backgroundColor: tagColor(activeTag?.color) }]} />
+                  </View>
+                  <AppText variant="titleMd" style={styles.centeredText}>
+                    {`Aucun abonnement dans ${activeTag?.name ?? ''}`}
+                  </AppText>
+                  <AppText color={colors.inkMuted} style={styles.centeredText}>
+                    Tu n’as encore rangé aucun abonnement dans ce tag.
+                  </AppText>
+                  <View style={styles.noResultAction}>
+                    <Button label="Voir tous" variant="secondary" onPress={() => setTagFilter(null)} />
+                  </View>
+                </View>
+              )
+            ) : (
+              <View style={styles.empty}>
+                <OrbitIllustration />
+                <AppText variant="titleMd" style={styles.emptyTitle}>
+                  Rien en orbite pour l’instant
+                </AppText>
+                <AppText color={colors.inkMuted} style={[styles.centeredText, styles.emptyText]}>
+                  Ajoute ton premier abonnement : Orbit calcule ton total et te prévient avant chaque prélèvement.
+                </AppText>
+                <Button
+                  label="Ajouter un abonnement"
+                  icon={{ ios: 'plus', android: 'add', web: 'add' }}
+                  onPress={openForm}
+                />
+              </View>
+            )
           }
         />
       )}
@@ -178,6 +245,36 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     marginTop: space[2],
+  },
+  tagRow: {
+    marginHorizontal: -space[5],
+  },
+  tagRowContent: {
+    gap: space[2],
+    paddingHorizontal: space[5],
+    paddingVertical: 2,
+  },
+  noResult: {
+    minHeight: 280,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[3],
+    paddingHorizontal: space[6],
+  },
+  noResultAction: {
+    marginTop: space[3],
+  },
+  bubble: {
+    width: size.emptyBubble,
+    height: size.emptyBubble,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bubbleDot: {
+    width: 18,
+    height: 18,
+    borderRadius: radius.pill,
   },
   pausedHeader: {
     marginTop: space[3],

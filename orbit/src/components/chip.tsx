@@ -10,15 +10,18 @@ type ChipProps = {
   selected?: boolean;
   dotColor?: string;
   small?: boolean;
+  // Phrase lue par VoiceOver et TalkBack quand le libellé seul ne suffit pas (« Filtrer par Streaming »).
+  a11yLabel?: string;
 };
 
-export function Chip({ label, onPress, selected = false, dotColor, small = false }: ChipProps) {
+export function Chip({ label, onPress, selected = false, dotColor, small = false, a11yLabel }: ChipProps) {
   const { colors } = useTheme();
 
   return (
     <Pressable
       role="radio"
       aria-checked={selected}
+      aria-label={a11yLabel}
       onPress={onPress}
       hitSlop={small ? hitSlop.chipSmall : hitSlop.chip}
       style={({ pressed }) => [

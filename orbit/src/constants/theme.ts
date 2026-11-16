@@ -111,6 +111,8 @@ export const size = {
   tile: 44, // tuile favicon / monogramme
   fab: 60,
   field: 52,
+  search: 48, // champ « Rechercher un abonnement »
+  emptyBubble: 72, // rond des états « aucun résultat »
   tabBar: 56, // + insets.bottom
   listBottom: 108, // paddingBottom de la FlatList (+ insets.bottom) : le + ne cache rien
 } as const;

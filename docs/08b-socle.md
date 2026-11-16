@@ -30,6 +30,12 @@ Un format de dessin fait de formes décrites par des nombres (« un cercle de ra
 **Squelette (skeleton)**
 Pendant le chargement, des formes grises prennent la place du contenu à venir. On sait tout de suite à quoi ressemblera l'écran, au lieu de regarder une roue qui tourne.
 
+**Bord à bord (edge-to-edge)**
+Sur Android, l'app dessine sous la barre d'état et sous la barre de gestes, sur toute la surface de l'écran. Conséquence : quand le clavier s'ouvre, Android ne rétrécit plus l'app pour lui faire de la place. C'est à l'app de se pousser elle-même au-dessus du clavier (section 5.4).
+
+**Émulateur**
+Un faux téléphone Android qui tourne dans une fenêtre du Mac. Il se compose d'un **profil** (taille d'écran, résolution) et d'une **image système** (Android lui-même). Plusieurs profils peuvent partager la même image.
+
 ---
 
 ## 2. Le thème clair et sombre
@@ -278,6 +284,32 @@ Il passe dans le pied du formulaire, au-dessus du bouton, comme dans la maquette
 const added = price ? monthlyCost({ price, billing_cycle: cycle, start_date: startDay, is_paused: false, is_trial: isTrial }) : 0;
 ```
 
+### 5.4 Le clavier ne cache jamais le champ (iPhone et Android)
+
+**Le besoin.** Le cahier des charges demande que le formulaire « ne se cache jamais derrière le clavier ». Sur iPhone, c'était bon. Sur l'émulateur Android, le clavier recouvrait le bas du formulaire : impossible de faire défiler jusqu'au champ « Lien de gestion », et le bouton « Ajouter l'abonnement » était caché.
+
+**La cause.** Les apps Expo sont « bord à bord » sur Android (section 1) : Android ne rétrécit plus l'app quand le clavier monte. Le code ne demandait d'ajustement qu'à iOS :
+
+```tsx
+// avant
+<KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+```
+
+- `KeyboardAvoidingView` : une boîte fournie par React Native qui sait se pousser au-dessus du clavier.
+- `behavior` : la façon de se pousser. `'padding'` ajoute en bas un espace vide de la hauteur du clavier, ce qui remonte tout le contenu.
+- `Platform.OS === 'ios' ? 'padding' : undefined` : « si on est sur iOS, `'padding'`, sinon rien » (la condition ternaire `? :`, vue en doc 01). Sur Android, la boîte ne faisait donc rien.
+
+**La correction**, la même dans trois écrans (`subscription-form.tsx`, `sign-in.tsx`, `sign-up.tsx`) :
+
+```tsx
+// après
+<KeyboardAvoidingView behavior="padding">
+```
+
+Une seule valeur pour les deux plateformes, comme le recommande la documentation Expo. Quand le clavier s'ouvre, la zone qui défile s'arrête au-dessus de lui, et le pied du formulaire (total et bouton) reste visible. L'outil `Platform` n'était plus utilisé dans Connexion et Inscription : son import a été retiré.
+
+**Piège à éviter** : ne pas régler `softwareKeyboardLayoutMode` sur `"pan"` dans `app.json` en même temps. Android ferait alors glisser l'écran, la boîte ajouterait son espace, et le champ monterait deux fois trop haut.
+
 ---
 
 ## 6. L'accueil (F3)
@@ -447,6 +479,44 @@ Expo Go garde les données de chaque projet (dont la session) **selon l'adresse 
 1. Lancer `migration-01.sql` dans **SQL Editor** et la nommer « Orbit – Migration 01 (cahier complet) ».
 2. Vérifier dans **Table Editor** les trois colonnes de `subscriptions` et la couleur `coral` du tag.
 
+### Les émulateurs Android (16 novembre 2026)
+
+Trois émulateurs, tous sous Android 37, pour tester un petit, un moyen et un grand écran :
+
+| Nom | Écran | Usage |
+| --- | --- | --- |
+| `Small_Phone` | 720 × 1280 | Le cas le plus serré : textes coupés, clavier |
+| `Medium_Phone` | 1080 × 2400 | La référence |
+| `Pixel_10_Pro_XL` | 1344 × 2992 | Grand écran : espaces trop vides |
+
+Ils apparaissent dans **Android Studio > Device Manager**.
+
+Pour que le terminal trouve les outils Android, ajouter ces lignes à la fin du fichier `~/.zshrc`, puis ouvrir un nouveau terminal :
+
+```
+export ANDROID_HOME=$HOME/Library/Android/sdk
+export PATH=$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+```
+
+- `ANDROID_HOME` : indique à Expo où le SDK Android est installé.
+- `PATH` : la liste des dossiers où le terminal cherche les commandes. On y ajoute ceux de `emulator` et de `adb`.
+
+Sans ces lignes, `npx expo start` répond `spawn emulator ENOENT` : il ne trouve pas l'émulateur.
+
+**Lancer l'app sur un émulateur choisi :** depuis `orbit/`, taper `npx expo start --port 8082`, puis appuyer sur **Maj + A** (« select an Android device or emulator ») et choisir le téléphone avec les flèches. La touche **a** seule ouvre l'émulateur déjà lancé.
+
+**Afficher le clavier de l'émulateur** quand on tape avec celui du Mac. Sans ce réglage, Android cache le clavier à l'écran et le test ne veut rien dire. L'émulateur étant lancé, taper dans le terminal :
+
+```
+adb shell settings put secure show_ime_with_hard_keyboard 1
+```
+
+- `adb` : l'outil qui envoie des ordres à l'émulateur depuis le Mac.
+- `shell settings put` : modifie un réglage d'Android.
+- `show_ime_with_hard_keyboard 1` : « montrer le clavier à l'écran même avec un clavier physique branché » (`1` = oui).
+
+Le réglage est propre à chaque émulateur : le refaire une fois sur `Small_Phone` et sur `Pixel_10_Pro_XL`.
+
 ---
 
 ## 9. Vérifier que ça marche
@@ -473,11 +543,28 @@ Depuis le dossier `orbit` : `npx tsc --noEmit`, `npx expo lint` et `npm test` (5
 | Onglets : la barre reste sur les trois onglets, l'onglet actif en gras | Conforme (testé par toi) |
 | Fermer puis rouvrir Expo Go à la même adresse : toujours connectée | Conforme |
 
+### Résultats (16 novembre 2026, émulateur Android Medium_Phone)
+
+| Test | Résultat |
+| --- | --- |
+| Avant correction : clavier ouvert, défiler jusqu'en bas du formulaire | Bloqué, le bas du formulaire et le bouton restent sous le clavier |
+| Après correction : défiler jusqu'à « Lien de gestion (facultatif) » | Conforme (testé par toi) |
+| Toucher « Lien de gestion » : le champ reste au-dessus du clavier | Conforme (testé par toi) |
+| Bouton « Ajouter l'abonnement » visible clavier ouvert | Conforme (capture) |
+| Créer un compte : le bas de l'écran reste accessible | Conforme (testé par toi) |
+
+### Résultats (16 novembre 2026, émulateur Android Small_Phone, 720 × 1280)
+
+| Test | Résultat |
+| --- | --- |
+| Formulaire : bouton au-dessus du clavier, défilement jusqu'en bas | Conforme (testé par toi) |
+| Connexion : le champ actif reste visible ; le bouton « Se connecter » passe sous le clavier, mais on l'atteint en faisant défiler | Conforme : la règle porte sur le champ actif, pas sur le bouton |
+
 ---
 
 ## 10. Ce qui reste à surveiller
 
-- **Le clavier sur Android** : pas encore testé. Un émulateur Android est installé (`Medium_Phone_API_36.1`).
+- **Le clavier sur Android** : vérifié sur `Medium_Phone` et `Small_Phone`. Sur le petit écran, le bouton « Se connecter » passe sous le clavier ; on l'atteint en faisant défiler. Un espace vide reste entre le bouton et le clavier : c'est la marge de la barre de gestes, gardée alors que le clavier la recouvre. À reprendre à l'étape 18.
 - **« Dans 2–3 jours » en orange** : couvert par les tests, pas encore vu à l'écran, faute de données.
 - **Squelettes et écran d'erreur** : trop brefs ou trop rares pour être vus ; revérifiés à l'étape 18.
 - **Ton e-mail dans l'historique GitHub** : retiré du fichier, mais encore présent dans le premier commit poussé.
@@ -493,3 +580,7 @@ Depuis le dossier `orbit` : `npx tsc --noEmit`, `npx expo lint` et `npm test` (5
 - `RefreshControl` : https://reactnative.dev/docs/refreshcontrol
 - Métadonnées à l'inscription (`options.data`) : https://supabase.com/docs/reference/javascript/auth-signup
 - Modifier une table (`alter table`) : https://www.postgresql.org/docs/current/sql-altertable.html
+- Gérer le clavier avec Expo : https://docs.expo.dev/guides/keyboard-handling/
+- `KeyboardAvoidingView` : https://reactnative.dev/docs/keyboardavoidingview
+- `softwareKeyboardLayoutMode` dans `app.json` : https://docs.expo.dev/versions/v58.0.0/config/app/
+- Créer et lancer un émulateur avec Expo : https://docs.expo.dev/workflow/android-studio-emulator/

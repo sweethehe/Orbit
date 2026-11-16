@@ -112,7 +112,7 @@ Le formulaire monte depuis le bas de l'écran et ne se cache jamais derrière le
 
 - Toucher un tag filtre la liste ; « Tous » retire le filtre. Le tag actif est mis en avant.
 - Le total reste celui de tous les abonnements.
-- Tag sans abonnement : « Aucun abonnement Streaming », « Rien dans cette catégorie pour l'instant. » et un bouton « Voir tous ».
+- Tag sans abonnement : « Aucun abonnement dans Streaming », « Tu n'as encore rangé aucun abonnement dans ce tag. » et un bouton « Voir tous ».
 - Un champ « Rechercher un abonnement » au-dessus de la liste filtre par nom pendant la frappe, sans tenir compte des majuscules ni des accents. Il se combine avec le tag sélectionné.
 - Une croix vide le champ. Aucun résultat : « Aucun abonnement pour “ disn ” » et un bouton « Effacer la recherche ».
 
@@ -401,7 +401,7 @@ La liste de l'accueil et l'écran Statistiques gèrent chacun ces cinq états, e
 | Chargement | Première lecture des données | 4 lignes « squelettes » grises à la place des abonnements ; pas de total |
 | Contenu | Au moins un abonnement | La liste triée (F3) ou les statistiques (F8) |
 | Vide | Aucun abonnement | L'état vide de F10, ou celui de F8, avec l'action à faire |
-| Aucun résultat | Tag sélectionné sans abonnement | « Aucun abonnement Streaming » et « Voir tous » (F4) |
+| Aucun résultat | Tag sélectionné sans abonnement | « Aucun abonnement dans Streaming » et « Voir tous » (F4) |
 | Erreur | Pas de réseau ou erreur Supabase | « Impossible de charger tes abonnements. » et un bouton « Réessayer » |
 
 Une erreur pendant un ajout, une modification ou une suppression laisse l'écran tel quel et affiche un toast « Ça n'a pas marché, réessaie. »
