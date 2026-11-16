@@ -272,13 +272,13 @@ Terminé quand : chaque action se reflète sur l'accueil et le détail, et « An
 Doc : `docs/13-statistiques.md`
 
 - [x] Vrai groupe d'onglets Expo Router (Abonnements, Statistiques, Profil) : fait à l'étape 08b
-- [ ] Choix Mois / Année qui bascule tous les montants
-- [ ] Anneau de répartition par tag (`react-native-svg`) avec pourcentages ; « Sans tag »
-- [ ] Calendrier du mois en cours, un point de la couleur du tag par jour de prélèvement
-- [ ] « Le plus cher »
-- [ ] Carte « Tes économies » : par mois et depuis le début (masquée sans pause)
-- [ ] États : chargement, contenu, vide (« Pas encore de statistiques » + « Ajouter un abonnement »), erreur
-- [ ] Tests : répartition, le plus cher, économies depuis le début
+- [x] Choix Mois / Année qui bascule tous les montants
+- [x] Anneau de répartition par tag (`react-native-svg`) avec pourcentages ; « Sans tag »
+- [x] Calendrier du mois en cours, un point de la couleur du tag par jour de prélèvement
+- [x] « Le plus cher »
+- [x] Carte « Tes économies » : par mois et depuis le début (masquée sans pause)
+- [x] États : chargement, contenu, vide (« Pas encore de statistiques » + « Ajouter un abonnement »), erreur
+- [x] Tests : répartition, le plus cher, économies depuis le début
 
 Terminé quand : les statistiques correspondent aux données d'exemple, en Mois et en Année.
 
