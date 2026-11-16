@@ -15,7 +15,7 @@ export function HomeSkeleton() {
       {block({ height: 48, borderRadius: radius.pill, marginTop: space[1] })}
       {block({ height: 22, width: 190, marginTop: space[2] })}
       {[0, 1, 2, 3].map((index) => (
-        <View key={index} style={[styles.row, { backgroundColor: colors.surfaceRaised }]}>
+        <View key={index} style={[styles.row, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
           {block({ width: size.tile, height: size.tile, borderRadius: radius.md })}
           <View style={styles.lines}>
             {block({ height: 14, width: '60%' })}
@@ -45,6 +45,7 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: space[4],
     borderRadius: radius.lg,
+    borderWidth: 1,
   },
   lines: {
     flex: 1,

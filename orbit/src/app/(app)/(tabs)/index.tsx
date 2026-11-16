@@ -13,6 +13,7 @@ import { HomeSkeleton } from '@/components/home-skeleton';
 import { OrbitIllustration } from '@/components/orbit-illustration';
 import { SearchField } from '@/components/search-field';
 import { SubscriptionRow } from '@/components/subscription-row';
+import { TagSheet } from '@/components/tag-sheet';
 import { TotalCard } from '@/components/total-card';
 import { fonts, motion, radius, shadow, size, space, tagColor } from '@/constants/theme';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
@@ -20,6 +21,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { sortSubscriptions } from '@/lib/billing';
 import { filterSubscriptions } from '@/lib/search';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
+import type { Tag } from '@/types/database';
 
 type ListItem = { kind: 'row'; subscription: SubscriptionWithTag } | { kind: 'paused-header'; count: number };
 
@@ -29,6 +31,8 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  // Tag ouvert par un appui long dans la feuille « Modifier le tag ».
+  const [editedTag, setEditedTag] = useState<Tag | null>(null);
   const today = format(new Date(), 'EEEE d MMMM', { locale: fr });
   const openForm = () => router.push('/subscription-form');
 
@@ -122,6 +126,8 @@ export default function HomeScreen() {
                       dotColor={tagColor(tag.color)}
                       selected={activeTag?.id === tag.id}
                       onPress={() => setTagFilter(tag.id)}
+                      onLongPress={() => setEditedTag(tag)}
+                      longPressLabel="Modifier le tag"
                     />
                   ))}
                 </ScrollView>
@@ -203,6 +209,23 @@ export default function HomeScreen() {
         ]}>
         <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor={colors.onLime} size={26} />
       </Pressable>
+
+      {editedTag ? (
+        <TagSheet
+          tag={editedTag}
+          tags={tags}
+          usage={subscriptions.filter((sub) => sub.tag_id === editedTag.id).length}
+          onClose={() => setEditedTag(null)}
+          onSaved={() => {
+            setEditedTag(null);
+            refresh();
+          }}
+          onDeleted={() => {
+            setEditedTag(null);
+            refresh();
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

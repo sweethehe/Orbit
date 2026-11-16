@@ -63,7 +63,18 @@ export function validateManageUrl(text: string): string | undefined {
   if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(text.trim())) return 'L’adresse doit commencer par https://';
 }
 
-export function validateTagName(name: string): string | undefined {
-  if (!name.trim()) return 'Donne un nom au tag.';
-  if (name.trim().length > 30) return '30 caractères maximum.';
+// La base refuse deux noms identiques ; l'app refuse aussi « streaming » à côté de « Streaming »,
+// comme la maquette, pour éviter deux tags qui se ressemblent.
+export function validateTagName(
+  name: string,
+  tags: { id: string; name: string }[] = [],
+  editedId?: string,
+): string | undefined {
+  const text = name.trim();
+  if (!text) return 'Donne un nom au tag.';
+  if (text.length > 30) return '30 caractères maximum.';
+  const twin = tags.find(
+    (tag) => tag.id !== editedId && tag.name.trim().localeCompare(text, 'fr', { sensitivity: 'base' }) === 0,
+  );
+  if (twin) return `Tu as déjà un tag « ${twin.name} ».`;
 }

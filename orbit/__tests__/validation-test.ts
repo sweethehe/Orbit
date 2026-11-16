@@ -83,6 +83,20 @@ describe('nom de tag', () => {
     expect(validateTagName('a'.repeat(31))).toBeDefined();
     expect(validateTagName('Streaming')).toBeUndefined();
   });
+
+  it('refuse un nom de tag déjà pris, sans tenir compte des majuscules ni des accents', () => {
+    const tags = [
+      { id: 't1', name: 'Streaming' },
+      { id: 't2', name: 'Télécom' },
+    ];
+    expect(validateTagName('streaming', tags)).toBe('Tu as déjà un tag « Streaming ».');
+    expect(validateTagName(' TELECOM ', tags)).toBe('Tu as déjà un tag « Télécom ».');
+    expect(validateTagName('Musique', tags)).toBeUndefined();
+  });
+
+  it('laisse un tag garder son propre nom quand on le modifie', () => {
+    expect(validateTagName('Streaming', [{ id: 't1', name: 'Streaming' }], 't1')).toBeUndefined();
+  });
 });
 
 describe('inscription', () => {

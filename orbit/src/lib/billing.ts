@@ -83,7 +83,7 @@ function formatLongDay(date: Date): string {
   return format(date, 'd MMMM', { locale: fr });
 }
 
-// Prélèvements des 7 prochains jours (abonnements actifs), comme la ligne « cette semaine » de la maquette.
+// Prélèvements des 7 prochains jours (abonnements actifs), ligne « dans les 7 jours » de la carte du total.
 export function upcomingWeek(subs: BillingFields[], today: Date = new Date()): { count: number; total: number } {
   const week = subs.filter((sub) => !sub.is_paused && daysUntil(nextBillingDate(sub, today), today) <= 7);
   const cents = week.reduce((sum, sub) => sum + Math.round(sub.price * 100), 0);

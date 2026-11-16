@@ -12,8 +12,9 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SubscriptionIcon } from '@/components/subscription-icon';
+import { TagSheet } from '@/components/tag-sheet';
 import { TextField } from '@/components/text-field';
-import { fonts, radius, size, space, tagColor } from '@/constants/theme';
+import { firstFreeTagColor, fonts, radius, size, space, tagColor } from '@/constants/theme';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
 import { daysUntil, formatEuro, monthlyCost, monthlyTotal } from '@/lib/billing';
@@ -44,7 +45,7 @@ const CYCLES: { value: BillingCycle; label: string }[] = [
 export default function SubscriptionFormScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { subscriptions, tags } = useSubscriptions();
+  const { subscriptions, tags, refresh } = useSubscriptions();
 
   const [name, setName] = useState('');
   const [website, setWebsite] = useState('');
@@ -55,6 +56,7 @@ export default function SubscriptionFormScreen() {
   const [tagId, setTagId] = useState<string | null>(null);
   const [manageUrl, setManageUrl] = useState('');
   const [showIosCalendar, setShowIosCalendar] = useState(false);
+  const [creatingTag, setCreatingTag] = useState(false);
   // « tried » : appui sur Ajouter ; « touched » : le champ a été quitté.
   const [tried, setTried] = useState(false);
   const [touched, setTouched] = useState({ price: false, website: false, manageUrl: false });
@@ -268,6 +270,12 @@ export default function SubscriptionFormScreen() {
                 onPress={() => setTagId(tag.id)}
               />
             ))}
+            <Chip
+              label="Nouveau tag"
+              dashed
+              icon={{ ios: 'plus', android: 'add', web: 'add' }}
+              onPress={() => setCreatingTag(true)}
+            />
           </View>
         </View>
 
@@ -307,6 +315,24 @@ export default function SubscriptionFormScreen() {
         ) : null}
         <Button label="Ajouter l’abonnement" onPress={handleSubmit} disabled={submitting} />
       </View>
+
+      {creatingTag ? (
+        <TagSheet
+          tag={null}
+          tags={tags}
+          initialColor={firstFreeTagColor(tags.map((tag) => tag.color))}
+          usage={0}
+          sampleName={name}
+          samplePrice={priceText}
+          onClose={() => setCreatingTag(false)}
+          onSaved={(tag) => {
+            // Le tag créé est choisi tout de suite pour cet abonnement.
+            setCreatingTag(false);
+            setTagId(tag.id);
+            refresh();
+          }}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

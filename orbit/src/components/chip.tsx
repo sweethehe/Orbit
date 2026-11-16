@@ -1,3 +1,4 @@
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -12,27 +13,51 @@ type ChipProps = {
   small?: boolean;
   // Phrase lue par VoiceOver et TalkBack quand le libellé seul ne suffit pas (« Filtrer par Streaming »).
   a11yLabel?: string;
+  // Appui long : modifier le tag. Proposé aussi comme action aux lecteurs d'écran, qui ne font pas d'appui long.
+  onLongPress?: () => void;
+  longPressLabel?: string;
+  // Bordure en pointillés et icône : puce d'action (« + Nouveau tag »), pas un choix.
+  dashed?: boolean;
+  icon?: SymbolViewProps['name'];
 };
 
-export function Chip({ label, onPress, selected = false, dotColor, small = false, a11yLabel }: ChipProps) {
+export function Chip({
+  label,
+  onPress,
+  selected = false,
+  dotColor,
+  small = false,
+  a11yLabel,
+  onLongPress,
+  longPressLabel,
+  dashed = false,
+  icon,
+}: ChipProps) {
   const { colors } = useTheme();
 
   return (
     <Pressable
-      role="radio"
-      aria-checked={selected}
+      role={dashed ? 'button' : 'radio'}
+      aria-checked={dashed ? undefined : selected}
       aria-label={a11yLabel}
       onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityActions={onLongPress && longPressLabel ? [{ name: 'edit', label: longPressLabel }] : undefined}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'edit') onLongPress?.();
+      }}
       hitSlop={small ? hitSlop.chipSmall : hitSlop.chip}
       style={({ pressed }) => [
         styles.chip,
         small && styles.small,
+        dashed && styles.dashed,
         {
           borderColor: selected ? colors.ink : colors.lineStrong,
           backgroundColor: selected ? colors.ink : pressed ? colors.surfaceSunken : colors.surfaceRaised,
         },
       ]}>
       {dotColor ? <View style={[styles.dot, { backgroundColor: dotColor }]} /> : null}
+      {icon ? <SymbolView name={icon} tintColor={colors.ink} size={14} /> : null}
       <AppText variant="label" color={selected ? colors.surface : colors.ink}>
         {label}
       </AppText>
@@ -53,6 +78,9 @@ const styles = StyleSheet.create({
   small: {
     height: 36,
     paddingHorizontal: space[3],
+  },
+  dashed: {
+    borderStyle: 'dashed',
   },
   dot: {
     width: 8,

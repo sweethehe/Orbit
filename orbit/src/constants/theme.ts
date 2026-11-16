@@ -8,6 +8,7 @@ import { Platform, TextStyle } from 'react-native';
 const light = {
   surface: '#f5f3ee',
   surfaceRaised: '#ffffff',
+  cardBorder: 'transparent', // contour des cartes et des lignes : visible en sombre seulement
   surfaceSunken: '#ece9e2',
   line: '#e2ded5', // séparateurs uniquement
   lineStrong: '#8a877f', // bordure de champ au repos (≥ 3:1)
@@ -48,7 +49,8 @@ type Palette = typeof light;
 
 const dark: Palette = {
   surface: '#0f1014',
-  surfaceRaised: '#1a1b21',
+  surfaceRaised: '#1d1e27', // un cran plus clair que surface pour détacher les lignes
+  cardBorder: '#2c2e38', // contour fin des cartes et des lignes en sombre
   surfaceSunken: '#08090c',
   line: '#2a2c34',
   lineStrong: '#6d6f80',
@@ -102,6 +104,9 @@ export type TagColorId = keyof typeof tagColors;
 /** Abonnement sans tag : initiale sur gris, « Sans tag » dans les statistiques. */
 export const noTagColor = '#5e6072';
 export const tagColor = (id?: string | null) => (id && id in tagColors ? tagColors[id as TagColorId].color : noTagColor);
+/** Couleur proposée pour un nouveau tag : la première pas encore prise, sinon indigo. */
+export const firstFreeTagColor = (used: string[]): TagColorId =>
+  (Object.keys(tagColors) as TagColorId[]).find((id) => !used.includes(id)) ?? 'indigo';
 
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 } as const;
 export const radius = { sm: 10, md: 14, lg: 22, xl: 32, pill: 999 } as const;
@@ -113,6 +118,8 @@ export const size = {
   field: 52,
   search: 48, // champ « Rechercher un abonnement »
   emptyBubble: 72, // rond des états « aucun résultat »
+  dialogAction: 48, // boutons Annuler / Supprimer d'une fenêtre de confirmation
+  swatch: 32, // rond de couleur de la feuille du tag
   tabBar: 56, // + insets.bottom
   listBottom: 108, // paddingBottom de la FlatList (+ insets.bottom) : le + ne cache rien
 } as const;

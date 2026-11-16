@@ -26,7 +26,7 @@ export function SubscriptionRow({ subscription }: SubscriptionRowProps) {
     <View
       accessible
       aria-label={spokenLabel(subscription)}
-      style={[styles.row, { backgroundColor: paused ? colors.surfaceSunken : colors.surfaceRaised }]}>
+      style={[styles.row, { backgroundColor: paused ? colors.surfaceSunken : colors.surfaceRaised, borderColor: colors.cardBorder }]}>
       <View style={paused && styles.pausedIcon}>
         <SubscriptionIcon
           name={subscription.name}
@@ -87,6 +87,7 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: space[4],
     borderRadius: radius.lg,
+    borderWidth: 1,
   },
   pausedIcon: {
     opacity: 0.45,

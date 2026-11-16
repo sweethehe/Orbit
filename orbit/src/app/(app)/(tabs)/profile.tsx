@@ -26,7 +26,7 @@ export default function ProfileScreen() {
           </AppText>
         </View>
 
-        <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.line }]}>
+        <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
           {fullName ? (
             <View style={styles.field}>
               <AppText variant="label" color={colors.inkMuted}>

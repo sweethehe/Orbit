@@ -41,8 +41,8 @@ export function TotalCard({ subscriptions }: TotalCardProps) {
   const groups = costByTag(subscriptions);
   const weekLabel =
     week.count === 0
-      ? 'Rien de prélevé cette semaine'
-      : `${week.count} ${week.count > 1 ? 'prélèvements' : 'prélèvement'} cette semaine`;
+      ? 'Rien de prélevé dans les 7 jours'
+      : `${week.count} ${week.count > 1 ? 'prélèvements' : 'prélèvement'} dans les 7 jours`;
 
   const segments = ringSegments(groups, total);
 

@@ -1,0 +1,89 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { motion, radius, size, space } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+type ConfirmDialogProps = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  busy?: boolean;
+};
+
+// Posée par-dessus l'écran qui l'affiche (fond assombri, carte centrée), comme dans la maquette.
+export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, busy = false }: ConfirmDialogProps) {
+  const { colors } = useTheme();
+
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: colors.scrim }]}>
+      <View role="alert" aria-label={title} style={[styles.card, { backgroundColor: colors.surfaceRaised }]}>
+        <AppText variant="titleMd" role="heading">
+          {title}
+        </AppText>
+        <AppText color={colors.inkMuted}>{message}</AppText>
+        <View style={styles.actions}>
+          <Pressable
+            role="button"
+            onPress={onCancel}
+            style={({ pressed }) => [
+              styles.action,
+              { borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: pressed ? colors.surfaceSunken : colors.surfaceRaised },
+              pressed && styles.pressed,
+            ]}>
+            <AppText variant="bodyLg">Annuler</AppText>
+          </Pressable>
+          <Pressable
+            role="button"
+            aria-disabled={busy}
+            disabled={busy}
+            onPress={onConfirm}
+            style={({ pressed }) => [
+              styles.action,
+              { backgroundColor: colors.danger },
+              pressed && styles.pressed,
+              busy && styles.busy,
+            ]}>
+            <AppText variant="bodyLg" color={colors.onDanger}>
+              {confirmLabel}
+            </AppText>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    justifyContent: 'center',
+    paddingHorizontal: space[8],
+  },
+  card: {
+    gap: space[2],
+    paddingTop: 22,
+    paddingHorizontal: space[5],
+    paddingBottom: 14,
+    borderRadius: radius.lg,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: space[3],
+    marginTop: space[3],
+  },
+  action: {
+    flex: 1,
+    minHeight: size.dialogAction,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    transform: [{ scale: motion.pressScale }],
+  },
+  busy: {
+    opacity: 0.4,
+  },
+});

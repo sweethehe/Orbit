@@ -220,11 +220,13 @@ Terminé quand : filtre et recherche se combinent, et les deux états « aucun r
 
 Doc : `docs/10-tags.md`
 
-- [ ] Feuille « Nouveau tag » / « Modifier le tag » : nom (30 caractères, unique), 8 couleurs de la palette
-- [ ] « + Nouveau tag » dans le formulaire d'abonnement ; le tag créé est sélectionné
-- [ ] Appui long sur un tag de l'accueil : renommer, changer la couleur, supprimer
-- [ ] Suppression : confirmation indiquant le nombre d'abonnements concernés ; ils passent « sans tag »
-- [ ] Erreur « nom déjà utilisé »
+- [x] Feuille « Nouveau tag » / « Modifier le tag » : nom (30 caractères, unique), 8 couleurs de la palette
+- [x] « + Nouveau tag » dans le formulaire d'abonnement ; le tag créé est sélectionné
+- [x] Appui long sur un tag de l'accueil : renommer, changer la couleur, supprimer
+- [x] Suppression : confirmation indiquant le nombre d'abonnements concernés ; ils passent « sans tag »
+- [x] Erreur « nom déjà utilisé » (aussi sans tenir compte des majuscules ni des accents, comme la maquette)
+- [ ] Maquette du 16 nov. : aperçu du tag en encadré pointillé « Aperçu · Ton tag dans l'app », avec la puce et une ligne d'abonnement d'exemple (nom et prix du formulaire, sinon « Ton abonnement » et 9,99 €)
+- [ ] Maquette du 16 nov. : en sombre, `surfaceRaised` à `#1d1e27` et contour `cardBorder` (`#2c2e38`) sur les lignes et les cartes ; à vérifier sur chaque écran en sombre
 
 Terminé quand : créer, modifier et supprimer un tag se répercute sur l'accueil et le formulaire.
 
