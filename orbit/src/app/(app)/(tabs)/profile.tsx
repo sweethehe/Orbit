@@ -12,6 +12,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ToastHost, useToast } from '@/components/toast';
 import { fonts, radius, size, space, type ThemePreference } from '@/constants/theme';
+import { useLock } from '@/hooks/use-lock';
 import { useProfile } from '@/hooks/use-profile';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
@@ -41,6 +42,7 @@ export default function ProfileScreen() {
   const { loadExamples, clearList } = useSubscriptionActions();
   const { showToast } = useToast();
   const reminders = useReminders();
+  const lock = useLock();
   const [firstName, setFirstName] = useState(profile.firstName);
   const [lastName, setLastName] = useState(profile.lastName);
   // « 150 » ou « 150,50 » : le budget tel qu'il s'écrit dans le champ.
@@ -204,19 +206,28 @@ export default function ProfileScreen() {
             })}
           </View>
 
-          {/* Sécurité : affichée comme dans la maquette, branchée à l'étape 16. */}
-
           <SectionTitle>Sécurité</SectionTitle>
           <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
-            <View style={styles.switchRow}>
+            {/* Allumer ouvre la feuille « Garde tes abonnements pour toi », puis Face ID ; éteindre ne demande rien. */}
+            <Pressable
+              role="switch"
+              aria-checked={lock.enabled}
+              aria-disabled={!lock.available}
+              disabled={!lock.available}
+              onPress={lock.toggle}
+              style={({ pressed }) => [styles.switchRow, pressed && { backgroundColor: colors.pressed }]}>
               <View style={styles.flex}>
-                <AppText variant="bodyLg">{Platform.OS === 'ios' ? 'Verrouiller avec Face ID' : 'Verrouiller avec l’empreinte'}</AppText>
+                <AppText variant="bodyLg" style={!lock.available && styles.disabled}>
+                  {Platform.OS === 'ios' ? 'Verrouiller avec Face ID' : 'Verrouiller avec l’empreinte'}
+                </AppText>
                 <AppText variant="caption" color={colors.inkMuted}>
-                  Demandé à l’ouverture et après 30 s en arrière-plan.
+                  {lock.available
+                    ? 'Demandé à l’ouverture et après 30 s en arrière-plan.'
+                    : 'Configure Face ID ou une empreinte dans les réglages du téléphone.'}
                 </AppText>
               </View>
-              <Switch value={false} disabled aria-label={Platform.OS === 'ios' ? 'Verrouiller avec Face ID' : 'Verrouiller avec l’empreinte'} />
-            </View>
+              <Switch value={lock.enabled} onValueChange={lock.toggle} disabled={!lock.available} aria-hidden />
+            </Pressable>
           </View>
 
           <SectionTitle>Données</SectionTitle>
@@ -236,7 +247,7 @@ export default function ProfileScreen() {
               }}
             />
             <View style={[styles.separator, styles.separatorIndented, { backgroundColor: colors.line }]} />
-            {/* La présentation arrive à l'étape 17. */}
+            {/* La présentation arrive à l'étape 20. */}
             <ActionRow icon={{ ios: 'play.rectangle', android: 'slideshow', web: 'slideshow' }} label="Revoir la présentation" />
           </View>
 

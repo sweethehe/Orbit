@@ -1,0 +1,178 @@
+import type { ReactNode } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { fonts, radius, size, space, tagColors } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+type SheetActions = {
+  onAccept: () => void;
+  onLater: () => void;
+};
+
+export function ReminderSheet({ blocked, onAccept, onLater }: SheetActions & { blocked: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <PermissionSheet
+      title="Ne rate plus aucun prélèvement"
+      message="Orbit te prévient 3 jours avant et la veille de chaque prélèvement : jamais de surprise sur ton compte, et le temps de résilier ce que tu n’utilises plus."
+      // Notifications refusées dans les réglages du téléphone : le bouton y mène.
+      notice={blocked ? 'Les notifications sont coupées dans les réglages.' : undefined}
+      acceptLabel={blocked ? 'Ouvrir les réglages' : 'Activer les rappels'}
+      onAccept={onAccept}
+      onLater={onLater}
+      illustration={
+        <View style={[styles.bell, { backgroundColor: colors.limeSoft }]}>
+          <Svg viewBox="0 0 24 24" width={48} height={48}>
+            <Path
+              d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5v3.6c0 .7-.25 1.38-.7 1.92L3.6 16.1c-.5.6-.07 1.5.7 1.5h15.4c.77 0 1.2-.9.7-1.5l-1.2-1.58a3 3 0 0 1-.7-1.92V9A6.5 6.5 0 0 0 12 2.5Z"
+              fill={colors.limeInk}
+            />
+            <Path d="M9.4 19.3a2.6 2.6 0 0 0 5.2 0Z" fill={colors.limeInk} />
+            <Circle cx={18.3} cy={5.4} r={3.4} strokeWidth={1.6} fill={tagColors.coral.color} stroke={colors.lime} />
+          </Svg>
+        </View>
+      }
+    />
+  );
+}
+
+export function LockSheet({ onAccept, onLater }: SheetActions) {
+  const { colors } = useTheme();
+  return (
+    <PermissionSheet
+      title="Garde tes abonnements pour toi"
+      message="Tes montants, tes dates et tes services restent privés : personne ne peut ouvrir Orbit sans ton visage ou ton empreinte, même avec ton téléphone déverrouillé."
+      acceptLabel={Platform.OS === 'ios' ? 'Activer Face ID' : 'Activer l’empreinte'}
+      onAccept={onAccept}
+      onLater={onLater}
+      illustration={
+        <View style={[styles.padlock, { backgroundColor: colors.night }]}>
+          <Svg viewBox="0 0 24 24" width={48} height={48} fill="none" stroke={colors.lime} strokeWidth={1.5}>
+            <Rect x={4} y={11} width={16} height={10} rx={2.5} />
+            <Path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </Svg>
+        </View>
+      }
+    />
+  );
+}
+
+type PermissionSheetProps = SheetActions & {
+  title: string;
+  message: string;
+  notice?: string;
+  acceptLabel: string;
+  illustration: ReactNode;
+};
+
+// « Expliquer avant de demander » : la feuille d'Orbit, montrée avant la fenêtre système.
+// « Plus tard » la ferme sans déclencher la fenêtre, qui ne peut s'afficher qu'une fois.
+function PermissionSheet({ title, message, notice, acceptLabel, illustration, onAccept, onLater }: PermissionSheetProps) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onLater} statusBarTranslucent navigationBarTranslucent>
+      <View style={styles.root}>
+        <Pressable aria-label="Plus tard" onPress={onLater} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
+        <View
+          role="dialog"
+          aria-label={title}
+          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[3] }]}>
+          <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
+          <View aria-hidden>{illustration}</View>
+          <AppText role="heading" style={styles.title}>
+            {title}
+          </AppText>
+          <AppText color={colors.inkMuted} style={styles.centered}>
+            {message}
+          </AppText>
+          {notice ? (
+            <View style={[styles.notice, { backgroundColor: colors.bubble }]}>
+              <AppText variant="label" color={colors.bubbleInk}>
+                {notice}
+              </AppText>
+            </View>
+          ) : null}
+          <View style={styles.actions}>
+            <Button label={acceptLabel} onPress={onAccept} />
+            <Pressable
+              role="button"
+              onPress={onLater}
+              style={({ pressed }) => [styles.later, pressed && { backgroundColor: colors.pressed }]}>
+              <AppText variant="bodyLg">Plus tard</AppText>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    alignItems: 'center',
+    paddingHorizontal: space[6],
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+  },
+  handle: {
+    width: 36,
+    height: 5,
+    marginTop: space[2],
+    marginBottom: space[6],
+    borderRadius: radius.pill,
+    opacity: 0.5,
+  },
+  bell: {
+    width: 104,
+    height: 104,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  padlock: {
+    width: 104,
+    height: 104,
+    borderRadius: radius.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: {
+    marginTop: space[5],
+    marginBottom: space[2],
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 28,
+    textAlign: 'center',
+  },
+  centered: {
+    textAlign: 'center',
+  },
+  notice: {
+    alignSelf: 'stretch',
+    marginTop: 14,
+    paddingVertical: space[3],
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+  },
+  actions: {
+    alignSelf: 'stretch',
+    marginTop: 22,
+    gap: 6,
+  },
+  later: {
+    minHeight: size.touchMin,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

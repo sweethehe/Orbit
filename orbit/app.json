@@ -41,6 +41,12 @@
         {
           "enableRemoteNotifications": false
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Orbit utilise Face ID pour protéger tes abonnements."
+        }
       ]
     ],
     "experiments": {

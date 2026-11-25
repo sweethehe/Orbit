@@ -2,7 +2,7 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 15 (notifications de rappel).
+Dernière mise à jour : après l'étape 16 (verrouillage Face ID / empreinte).
 
 ---
 
@@ -334,12 +334,12 @@ Les fonctions qui commencent par `use` (`useState`, `useEffect`, `useTheme`…) 
 
 Deux règles : on ne les appelle qu'à l'intérieur d'un composant ou d'un autre hook, et toujours tout en haut, jamais dans un `if`.
 
-On peut fabriquer ses propres hooks en regroupant d'autres hooks. Orbit en a cinq, dans `src/hooks/`. Par exemple `useSubscriptions()` charge les abonnements et les tags, et rend `{ subscriptions, tags, isLoading, error, refresh }`. Trois écrans l'utilisent sans réécrire le chargement.
+On peut fabriquer ses propres hooks en regroupant d'autres hooks. Orbit en a sept, dans `src/hooks/`. Par exemple `useSubscriptions()` charge les abonnements et les tags, et rend `{ subscriptions, tags, isLoading, error, refresh }`. Trois écrans l'utilisent sans réécrire le chargement.
 
 Deux autres hooks de React apparaissent dans le code :
 
 - `useCallback(fonction, [liste])` : garde la même fonction d'un dessin à l'autre, au lieu d'en recréer une. Utile quand un effet dépend de cette fonction, sinon l'effet se relancerait à chaque dessin.
-- `useRef(valeur)` : une mémoire qui **ne redessine pas** quand elle change. Orbit s'en sert pour retenir la ligne glissée ouverte (`openRow`) ou le minuteur d'un toast.
+- `useRef(valeur)` : une mémoire qui **ne redessine pas** quand elle change. Orbit s'en sert pour retenir la ligne glissée ouverte (`openRow`), le minuteur d'un toast, ou l'heure du départ en arrière-plan (`backgroundAt`, 6.10). On lit et on change la valeur avec `.current`.
 
 ### 2.8 Le contexte : partager une valeur avec toute l'app
 
@@ -387,7 +387,7 @@ Les briques de base utilisées dans Orbit :
 | `TextInput` (via `TextField`) | un champ de saisie | connexion, formulaire, profil |
 | `ScrollView` | une zone qui défile | formulaire, détail, profil |
 | `FlatList` | une liste qui défile, efficace pour beaucoup de lignes | accueil |
-| `Modal` | une fenêtre posée par-dessus l'écran | confirmation de suppression, feuille de tag |
+| `Modal` | une fenêtre posée par-dessus l'écran | confirmation de suppression, feuille de tag, écran verrouillé |
 | `Switch` | un interrupteur | profil |
 | `KeyboardAvoidingView` | pousse le contenu pour que le clavier ne le cache pas | connexion, formulaire |
 | `SafeAreaView` | évite l'encoche et la barre du bas de l'iPhone | chaque écran |
@@ -432,11 +432,13 @@ Les couleurs sont souvent ajoutées ainsi, au moment du dessin, parce qu'elles d
 
 **Expo** est une boîte à outils autour de React Native. Elle fournit :
 
-- des modules prêts à l'emploi (polices, icônes, navigateur intégré, notifications, bientôt Face ID) ;
+- des modules prêts à l'emploi (polices, icônes, navigateur intégré, notifications, Face ID) ;
 - le serveur de développement (`npx expo start --port 8082`) qui envoie le code au téléphone et le recharge quand il change ;
 - **Expo Go**, une app qui sait lancer ton code sans le compiler. Pratique, mais elle ne contient que les modules d'Expo prévus d'avance.
 
-Depuis l'étape 15, on utilise un **build de développement** : une vraie app « Orbit » compilée sur ton Mac avec `npx expo run:ios` (ou `npx expo run:android`). Elle remplace Expo Go et contient nos modules natifs, comme `expo-notifications`. Les réglages natifs passent par les **plugins** déclarés dans `app.json` : on ne modifie jamais les dossiers `ios/` et `android/`, qui sont régénérés. Le chemin du projet ne doit pas contenir d'accent, sinon `pod install` échoue (doc 15, partie 6.4).
+Depuis l'étape 15, on utilise un **build de développement** : une vraie app « Orbit » compilée sur ton Mac avec `npx expo run:ios` (ou `npx expo run:android`). Elle remplace Expo Go et contient nos modules natifs, comme `expo-notifications` et `expo-local-authentication`. Les réglages natifs passent par les **plugins** déclarés dans `app.json` : on ne modifie jamais les dossiers `ios/` et `android/`, qui sont régénérés. Le chemin du projet ne doit pas contenir d'accent, sinon `pod install` échoue (doc 15, partie 6.4).
+
+**Refaire un build ou recharger ?** On refait un build (`npx expo prebuild --platform ios`, puis `npx expo run:ios --device`) seulement quand on ajoute un module natif ou qu'on change un réglage natif dans `app.json` (plugin, permission, phrase Face ID) : ces réglages sont gravés dans l'app installée. Le `prebuild` est indispensable : si le dossier `ios/` existe déjà, `run:ios` ne relit pas `app.json` (doc 16, partie 6.1). Pour tout changement dans `src/`, Metro recharge le code dans l'app déjà installée (à l'enregistrement, ou `r` dans le terminal de Metro). Sur l'iPhone, Metro doit tourner sur le port 8081 (`npx expo start`), sinon l'app affiche « No script URL provided ».
 
 ### 3.4 Expo Router : un fichier = un écran
 
@@ -577,11 +579,11 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `_layout.tsx` | cadre racine : polices, écran de démarrage, thème, session, garde connecté / pas connecté |
 | `sign-in.tsx` | écran Connexion |
 | `sign-up.tsx` | écran Inscription (prénom, nom, e-mail, mot de passe) |
-| `(app)/_layout.tsx` | pile des écrans connectés, `ToastProvider` et `RemindersProvider` |
+| `(app)/_layout.tsx` | pile des écrans connectés, `LockProvider`, `ToastProvider` et `RemindersProvider` |
 | `(app)/(tabs)/_layout.tsx` | les trois onglets, avec la barre `TabBar` |
 | `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste, gestes, « + » |
 | `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies |
-| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (grisée), données, déconnexion |
+| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID »), données, déconnexion |
 | `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels |
 | `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, ligne « Rappels », actions |
 
@@ -602,7 +604,8 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `total-card.tsx` | carte du total mensuel avec l'anneau et la barre de budget |
 | `tag-ring.tsx` | l'anneau coloré par tag (dessiné avec react-native-svg) |
 | `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag » |
-| `reminder-sheet.tsx` | feuille « Ne rate plus aucun prélèvement », montrée avant la fenêtre système des notifications |
+| `permission-sheet.tsx` | feuilles « expliquer avant de demander » : « Ne rate plus aucun prélèvement » (rappels) et « Garde tes abonnements pour toi » (verrouillage) |
+| `lock-screen.tsx` | écran « Orbit est verrouillé », avec « Déverrouiller » |
 | `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? ») |
 | `toast.tsx` | le contexte des toasts et leur affichage animé |
 | `tab-bar.tsx` | la barre d'onglets du bas |
@@ -619,13 +622,14 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `use-subscriptions.ts` | abonnements et tags, rechargés quand il le faut |
 | `use-subscription-actions.ts` | pause, reprise, suppression, exemples, vider la liste, chacun avec son toast |
 | `use-reminders.tsx` | réglages des rappels, permission, reprogrammation des notifications, feuille d'explication, ouverture d'un écran quand on touche une notification |
+| `use-lock.tsx` | verrouillage : préférence, biométrie disponible, verrouillage au lancement et après 30 s en arrière-plan, Face ID, écran verrouillé |
 
 **Logique (`lib/`)**
 
 | Fichier | Rôle |
 | --- | --- |
 | `supabase.ts` | crée le client Supabase |
-| `auth.ts` | connexion, inscription, mise à jour du profil, déconnexion, messages d'erreur |
+| `auth.ts` | connexion, inscription, mise à jour du profil, déconnexion (qui efface aussi le verrouillage), messages d'erreur |
 | `subscriptions.ts` | lire, créer, modifier, mettre en pause, supprimer, restaurer des abonnements ; prévenir les écrans |
 | `tags.ts` | lire, créer, modifier, supprimer des tags |
 | `billing.ts` | tous les calculs d'argent et de dates |
@@ -636,6 +640,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `examples.ts` | les 7 abonnements d'exemple et leurs 5 tags |
 | `reminders.ts` | calcul des notifications (dates, regroupement, textes, limite de 64), ligne « Rappels » de la fiche, moment de proposer la feuille |
 | `notifications.ts` | dialogue avec le téléphone : canal Android, permission, programmation dans une file d'attente |
+| `lock.ts` | règle des 30 secondes (`shouldLockOnReturn`) et nom de la préférence du verrouillage |
 
 ---
 
@@ -695,6 +700,8 @@ if (!ready) {
 ```
 
    `!!session` transforme la session en vrai / faux : « quelqu'un est connecté ». Connectée, tu arrives sur `(app)`, donc sur l'onglet Abonnements. Sinon, sur Connexion.
+
+6. Côté connecté, `(app)/_layout.tsx` pose d'abord `LockProvider`. Il lit la préférence du verrouillage avant de dessiner quoi que ce soit : s'il est activé, l'écran « Orbit est verrouillé » s'affiche avant l'accueil (6.10).
 
 ### 6.2 … on se connecte
 
@@ -955,6 +962,38 @@ Même principe qu'en 6.2 et 6.7 : on change la donnée à la source, et l'affich
 
 **À la déconnexion**, le fournisseur disparaît avec les écrans connectés et efface toutes les notifications.
 
+### 6.10 … l'app se verrouille, puis se déverrouille
+
+1. **On active.** Profil > « Verrouiller avec Face ID ». La ligne appelle `toggle` de `LockProvider` (`hooks/use-lock.tsx`), qui montre la feuille `LockSheet` « Garde tes abonnements pour toi ». « Activer Face ID » lance Face ID ; seulement s'il réussit, la préférence est notée sur le téléphone (clé `orbit.lock`).
+
+```tsx
+  async function accept() {
+    setSheetVisible(false);
+    if (await authenticate()) save(true);
+  }
+```
+
+2. **Face ID** : `authenticate` appelle le système, qui affiche sa fenêtre et répond oui ou non. Orbit ne voit ni le visage ni l'empreinte. Après des échecs, le système propose le code du téléphone.
+
+```tsx
+      const result = await LocalAuthentication.authenticateAsync({ promptMessage: LOCK_TEXT, cancelLabel: 'Annuler' });
+      return result.success;
+```
+
+3. **Au lancement**, le fournisseur lit la préférence et vérifie que le téléphone a une biométrie configurée (`hasHardwareAsync`, `isEnrolledAsync`). Les deux vraies : `locked` passe à vrai, et une `Modal` affiche `LockScreen` par-dessus tous les écrans.
+4. **En arrière-plan**, l'écouteur `AppState` note l'heure du départ. **Au retour**, la fonction pure `shouldLockOnReturn` (`lib/lock.ts`) dit si plus de 30 secondes se sont écoulées :
+
+```ts
+export function shouldLockOnReturn(backgroundAt: number | null, now: number): boolean {
+  return backgroundAt !== null && now - backgroundAt > LOCK_AFTER_MS;
+}
+```
+
+   Exemple : parti à 10 h 00 min 00 s, revenu à 10 h 00 min 45 s : 45 000 millisecondes, plus que 30 000, l'app se verrouille. L'état « inactive » (centre de notifications) et les changements pendant la fenêtre Face ID sont ignorés.
+5. **« Déverrouiller »** relance Face ID ; s'il réussit, `locked` repasse à faux et la `Modal` disparaît. Les écrans sont restés montés dessous : on retrouve celui où on était.
+6. **Sans biométrie configurée**, l'interrupteur du profil est inactif avec « Configure Face ID ou une empreinte dans les réglages du téléphone. », et l'app ne se verrouille pas.
+7. **À la déconnexion**, `signOut` (`lib/auth.ts`) efface la préférence : après une nouvelle connexion, le verrouillage est éteint.
+
 ---
 
 ## Partie 7 — Les tests
@@ -973,7 +1012,7 @@ it('repart du jour d’origine après un mois court (31 janvier → 31 mars)', (
 - `day(2026, 3, 1)` : la date du jour imposée, le 1er mars 2026. Elle est fixe, donc le test donne le même résultat demain.
 - `expect(A).toEqual(B)` : « je m'attends à ce que A soit égal à B ». Sinon, le test échoue et dit pourquoi.
 
-Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 129 tests, dans 8 fichiers (le dernier, `reminders-test.ts`, vérifie les dates et le regroupement des notifications).
+Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 134 tests, dans 9 fichiers (`reminders-test.ts` vérifie les dates et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage).
 
 Les trois vérifications faites à chaque étape :
 
@@ -989,11 +1028,15 @@ Les trois vérifications faites à chaque étape :
 
 | Mot | Définition courte |
 | --- | --- |
-| AsyncStorage | petite mémoire sur le téléphone, qui survit à la fermeture de l'app (thème, session, aide au geste vue) |
+| Arrière-plan / premier plan | l'app est cachée mais encore en mémoire / l'app est à l'écran (6.10) |
+| AsyncStorage | petite mémoire sur le téléphone, qui survit à la fermeture de l'app (thème, session, aide au geste vue, rappels, verrouillage) |
 | `async` / `await` | une fonction qui attend une réponse ; `await` marque l'attente (1.9) |
-| `AppState` | dit si l'app est au premier plan ou en arrière-plan ; sert à reprogrammer au retour (6.9) |
+| `AppState` | dit si l'app est au premier plan ou en arrière-plan ; sert à reprogrammer au retour (6.9) et à verrouiller après 30 s (6.10) |
+| Authentification locale | vérification faite par le téléphone lui-même (Face ID, empreinte, code), sans serveur (6.10) |
+| Biométrie | reconnaître quelqu'un à son visage ou à son empreinte ; l'app ne reçoit que oui ou non (6.10) |
 | Bibliothèque | code écrit par d'autres, installé dans `node_modules/` |
 | Build de développement | vraie app Orbit compilée sur le Mac, qui remplace Expo Go (3.3) |
+| Code de secours | code du téléphone, proposé par le système quand Face ID échoue (6.10) |
 | Canal de notification | catégorie de notifications sur Android, réglable à part : « Rappels de prélèvement » (6.9) |
 | Client Supabase | l'objet `supabase` qui sait joindre le serveur (4.4) |
 | Composant | fonction qui rend un morceau d'interface (2.1) |
@@ -1006,6 +1049,7 @@ Les trois vérifications faites à chaque étape :
 | Fonction fléchée | fonction courte : `(x) => …` (1.3) |
 | Fonction pure | fonction qui rend toujours le même résultat pour les mêmes ingrédients, sans rien toucher d'autre ; tous les calculs de `billing.ts` |
 | Groupe `( )` | dossier de routes qui n'apparaît pas dans l'adresse (3.4) |
+| Horodatage (`Date.now()`) | l'instant présent en millisecondes, pratique pour mesurer une durée (6.10) |
 | Hook | fonction `use…` qui donne mémoire, effets ou données à un composant (2.7) |
 | JSX | balises d'interface dans le code (2.2) |
 | `_layout.tsx` | cadre des écrans d'un dossier (3.4) |
@@ -1026,6 +1070,7 @@ Les trois vérifications faites à chaque étape :
 | Table, ligne, colonne | organisation de la base de données (4.1) |
 | Toast | bandeau temporaire en bas de l'écran, avec parfois « Annuler » |
 | Type | description de la forme d'une valeur (1.4) |
+| `useRef` | mémoire qui ne redessine pas quand elle change ; lue avec `.current` (2.7) |
 | `user_metadata` | champ libre de la fiche du compte : prénom, nom, budget (4.2) |
 
 ---
@@ -1042,6 +1087,7 @@ Une présentation de l'architecture en deux minutes, dans cet ordre :
 6. **La réactivité.** « Les écrans réagissent aux données. Se connecter change la session, et le garde de navigation affiche l'app. Changer le thème ou le budget met à jour tous les écrans par le contexte. Une modification prévient les écrans ouverts, qui se rechargent : c'est ce qui fait marcher "Annuler". »
 7. **Un exemple de règle métier.** La prochaine échéance repartie de la date d'origine (31 janvier → 28 février → 31 mars), en partie 6.4.
 8. **Une fonction du téléphone.** « Les rappels sont des notifications locales. Une fonction pure calcule lesquelles envoyer et quand ; un petit module les programme. Comme rien n'est stocké, on reprogramme à chaque ouverture et après chaque modification. On explique avant de demander la permission, parce que le système ne la demande qu'une fois. » (6.9)
+9. **La deuxième fonction du téléphone.** « Le verrouillage demande Face ID ou l'empreinte au téléphone, qui répond seulement oui ou non. L'app se verrouille au lancement et au retour après plus de 30 secondes : on note l'heure du départ avec `AppState`, et une fonction pure testée compare. L'écran verrouillé est une `Modal` qui passe par-dessus tout, et le code du téléphone sert de secours. » (6.10)
 
 Questions probables, et où trouver la réponse :
 
@@ -1051,6 +1097,7 @@ Questions probables, et où trouver la réponse :
 - « Pourquoi additionner en centimes ? » → 6.4.
 - « Comment marche l'annulation d'une suppression ? » → 6.6.
 - « Que se passe-t-il si on refuse les notifications ? » → 6.9.
+- « Orbit voit-elle mon visage ? Et si Face ID échoue ? » → 6.10.
 
 ---
 
@@ -1061,4 +1108,5 @@ Questions probables, et où trouver la réponse :
 - Expo Router, notions de base : https://docs.expo.dev/router/basics/core-concepts/
 - Supabase, la sécurité par ligne : https://supabase.com/docs/guides/database/postgres/row-level-security
 - Notifications (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/notifications/
+- Face ID et empreinte (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/local-authentication/
 - TypeScript pour débuter (en anglais) : https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html

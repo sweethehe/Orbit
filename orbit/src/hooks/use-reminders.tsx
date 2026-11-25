@@ -4,8 +4,9 @@ import { router, type Href } from 'expo-router';
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Linking } from 'react-native';
 
-import { ReminderSheet } from '@/components/reminder-sheet';
+import { ReminderSheet } from '@/components/permission-sheet';
 import { motion } from '@/constants/theme';
+import { useLock } from '@/hooks/use-lock';
 import {
   getNotificationPermission,
   requestNotificationPermission,
@@ -56,6 +57,7 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
   const [permission, setPermission] = useState<NotificationPermission>({ granted: false, undetermined: false, blocked: false });
   const [isLoaded, setIsLoaded] = useState(false);
   const [sheetVisible, setSheetVisible] = useState(false);
+  const { locked } = useLock();
 
   const active = settings.enabled && permission.granted;
 
@@ -181,7 +183,8 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
   return (
     <RemindersContext value={{ settings, active, blocked: permission.blocked, toggleEnabled, toggleMoment, offerAfterFirstAdd }}>
       {children}
-      {sheetVisible ? <ReminderSheet blocked={permission.blocked} onAccept={accept} onLater={later} /> : null}
+      {/* Proposée à l'ouverture : attend que l'app soit déverrouillée. */}
+      {sheetVisible && !locked ? <ReminderSheet blocked={permission.blocked} onAccept={accept} onLater={later} /> : null}
     </RemindersContext>
   );
 }

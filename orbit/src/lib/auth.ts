@@ -1,5 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isAuthApiError, type AuthError } from '@supabase/supabase-js';
 
+import { LOCK_KEY } from '@/lib/lock';
 import { supabase } from '@/lib/supabase';
 
 // Une erreur à afficher, et le champ sous lequel l'afficher (« form » : sous le formulaire).
@@ -39,6 +41,8 @@ export async function updateProfile(profile: Profile): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
+  // Le verrouillage est réglé par la personne connectée : la déconnexion le réinitialise (N2).
+  await AsyncStorage.removeItem(LOCK_KEY);
   await supabase.auth.signOut();
 }
 

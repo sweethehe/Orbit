@@ -330,11 +330,11 @@ Doc : `docs/15-notifications.md`
 
 - [ ] Installer `expo-notifications` ; canal Android « Rappels de prélèvement » ; build de développement
 - [ ] Feuille « Ne rate plus aucun prélèvement » avant la fenêtre système ; « Plus tard » reproposé une fois après le premier ajout, puis 7 jours après ; permission refusée : « Ouvrir les réglages »
-- [ ] Profil : interrupteur et trois moments (3 jours avant et la veille cochés par défaut, le jour même en option)
+- [x] Profil : interrupteur et trois moments (3 jours avant et la veille cochés par défaut, le jour même en option)
 - [ ] Programmation : prochaine échéance de chaque abonnement actif, à 9 h, rappels passés sautés, une seule notification par jour regroupant plusieurs prélèvements, limite iOS de 64, rien pour les pauses ; textes du cahier des charges (abonnement et fin d'essai)
 - [ ] Reprogrammation à chaque ouverture et après chaque ajout, modification, pause ou suppression
 - [ ] Toucher une notification ouvre le détail (ou l'accueil si elle en regroupe plusieurs)
-- [ ] Ligne « Rappels » du détail branchée
+- [x] Ligne « Rappels » du détail branchée
 - [x] Tests : calcul des dates et regroupement des notifications
 
 Terminé quand : une notification de test arrive à l'heure prévue sur iPhone et sur Android.
@@ -343,12 +343,12 @@ Terminé quand : une notification de test arrive à l'heure prévue sur iPhone e
 
 Doc : `docs/16-verrouillage.md`
 
-- [ ] Installer `expo-local-authentication` ; `NSFaceIDUsageDescription` et `USE_BIOMETRIC` dans `app.json`
-- [ ] Feuille « Garde tes abonnements pour toi » avant la première activation
-- [ ] Profil : « Verrouiller avec Face ID » / « … avec l'empreinte », désactivé par défaut ; l'activer demande une authentification réussie
-- [ ] Sans biométrie : interrupteur inactif et « Configure Face ID ou une empreinte dans les réglages du téléphone. »
-- [ ] Écran « Orbit est verrouillé » + « Déverrouiller », au lancement et après plus de 30 secondes en arrière-plan ; code du téléphone en secours
-- [ ] Préférence gardée sur le téléphone, réinitialisée à la déconnexion
+- [x] Installer `expo-local-authentication` ; `NSFaceIDUsageDescription` et `USE_BIOMETRIC` dans `app.json`
+- [x] Feuille « Garde tes abonnements pour toi » avant la première activation
+- [x] Profil : « Verrouiller avec Face ID » / « … avec l'empreinte », désactivé par défaut ; l'activer demande une authentification réussie
+- [x] Sans biométrie : interrupteur inactif et « Configure Face ID ou une empreinte dans les réglages du téléphone. »
+- [x] Écran « Orbit est verrouillé » + « Déverrouiller », au lancement et après plus de 30 secondes en arrière-plan ; code du téléphone en secours
+- [x] Préférence gardée sur le téléphone, réinitialisée à la déconnexion
 
 Terminé quand : l'app se verrouille et se déverrouille sur un vrai téléphone.
 
