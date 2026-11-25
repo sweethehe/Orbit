@@ -1,6 +1,6 @@
 # Orbit — Roadmap
 
-Découpage de l'app complète décrite dans `Orbit — Cahier des charges complet.md` (30 oct. 2026), dans l'ordre de réalisation. Les étapes 00 à 08 ont été faites sur le cahier des charges V1 ; l'étape 08b met le code au niveau du cahier complet ; les étapes 09 à 19 suivent la numérotation du tableau « Suivi » du cahier des charges.
+Découpage de l'app complète décrite dans `Orbit — Cahier des charges complet.md` (30 oct. 2026), dans l'ordre de réalisation. Les étapes 00 à 08 ont été faites sur le cahier des charges V1 ; l'étape 08b met le code au niveau du cahier complet ; les étapes 09 à 16 suivent la numérotation du tableau « Suivi » du cahier des charges. Depuis le 24 nov., les étapes 17 à 23 sont réorganisées pour couvrir la checklist du projet final (rendu au début de la séance 9) : les exigences de la checklist passent avant les animations.
 
 **Règles**
 
@@ -8,6 +8,28 @@ Découpage de l'app complète décrite dans `Orbit — Cahier des charges comple
 - Cocher une case seulement quand elle est faite et vérifiée.
 - Une étape est terminée quand : toutes ses cases sont cochées, `npx tsc --noEmit`, `npx expo lint` et `npm test` passent, sa doc est écrite dans `docs/`, et un commit a été suggéré.
 - Fonctionnalités natives (étapes 15 et 16) : à tester avec un build de développement (`npx expo run:ios`, `npx expo run:android`), pas dans Expo Go.
+
+**Checklist du projet final : où chaque exigence est traitée**
+
+| Exigence obligatoire | Étape |
+| --- | --- |
+| Expo SDK 56 ou plus, Expo Router, 4 écrans minimum | 00 à 14 (fait) |
+| Backend (Supabase) | 02 (fait) |
+| Connexion | 03 (fait) |
+| Règles d'accès testées avec 2 comptes | 05, 08b (fait) ; revérifiées en 17 et 21 |
+| Suppression du compte | 17 |
+| 2 fonctionnalités du téléphone | 15 (notifications), 16 (Face ID / empreinte) |
+| Mode sombre | 08b (fait) |
+| 5 états des écrans de données (dont hors-ligne) | 06, 13 (4 états faits) ; hors-ligne en 18 |
+| Accessibilité de base | 20 |
+| Checklist sécurité remplie | 22 |
+| Tests : 3 unitaires, 2 de composant, 1 de bout en bout | unitaires faits ; composant et bout en bout en 19 |
+| Dépôt GitHub | fait ; vérifié en 21 |
+| Build compilé et installable | 21 |
+| README : installation, architecture, choix techniques | 22 |
+| Doc IA | 22 |
+
+À rendre (étape 22) : lien du dépôt sans clé secrète, build testé sur un autre téléphone, compte de démo avec des données et backend actif, vidéo de secours de 2 minutes, diapos de la revue technique (5 au maximum). Soutenance de 10 minutes : 5 min de démo sur un vrai téléphone, 3 min de revue technique (architecture, données, règles d'accès), 2 min de questions.
 
 ---
 
@@ -187,8 +209,8 @@ Doc : `docs/08b-socle.md`
 - [x] Abonnements en pause regroupés sous « Abonnements en pause (N) »
 - [x] Anneau du nombre d'abonnements en `react-native-svg`, découpé par tag
 - [x] Tirer la liste vers le bas pour recharger
-- [x] États de la liste : 4 lignes squelettes au chargement ; erreur « Impossible de charger tes abonnements. » + « Réessayer » (codés ; trop brefs ou rares pour être vus, revérifiés à l'étape 18)
-- [x] Ligne lisible d'une traite par VoiceOver (« Netflix, 13,49 € par mois, prélevé demain ») (phrase couverte par les tests ; écoute VoiceOver à l'étape 18)
+- [x] États de la liste : 4 lignes squelettes au chargement ; erreur « Impossible de charger tes abonnements. » + « Réessayer » (codés ; trop brefs ou rares pour être vus, revérifiés à l'étape 20)
+- [x] Ligne lisible d'une traite par VoiceOver (« Netflix, 13,49 € par mois, prélevé demain ») (phrase couverte par les tests ; écoute VoiceOver à l'étape 20)
 
 **Navigation** (avancée depuis l'étape 13, le 3 nov.)
 
@@ -225,8 +247,8 @@ Doc : `docs/10-tags.md`
 - [x] Appui long sur un tag de l'accueil : renommer, changer la couleur, supprimer
 - [x] Suppression : confirmation indiquant le nombre d'abonnements concernés ; ils passent « sans tag »
 - [x] Erreur « nom déjà utilisé » (aussi sans tenir compte des majuscules ni des accents, comme la maquette)
-- [ ] Maquette du 16 nov. : aperçu du tag en encadré pointillé « Aperçu · Ton tag dans l'app », avec la puce et une ligne d'abonnement d'exemple (nom et prix du formulaire, sinon « Ton abonnement » et 9,99 €)
-- [ ] Maquette du 16 nov. : en sombre, `surfaceRaised` à `#1d1e27` et contour `cardBorder` (`#2c2e38`) sur les lignes et les cartes ; à vérifier sur chaque écran en sombre
+- [x] Maquette du 16 nov. : aperçu du tag en encadré pointillé « Aperçu · Ton tag dans l'app », avec la puce et une ligne d'abonnement d'exemple (nom et prix du formulaire, sinon « Ton abonnement » et 9,99 €)
+- [x] Maquette du 16 nov. : en sombre, `surfaceRaised` à `#1d1e27` et contour `cardBorder` (`#2c2e38`) sur les lignes et les cartes ; à vérifier sur chaque écran en sombre
 
 Terminé quand : créer, modifier et supprimer un tag se répercute sur l'accueil et le formulaire.
 
@@ -291,7 +313,7 @@ Doc : `docs/14-profil.md`
 - [x] Apparence : Auto / Clair / Sombre, appliquée tout de suite
 - [x] Informations : prénom et nom modifiables, e-mail en lecture seule, budget mensuel facultatif (`updateUser`)
 - [x] Blocs Rappels et Sécurité affichés, grisés (branchés aux étapes 15 et 16)
-- [x] Données : « Charger les exemples », « Vider la liste » (confirmation, puis toast « Annuler »), « Revoir la présentation » (affiché, branché à l'étape 17)
+- [x] Données : « Charger les exemples », « Vider la liste » (confirmation, puis toast « Annuler »), « Revoir la présentation » (affiché, branché à l'étape 23)
 - [x] Bas de page : « Se déconnecter », « Orbit 1.0.0 »
 - [x] Budget sur l'accueil : barre qui se remplit, « 68 % de ton budget de 150 € », orange et « 12,00 € au-dessus de ton budget » au-delà de 100 % ; sinon lien « Définir un budget »
 - [x] Budget dans le formulaire : « Ton total passera à … » en orange au-dessus du budget
@@ -329,9 +351,106 @@ Doc : `docs/16-verrouillage.md`
 
 Terminé quand : l'app se verrouille et se déverrouille sur un vrai téléphone.
 
-## 17 — F11 Présentation, F12 Lancement et animations
+## 17 — Suppression du compte
 
-Doc : `docs/17-presentation-animations.md`
+Exigence de la checklist du projet final, absente du cahier des charges.
+Doc : `docs/17-suppression-compte.md`
+
+- [ ] Lire la documentation Supabase sur la suppression d'un utilisateur : elle demande des droits que la clé publique n'a pas, donc un traitement côté serveur (Edge Function avec la clé secrète gardée en secret de la fonction, ou fonction SQL) ; choisir et noter pourquoi
+- [ ] Côté serveur : ne supprimer que le compte de la personne connectée (identifiant lu dans son jeton, jamais envoyé par l'app)
+- [ ] Abonnements et tags supprimés avec le compte (`on delete cascade`, déjà en place) ; vérifier qu'il ne reste aucune ligne
+- [ ] Profil : bouton « Supprimer mon compte » en bas de page, fenêtre de confirmation qui dit que c'est définitif (libellés à faire valider, ils ne sont pas dans le cahier des charges ni la maquette)
+- [ ] Après suppression : déconnexion, préférences locales effacées, retour à Connexion ; en cas d'échec, toast d'erreur et rien n'est supprimé
+- [ ] Test à deux comptes : A ne peut pas supprimer B
+- [ ] Le script SQL ou le code de la fonction est versionné dans `orbit/supabase/`
+
+Terminé quand : un compte de test se supprime depuis le Profil, ses données disparaissent de la base, et l'app revient sur Connexion.
+
+## 18 — État hors-ligne
+
+Exigence de la checklist (« 5 états des écrans de données »). Écart avec le cahier des charges, qui prévoit pour « Hors connexion » un simple message d'erreur et « Réessayer » : la checklist demande un état hors-ligne distinct. La synchronisation hors-ligne reste hors périmètre (bonus de la checklist, non retenu).
+Doc : `docs/18-hors-ligne.md`
+
+- [ ] Choisir le module de détection du réseau dans la documentation Expo et le faire valider avant de l'installer (dépendance hors stack)
+- [ ] Accueil, Statistiques et Détail : sans réseau, un état « pas de connexion » distinct de l'erreur serveur, avec « Réessayer » (libellés à faire valider)
+- [ ] Retour du réseau : rechargement automatique ou au toucher de « Réessayer »
+- [ ] Action tentée sans réseau (ajout, pause, suppression) : écran inchangé, toast d'erreur
+- [ ] Vérifié en mode avion sur iPhone et sur Android
+
+Terminé quand : en mode avion, chaque écran de données affiche l'état hors-ligne, et tout revient quand le réseau revient.
+
+## 19 — Tests de composant et de bout en bout
+
+Exigence de la checklist : 3 tests unitaires (faits), 2 tests de composant, 1 test de bout en bout.
+Doc : `docs/19-tests.md`
+
+- [ ] Installer React Native Testing Library en `devDependencies`, d'après sa documentation et celle de `jest-expo`
+- [ ] Test de composant 1 : `TextField` affiche le message d'erreur reçu sous le champ
+- [ ] Test de composant 2 : le formulaire d'abonnement affiche « Indique un montant, par ex. 9,99. » quand on valide avec un prix vide (ou `Button` désactivé ne réagit pas au toucher, si le formulaire est trop lié à Supabase)
+- [ ] Installer Maestro (outil en ligne de commande, hors `package.json`) d'après sa documentation
+- [ ] Test de bout en bout `orbit/.maestro/ajout-abonnement.yaml` : ouvrir l'app, se connecter avec le compte de démo, ajouter un abonnement, le voir dans la liste
+- [ ] Commandes pour lancer chaque sorte de test notées dans la doc et le README
+
+Terminé quand : `npm test` passe avec les tests de composant, et le scénario Maestro passe sur un simulateur ou un émulateur.
+
+## 20 — Audit UI/UX et accessibilité
+
+Doc : `docs/20-audit.md`
+
+Couvre l'exigence « Accessibilité de base » de la checklist.
+
+- [ ] Checklist « Interface » du cahier des charges, écran par écran
+- [ ] Checklist « Accessibilité » : VoiceOver et TalkBack sur toute l'app, rôles et états, actions sans geste
+- [ ] Checklist « Thème et code » : conformité à la maquette en clair et en sombre, aucun hexadécimal hors `theme.ts`
+- [ ] Plus grande taille de police système : aucun texte coupé
+- [ ] Audit croisé : cinq remarques reçues, au moins trois corrigées
+- [ ] Lister dans `docs/20-audit.md` ce qui a été testé avec VoiceOver et TalkBack (pour le README et la soutenance)
+
+Terminé quand : toutes les cases des trois checklists du cahier des charges sont cochées.
+
+## 21 — Build installable et recette finale iPhone et Android
+
+Doc : `docs/21-recette.md`
+
+**Build installable** (exigence de la checklist)
+
+- [ ] Créer `eas.json` avec un profil qui produit un fichier installable (APK Android), d'après la documentation EAS Build
+- [ ] Lancer le build, installer le fichier sur un autre téléphone que le sien, noter le modèle testé
+- [ ] iOS : vérifier dans la documentation ce qu'exige l'installation sur un iPhone (compte développeur Apple) ; sinon, démo iOS en build de développement
+- [ ] Les clés Supabase du build viennent de `.env` / des variables EAS, jamais du dépôt
+
+**Recette**
+
+- [ ] Builds de développement iOS et Android, testés sur vrai téléphone
+- [ ] Parcours complet : inscription, présentation, exemples, ajout (dont essai), filtre, recherche, tags, détail, modification, pause, suppression et « Annuler », statistiques, profil, thème, rappels, verrouillage, déconnexion
+- [ ] Cas limites : abonnement du 31, prélèvement aujourd'hui, fin d'essai, tag supprimé, liste vide, favicon introuvable, hors connexion, deux comptes (RLS)
+- [ ] `npm test`, `npx tsc --noEmit`, `npx expo lint`, `npx expo-doctor` sans erreur
+- [ ] `seed-demo.sql` sans vraie adresse e-mail ; `.env` absent du dépôt
+- [ ] Relecture de toute la documentation `docs/`
+- [ ] Compte de démo avec les exemples chargés ; projet Supabase actif la veille du rendu (un projet gratuit se met en pause après une période sans activité)
+- [ ] Dépôt GitHub à jour, tous les commits faits
+
+Terminé quand : le build est installé sur un autre téléphone et tous les parcours passent sur les deux plateformes.
+
+## 22 — Documents du rendu et soutenance
+
+Doc : ce sont les livrables eux-mêmes.
+
+- [ ] `orbit/README.md` réécrit (il est encore celui du modèle Expo) : présentation, installation pas à pas (Node, `npm install`, `.env`, script SQL Supabase, lancement), architecture (dossiers, chemin d'une donnée, navigation), choix techniques et leurs raisons (Supabase, AsyncStorage, pas de TanStack Query, validation maison), lancer les tests
+- [ ] Checklist sécurité remplie, à partir de la notion « Sécurité de l'application mobile » du cours (modèle à demander au professeur s'il en a un) : clés, `.env`, RLS, test à deux comptes, stockage de la session, suppression du compte
+- [ ] Doc IA : ce qui a guidé l'IA (`CLAUDE.md`, `orbit/AGENTS.md`, documentation officielle imposée, skills et MCP utilisés) et comment on a travaillé avec (étapes de la roadmap, vérifications `tsc` / lint / tests, relecture, commits faits par moi)
+- [ ] Vérifier que le dépôt ne contient aucune clé secrète ni vraie adresse e-mail
+- [ ] Vidéo de secours de 2 minutes (parcours principal)
+- [ ] Diapos de la revue technique, 5 au maximum : architecture, modèle de données, règles d'accès (RLS), choix techniques, tests
+- [ ] Répétition de la soutenance : 5 min de démo sur un vrai téléphone, 3 min de revue technique, 2 min de questions
+
+Terminé quand : tout est déposé avant le début de la séance 9.
+
+## 23 — F11 Présentation, F12 Lancement et animations (après la checklist)
+
+Doc : `docs/23-presentation-animations.md`
+
+Cette étape n'est pas demandée par la checklist du projet final. Elle passe après les étapes 17 à 22 ; si le temps manque avant le rendu, garder au moins la présentation (F11) et « Réduire les animations ».
 
 - [ ] Présentation : 5 écrans à faire glisser, points, « Suivant », « Passer », « C'est parti » ; écrans 4 et 5 = feuilles d'autorisation ; écran 5 sauté sans biométrie
 - [ ] Vue une fois par téléphone ; « Revoir la présentation » dans le profil
@@ -344,27 +463,3 @@ Doc : `docs/17-presentation-animations.md`
 
 Terminé quand : chaque animation du catalogue est en place et se réduit à un fondu avec l'option système.
 
-## 18 — Audit UI/UX et accessibilité
-
-Doc : `docs/18-audit.md`
-
-- [ ] Checklist « Interface » du cahier des charges, écran par écran
-- [ ] Checklist « Accessibilité » : VoiceOver et TalkBack sur toute l'app, rôles et états, actions sans geste
-- [ ] Checklist « Thème et code » : conformité à la maquette en clair et en sombre, aucun hexadécimal hors `theme.ts`
-- [ ] Plus grande taille de police système : aucun texte coupé
-- [ ] Audit croisé : cinq remarques reçues, au moins trois corrigées
-
-Terminé quand : toutes les cases des trois checklists du cahier des charges sont cochées.
-
-## 19 — Recette finale iPhone et Android
-
-Doc : `docs/19-recette.md`
-
-- [ ] Builds de développement iOS et Android, testés sur vrai téléphone
-- [ ] Parcours complet : inscription, présentation, exemples, ajout (dont essai), filtre, recherche, tags, détail, modification, pause, suppression et « Annuler », statistiques, profil, thème, rappels, verrouillage, déconnexion
-- [ ] Cas limites : abonnement du 31, prélèvement aujourd'hui, fin d'essai, tag supprimé, liste vide, favicon introuvable, hors connexion, deux comptes (RLS)
-- [ ] `npm test`, `npx tsc --noEmit`, `npx expo lint`, `npx expo-doctor` sans erreur
-- [ ] `seed-demo.sql` sans vraie adresse e-mail ; `.env` absent du dépôt
-- [ ] Relecture de toute la documentation `docs/`
-
-Terminé quand : tous les parcours passent sur les deux plateformes.

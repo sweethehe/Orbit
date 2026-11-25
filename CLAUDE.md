@@ -11,7 +11,9 @@ Lire avant toute tâche, dans cet ordre :
 3. `refs/Orbit — Maquettes.html` : maquettes en clair et en sombre (référence visuelle). Les pages sont compressées dans le fichier ; les extraire pour lire les libellés et les mesures exactes.
 4. `orbit/AGENTS.md` : règles Expo du projet (versions, commandes, routing).
 
-Ne rien ajouter qui figure dans la section « Hors périmètre et évolutions » du cahier des charges (retour haptique, widget, autres fréquences, plusieurs tags ou devises, hors connexion, connexion Google/Apple, push serveur, calendrier du téléphone…).
+Ne rien ajouter qui figure dans la section « Hors périmètre et évolutions » du cahier des charges (retour haptique, widget, autres fréquences, plusieurs tags ou devises, mode hors connexion avec données en cache ou synchronisation, connexion Google/Apple, push serveur, calendrier du téléphone…).
+
+Exceptions imposées par la checklist du projet final (voir le tableau en tête de `refs/Orbit — Roadmap.md`) : la suppression du compte (étape 17) et un **état hors-ligne** sur les écrans de données (étape 18). Sans réseau, l'écran affiche un état « pas de connexion » distinct de l'erreur serveur, avec « Réessayer » ; l'app ne garde ni ne synchronise aucune donnée hors ligne. Les libellés de ces deux fonctionnalités ne figurent pas dans le cahier des charges : les proposer et les faire valider avant de les coder.
 
 ## Structure du dépôt
 
@@ -67,12 +69,14 @@ Toutes les commandes npm/expo se lancent depuis `orbit/`.
 3. Implémenter.
 4. Vérifier depuis `orbit/` : `npx tsc --noEmit`, `npx expo lint` et `npm test`. Ne pas déclarer une étape finie si l'un échoue.
 5. **Cocher l'étape** dans `refs/Orbit — Roadmap.md` (`- [ ]` → `- [x]`). Ne cocher que ce qui est réellement fait et vérifié.
-6. **Écrire la documentation technique** dans `docs/` (voir ci-dessous), puis lancer `./docs/generer-pdf.sh` depuis `Orbit/` pour produire le PDF dans `docs/pdf/`.
+6. **Écrire la documentation technique** dans `docs/` (voir ci-dessous), **mettre à jour `docs/guide-orbit.md`**, puis lancer `./docs/generer-pdf.sh` depuis `Orbit/` pour produire les PDF dans `docs/pdf/`.
 7. **Suggérer un commit** (message + fichiers), sans l'exécuter.
 
 ## Documentation technique (`docs/`)
 
 Après chaque feature ou étape terminée, créer ou mettre à jour un fichier Markdown dans `docs/`, nommé par étape (ex. `docs/09-filtre-recherche.md`), comme indiqué dans la roadmap.
+
+**Le guide `docs/guide-orbit.md`** décrit l'état **actuel** du code (les docs d'étape sont un journal). À chaque étape : mettre à jour la carte des fichiers (partie 5), ajouter ou corriger le parcours concerné (partie 6), ajouter les nouvelles notions (parties 1 à 4) et le lexique (partie 8), changer la ligne « Dernière mise à jour ». Chaque extrait de code doit être copié du code réel.
 
 **Public : l'utilisatrice, débutante totale en React Native, peu habituée au web.** Elle ne connaît ni la syntaxe JavaScript/TypeScript/JSX ni le vocabulaire (composant, hook, props, state, async, requête, RLS…). Elle lit la doc en PDF.
 
@@ -110,7 +114,7 @@ Phrases courtes, un sujet par paragraphe, pas de jargon non expliqué. `docs/00-
 | Notifications (N1) | `expo-notifications` |
 | Biométrie (N2) | `expo-local-authentication` |
 | Lien « Gérer ou résilier » | `expo-web-browser` |
-| Tests | `jest-expo`, `npm test` |
+| Tests | `jest-expo`, `npm test` ; tests de composant avec React Native Testing Library et test de bout en bout avec Maestro (étape 19) |
 | Thème | Clair, sombre ou auto (suit le téléphone) |
 
 - Les clés Supabase (URL + clé publique `sb_publishable_…`) vont dans `orbit/.env`, jamais dans le dépôt.

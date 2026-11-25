@@ -1,0 +1,1013 @@
+# Comprendre Orbit : le guide
+
+Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
+
+Dernière mise à jour : après l'étape 14 (profil, budget et exemples).
+
+---
+
+## Comment lire ce guide
+
+Les docs numérotées (`00-mise-en-place` à `14-profil`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
+
+Ce guide montre l'**état actuel**. Il est mis à jour à chaque étape. Quand le code change, ce guide change avec lui.
+
+Ordre conseillé :
+
+1. Parties 1 à 4 : les bases. Lis-les une fois, sans chercher à tout retenir. Reviens-y quand un mot te bloque.
+2. Partie 5 : la carte du projet. Elle dit à quoi sert chaque dossier et chaque fichier.
+3. Partie 6 : les parcours. On suit ce qui se passe, fichier après fichier, quand l'app s'ouvre, quand on ajoute un abonnement, etc. C'est la partie la plus utile pour l'oral.
+4. Partie 8 : le lexique, pour retrouver un mot vite.
+
+Garde le code ouvert à côté. Chaque extrait de ce guide est copié du vrai code, avec le nom du fichier.
+
+---
+
+## Partie 1 — Les bases du langage
+
+Orbit est écrit en **TypeScript**. C'est du JavaScript (le langage du web) avec des **types** en plus : on précise si une valeur est un texte, un nombre, etc. L'ordinateur vérifie alors qu'on ne mélange pas tout.
+
+Les fichiers `.ts` contiennent du TypeScript. Les fichiers `.tsx` contiennent du TypeScript **et** de l'interface (des balises comme `<View>`), voir partie 2.
+
+### 1.1 Ranger une valeur : `const` et `let`
+
+```ts
+const name = 'Netflix';
+let periods = 0;
+periods += 1;
+```
+
+- `const` crée une boîte avec une étiquette (`name`) et y met une valeur. Elle ne changera plus.
+- `let` crée une boîte dont on peut changer le contenu plus tard. `periods += 1` veut dire « ajoute 1 à periods ».
+- Le `;` termine une instruction, comme un point en fin de phrase.
+
+Dans Orbit, presque tout est en `const`. On utilise `let` seulement quand une valeur doit vraiment évoluer, comme le compteur de `upcomingBillingDates` (partie 6.4).
+
+### 1.2 Les sortes de valeurs
+
+| Sorte | Exemple | Nom TypeScript |
+| --- | --- | --- |
+| Texte | `'Netflix'` | `string` |
+| Nombre | `13.49` | `number` |
+| Vrai / faux | `true`, `false` | `boolean` |
+| Rien | `null` | `null` |
+| Liste | `['Mensuel', 'Annuel']` | `string[]` |
+| Objet (une fiche avec des champs) | `{ name: 'Netflix', price: 13.49 }` | `{ name: string; price: number }` |
+
+Un **objet** ressemble à une fiche bristol : chaque ligne a un nom et une valeur. On lit un champ avec un point : `sub.price` donne `13.49`.
+
+Une **liste** (on dit aussi tableau) range des valeurs dans l'ordre. `subscriptions[0]` donne la première, car on compte à partir de 0.
+
+Les textes s'écrivent entre `'…'`. Entre des accents graves `` `…` ``, on peut glisser une valeur avec `${…}` :
+
+```ts
+`J-${days}`          // si days vaut 3 : « J-3 »
+```
+
+### 1.3 Les fonctions
+
+Une **fonction** est une recette : elle reçoit des ingrédients (les **paramètres**) et rend un résultat (avec `return`).
+
+```ts
+// lib/billing.ts
+export function countdown(days: number): string {
+  return days === 0 ? 'Aujourd’hui' : `J-${days}`;
+}
+```
+
+- `function countdown` : on crée une recette nommée `countdown`.
+- `(days: number)` : elle reçoit un ingrédient, `days`, qui doit être un nombre.
+- `: string` après la parenthèse : elle rend un texte.
+- `days === 0` : « days est-il égal à 0 ? ». On écrit toujours `===` (trois signes) pour comparer. Un seul `=` sert à ranger une valeur.
+- `condition ? A : B` : si la condition est vraie, on prend A, sinon B. C'est un « si… sinon… » en une ligne.
+- `export` : la fonction est utilisable depuis les autres fichiers.
+
+On appelle la recette en écrivant son nom suivi des ingrédients : `countdown(3)` rend `'J-3'`.
+
+**Fonction fléchée.** Une deuxième façon d'écrire une fonction, plus courte, très utilisée :
+
+```ts
+const openForm = () => router.push('/subscription-form');
+```
+
+`() =>` se lit « une fonction sans paramètre qui fait… ». Avec un paramètre : `(sub) => sub.is_paused`, c'est-à-dire « prends un abonnement, rends vrai s'il est en pause ».
+
+### 1.4 Les types
+
+Les types disent à quoi ressemble une valeur. On les écrit après un `:`.
+
+```ts
+// hooks/use-session.tsx
+type SessionState = {
+  session: Session | null;
+  isLoading: boolean;
+};
+```
+
+- `type SessionState = { … }` : on décrit la forme d'un objet et on lui donne un nom.
+- `Session | null` : le `|` veut dire « ou ». La session est une `Session`, ou `null` quand personne n'est connecté.
+
+D'autres symboles reviennent souvent :
+
+- `label?: string` : le `?` rend le champ **facultatif**. On peut ne pas le donner.
+- `Pick<Subscription, 'price' | 'billing_cycle'>` : « seulement ces champs-là d'un abonnement ». Une fonction de calcul dit ainsi de quoi elle a besoin, sans exiger un abonnement complet.
+
+Les types n'existent que pendant l'écriture. Ils disparaissent quand l'app tourne. Ils servent à attraper les erreurs avant de lancer l'app : c'est ce que vérifie la commande `npx tsc --noEmit`.
+
+### 1.5 Les petits symboles qui reviennent partout
+
+| Écriture | Se lit | Exemple Orbit |
+| --- | --- | --- |
+| `a ?? b` | « a, ou b si a est vide (null) » | `sub.website ?? ''` : le site, ou un texte vide |
+| `a?.b` | « le champ b de a, si a existe » | `subscription.tag?.color` : pas d'erreur si l'abonnement n'a pas de tag |
+| `a && b` | « a et b » ; dans l'interface, « affiche b seulement si a » | `pressed && styles.pressed` |
+| `a \|\| b` | « a ou b » | `fontsLoaded \|\| fontsError` |
+| `!a` | « pas a » | `!session` : personne n'est connecté |
+| `...obj` | « recopie tout le contenu de obj ici » | `{ ...theme, preference }` |
+| `// texte` | un commentaire, ignoré par l'ordinateur | |
+
+### 1.6 Travailler sur une liste
+
+Ces outils prennent une liste et une petite fonction, et la passent sur chaque élément. On les voit partout dans `lib/`.
+
+```ts
+subs.filter((sub) => sub.is_paused)       // garde seulement ceux en pause
+subs.map((sub) => sub.id)                 // transforme chaque abonnement en son identifiant
+tags.find((tag) => tag.id === tagId)      // le premier tag qui a cet identifiant
+tags.some((tag) => tag.name === 'Sport')  // vrai s'il y en a au moins un
+```
+
+`reduce` additionne une liste. Exemple réel, le total mensuel :
+
+```ts
+// lib/billing.ts
+const cents = subs.reduce((sum, sub) => sum + monthlyCost(sub, today) * 100, 0);
+```
+
+On part de `0`. Pour chaque abonnement, on ajoute son coût mensuel (en centimes) à la somme. À la fin, `cents` vaut le total.
+
+### 1.7 Déballer un objet
+
+```ts
+const { colors } = useTheme();
+```
+
+`useTheme()` rend un gros objet. Les accolades à gauche du `=` disent « sors-en seulement le champ `colors` et range-le dans une boîte `colors` ». C'est la **déstructuration**. On peut en sortir plusieurs : `const { session, isLoading } = useSession();`
+
+Avec des crochets, c'est la même chose pour une liste : `const [name, setName] = useState('');` (voir 2.4).
+
+### 1.8 `import` et `export`
+
+Chaque fichier est une boîte fermée. Pour utiliser ce qu'un autre fichier a rendu disponible (`export`), on l'**importe** :
+
+```ts
+import { formatEuro, monthlySavings } from '@/lib/billing';
+```
+
+`@/` est un raccourci qui veut dire « le dossier `orbit/src/` ». Donc `@/lib/billing` désigne `orbit/src/lib/billing.ts`.
+
+Quand l'import ne commence pas par `@/` ni par `.` (comme `'react-native'` ou `'date-fns'`), il vient d'une **bibliothèque** : du code écrit par d'autres, installé dans `orbit/node_modules/`.
+
+### 1.9 Attendre une réponse : `async`, `await`, `try`, `catch`
+
+Demander quelque chose à Supabase prend du temps : la question part sur internet, la réponse revient un peu plus tard. Une fonction qui attend ainsi s'écrit avec `async`, et on marque l'attente avec `await`.
+
+```ts
+// lib/subscriptions.ts
+export async function deleteSubscription(id: string): Promise<void> {
+  const { error } = await supabase.from('subscriptions').delete().eq('id', id);
+  if (error) throw new Error(SAVE_ERROR);
+  notifyChange();
+}
+```
+
+- `async function` : cette fonction contient des attentes.
+- `Promise<void>` : elle rend une **promesse**, un bon de retrait. Le résultat arrivera plus tard. `void` veut dire « pas de résultat, juste "c'est fait" ».
+- `await` : « attends la réponse avant de passer à la ligne suivante ». Pendant ce temps, l'app ne se fige pas.
+- `throw new Error(…)` : on **lance** une erreur, comme un signal d'alarme. La fonction s'arrête là.
+
+Celui qui appelle la fonction attrape l'alarme avec `try` / `catch` :
+
+```ts
+// hooks/use-subscription-actions.ts
+try {
+  await deleteSubscription(sub.id);
+} catch {
+  failed(() => removeOne(sub));
+  return false;
+}
+```
+
+« Essaie de supprimer. Si l'alarme sonne, montre le toast d'erreur avec "Réessayer", et arrête-toi. »
+
+---
+
+## Partie 2 — React
+
+**React** est une bibliothèque pour fabriquer des interfaces. Son idée centrale : on décrit à quoi l'écran doit ressembler **pour des données précises**. Quand les données changent, React redessine l'écran tout seul.
+
+### 2.1 Le composant
+
+Un **composant** est une fonction qui rend un morceau d'interface. Son nom commence par une majuscule. Voici le plus petit composant d'Orbit :
+
+```tsx
+// components/app-text.tsx
+export function AppText({ variant = 'body', color, style, ...rest }: AppTextProps) {
+  const { colors } = useTheme();
+  return <Text style={[type[variant], { color: color ?? colors.ink }, style]} {...rest} />;
+}
+```
+
+`AppText` affiche un texte avec la bonne police et la bonne couleur du thème. Partout dans l'app, on écrit `<AppText>` au lieu de `<Text>` : toutes les polices viennent d'un seul endroit.
+
+Un écran entier est aussi un composant. Il est fait de composants plus petits, eux-mêmes faits de plus petits encore, comme des briques LEGO.
+
+### 2.2 Le JSX : écrire de l'interface dans le code
+
+Les balises `<…>` dans un fichier `.tsx` s'appellent du **JSX**. Elles ressemblent à du HTML.
+
+```tsx
+<View style={styles.titleBlock}>
+  <AppText variant="label" color={colors.inkMuted}>
+    {today}
+  </AppText>
+  <AppText variant="titleLg" role="heading">
+    Mes abonnements
+  </AppText>
+</View>
+```
+
+- `<View>…</View>` : une boîte qui contient d'autres éléments.
+- `variant="label"` : un réglage avec un texte fixe, entre guillemets.
+- `color={colors.inkMuted}` : un réglage calculé. Les **accolades** `{ }` veulent dire « ici, c'est du code, pas du texte ».
+- `{today}` entre deux balises : affiche la valeur de `today`.
+- `<Composant />` avec `/>` : une balise sans contenu, qui se ferme toute seule.
+
+**Afficher selon une condition.** Deux formes :
+
+```tsx
+{savings > 0 ? <BandeauEconomies /> : null}   // si… sinon rien
+{pressed && styles.pressed}                   // seulement si pressed est vrai
+```
+
+**Afficher une liste.** On transforme chaque donnée en balise avec `map`. React exige une `key` unique pour reconnaître chaque élément :
+
+```tsx
+{tags.map((tag) => (
+  <Chip key={tag.id} label={tag.name} … />
+))}
+```
+
+**Double accolade `{{ }}`.** Les accolades extérieures disent « du code ». Les intérieures créent un objet. `style={{ flex: 1 }}` passe donc l'objet `{ flex: 1 }`.
+
+### 2.3 Les props : les réglages d'un composant
+
+Les **props** sont les valeurs qu'on donne à un composant, comme les réglages d'un appareil. Dans `<Button label="Réessayer" onPress={refresh} />`, `label` et `onPress` sont des props.
+
+Le composant les reçoit dans ses parenthèses :
+
+```tsx
+// components/button.tsx
+type ButtonProps = {
+  label: string;
+  onPress?: () => void;
+  variant?: ButtonVariant;
+  disabled?: boolean;
+  icon?: SymbolViewProps['name'];
+};
+
+export function Button({ label, onPress, variant = 'primary', disabled = false, icon }: ButtonProps) {
+```
+
+- `ButtonProps` liste les réglages possibles. Le `?` les rend facultatifs.
+- `onPress?: () => void` : une **fonction** que le bouton appellera quand on le touche. Le bouton ne sait pas ce qu'elle fait. C'est l'écran qui décide.
+- `variant = 'primary'` : une valeur par défaut, si l'écran n'en donne pas.
+
+Cette idée est essentielle : **un composant reçoit des fonctions et les appelle au bon moment**. Les noms `onPress`, `onDelete`, `onClose` se lisent « quand on appuie », « quand on supprime », « quand on ferme ».
+
+### 2.4 Le state : la mémoire d'un composant
+
+Un composant se souvient de valeurs qui changent pendant qu'on utilise l'écran : le texte tapé, le tag choisi, une fenêtre ouverte ou fermée. C'est son **state** (état).
+
+```tsx
+// app/(app)/(tabs)/index.tsx
+const [query, setQuery] = useState('');
+```
+
+- `useState('')` crée une mémoire, vide au départ (`''`).
+- Il rend deux choses : la valeur actuelle (`query`) et une fonction pour la changer (`setQuery`).
+- On ne modifie jamais `query` directement. On appelle `setQuery('net')`. React note la nouvelle valeur et **redessine** le composant.
+
+Exemple : la barre de recherche reçoit `value={query}` et `onChangeText={setQuery}`. À chaque lettre tapée, `setQuery` est appelé, l'écran est redessiné, et la liste filtrée change.
+
+### 2.5 Redessiner : ce qu'il faut retenir
+
+Quand le state change, React **relance toute la fonction du composant**, de haut en bas. Toutes les lignes sont recalculées avec les nouvelles valeurs.
+
+C'est pour ça qu'on peut écrire dans l'écran d'accueil :
+
+```tsx
+const savings = monthlySavings(subscriptions);
+const visible = filterSubscriptions(sortSubscriptions(subscriptions), activeTag?.id ?? null, query);
+```
+
+Ces lignes ne sont pas « gardées ». Elles sont refaites à chaque dessin, donc toujours justes. C'est aussi la raison de la règle du projet : **rien de calculé n'est stocké en base**. Le total, la prochaine échéance ou les économies se recalculent à chaque affichage à partir des données de base.
+
+### 2.6 Les effets : faire quelque chose après l'affichage
+
+Certaines actions ne dessinent rien : lire une préférence sur le téléphone, écouter un événement, cacher l'écran de démarrage. On les place dans un **effet**.
+
+```tsx
+// app/(app)/(tabs)/index.tsx
+useEffect(() => {
+  AsyncStorage.getItem(SWIPE_HINT_KEY).then((value) => setHintSeen(value === 'true'));
+}, []);
+```
+
+- `useEffect(fonction, [liste])` : « après l'affichage, lance cette fonction ».
+- La liste à la fin dit **quand la relancer**. `[]` vide : une seule fois, à l'ouverture de l'écran. `[ready]` : chaque fois que `ready` change.
+- Si la fonction rend une autre fonction, celle-ci est appelée quand l'écran disparaît. Elle sert à faire le ménage, par exemple arrêter d'écouter un événement (voir `use-session.tsx`).
+
+### 2.7 Les hooks
+
+Les fonctions qui commencent par `use` (`useState`, `useEffect`, `useTheme`…) s'appellent des **hooks** (crochets). Ce sont les outils qui donnent à un composant une mémoire, des effets ou l'accès à des données partagées.
+
+Deux règles : on ne les appelle qu'à l'intérieur d'un composant ou d'un autre hook, et toujours tout en haut, jamais dans un `if`.
+
+On peut fabriquer ses propres hooks en regroupant d'autres hooks. Orbit en a cinq, dans `src/hooks/`. Par exemple `useSubscriptions()` charge les abonnements et les tags, et rend `{ subscriptions, tags, isLoading, error, refresh }`. Trois écrans l'utilisent sans réécrire le chargement.
+
+Deux autres hooks de React apparaissent dans le code :
+
+- `useCallback(fonction, [liste])` : garde la même fonction d'un dessin à l'autre, au lieu d'en recréer une. Utile quand un effet dépend de cette fonction, sinon l'effet se relancerait à chaque dessin.
+- `useRef(valeur)` : une mémoire qui **ne redessine pas** quand elle change. Orbit s'en sert pour retenir la ligne glissée ouverte (`openRow`) ou le minuteur d'un toast.
+
+### 2.8 Le contexte : partager une valeur avec toute l'app
+
+Le thème (clair ou sombre) et la session (qui est connecté) servent à presque tous les écrans. Les passer de prop en prop à travers dix composants serait pénible.
+
+Le **contexte** règle ça. Analogie : une station de radio. Un **Provider** (émetteur) diffuse une valeur. N'importe quel composant placé à l'intérieur peut la capter.
+
+```tsx
+// hooks/use-session.tsx
+const SessionContext = createContext<SessionState | null>(null);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  // … garde la session dans un state …
+  return <SessionContext value={{ session, isLoading }}>{children}</SessionContext>;
+}
+
+export function useSession(): SessionState {
+  const value = use(SessionContext);
+  if (!value) throw new Error('useSession doit être utilisé à l’intérieur de SessionProvider');
+  return value;
+}
+```
+
+- `createContext` crée la fréquence radio.
+- `SessionProvider` émet `{ session, isLoading }` à tout ce qu'il contient. `children` désigne justement « tout ce qui est placé entre ses balises ».
+- `useSession()` capte la fréquence. `use(…)` est la fonction de React qui lit un contexte.
+
+Orbit a trois contextes : le thème (`ThemeProvider`), la session (`SessionProvider`) et les toasts (`ToastProvider`). Ils sont posés tout en haut de l'app (partie 6.1).
+
+---
+
+## Partie 3 — React Native et Expo
+
+### 3.1 React Native : React pour le téléphone
+
+React tout seul fabrique des pages web. **React Native** utilise la même méthode (composants, props, state) mais affiche de vrais éléments iOS et Android. Une `<View>` devient une vraie vue iPhone. Un `<Text>` devient un vrai texte iPhone.
+
+Les briques de base utilisées dans Orbit :
+
+| Brique | Rôle | Où on la voit |
+| --- | --- | --- |
+| `View` | une boîte, pour ranger et espacer | partout |
+| `Text` (via `AppText`) | du texte. Tout texte doit être dans un `Text` | partout |
+| `Pressable` | une zone qu'on peut toucher (`onPress`, `onLongPress`) | boutons, lignes, puces |
+| `TextInput` (via `TextField`) | un champ de saisie | connexion, formulaire, profil |
+| `ScrollView` | une zone qui défile | formulaire, détail, profil |
+| `FlatList` | une liste qui défile, efficace pour beaucoup de lignes | accueil |
+| `Modal` | une fenêtre posée par-dessus l'écran | confirmation de suppression, feuille de tag |
+| `Switch` | un interrupteur | profil |
+| `KeyboardAvoidingView` | pousse le contenu pour que le clavier ne le cache pas | connexion, formulaire |
+| `SafeAreaView` | évite l'encoche et la barre du bas de l'iPhone | chaque écran |
+
+### 3.2 Les styles
+
+On ne fait pas de CSS. Le style est un objet JavaScript, souvent regroupé en bas du fichier :
+
+```tsx
+const styles = StyleSheet.create({
+  fab: {
+    position: 'absolute',
+    right: space[6],
+    bottom: space[4],
+    width: size.fab,
+    height: size.fab,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+```
+
+Les mesures sont en **points** (pas en pixels), sans unité. Les valeurs ne sont jamais écrites en dur : elles viennent de `constants/theme.ts` (`space`, `size`, `radius`). Changer l'espacement de l'app se fait donc à un seul endroit.
+
+**Ranger les éléments : flexbox.** Par défaut, les enfants d'une `View` s'empilent de haut en bas.
+
+- `flexDirection: 'row'` : les aligne de gauche à droite (une ligne d'abonnement : icône, texte, prix).
+- `flex: 1` : « prends toute la place qui reste ».
+- `gap: space[3]` : l'espace entre les enfants.
+- `alignItems: 'center'` / `justifyContent: 'center'` : centre les enfants.
+
+**Plusieurs styles à la fois.** On donne une liste, les derniers l'emportent :
+
+```tsx
+style={[styles.row, { backgroundColor: colors.surfaceRaised }, pressed && styles.pressed]}
+```
+
+Les couleurs sont souvent ajoutées ainsi, au moment du dessin, parce qu'elles dépendent du thème clair ou sombre.
+
+### 3.3 Expo
+
+**Expo** est une boîte à outils autour de React Native. Elle fournit :
+
+- des modules prêts à l'emploi (polices, icônes, navigateur intégré, bientôt notifications et Face ID) ;
+- le serveur de développement (`npx expo start --port 8082`) qui envoie le code au téléphone et le recharge quand il change ;
+- **Expo Go**, une app qui sait lancer ton code sans le compiler. Pratique, mais elle ne contient que les modules d'Expo prévus d'avance.
+
+À partir de l'étape 15, on utilisera un **build de développement** : une vraie app « Orbit » compilée sur ton Mac avec `npx expo run:ios`. Elle remplace Expo Go et peut contenir des modules natifs comme les notifications.
+
+### 3.4 Expo Router : un fichier = un écran
+
+Expo Router fabrique la navigation à partir des fichiers de `src/app/`. Le chemin du fichier devient l'adresse de l'écran.
+
+```
+src/app/
+├── _layout.tsx                 cadre de toute l'app
+├── sign-in.tsx                 /sign-in      Connexion
+├── sign-up.tsx                 /sign-up      Inscription
+└── (app)/                      écrans réservés aux personnes connectées
+    ├── _layout.tsx             cadre : toasts + pile d'écrans
+    ├── subscription-form.tsx   /subscription-form   Nouvel / Modifier l'abonnement
+    ├── subscription/[id].tsx   /subscription/123    Détail d'un abonnement
+    └── (tabs)/                 les 3 onglets
+        ├── _layout.tsx         la barre d'onglets
+        ├── index.tsx           /             Abonnements (accueil)
+        ├── statistics.tsx      /statistics   Statistiques
+        └── profile.tsx         /profile      Profil
+```
+
+Trois conventions à connaître :
+
+- **`_layout.tsx`** n'est pas un écran. C'est le **cadre** des écrans de son dossier : il décide comment on passe de l'un à l'autre (pile, onglets) et ce qui les entoure.
+- **`(app)`, `(tabs)`** : un nom entre parenthèses est un **groupe**. Il range des fichiers sans apparaître dans l'adresse. `(tabs)/statistics.tsx` a pour adresse `/statistics`.
+- **`[id]`** entre crochets : une partie variable de l'adresse. `/subscription/abc` ouvre `subscription/[id].tsx` avec `id = 'abc'`. L'écran le lit avec `useLocalSearchParams()`.
+
+Deux façons de ranger les écrans dans un cadre :
+
+- **`Stack`** (pile) : chaque nouvel écran se pose sur le précédent, comme une pile d'assiettes. `router.push('/subscription-form')` pose un écran. `router.back()` retire celui du dessus.
+- **`Tabs`** (onglets) : des écrans côte à côte, choisis par la barre du bas.
+
+**Le garde : `Stack.Protected`.** Le cadre principal montre `(app)` seulement si quelqu'un est connecté, et `sign-in` / `sign-up` seulement si personne ne l'est (partie 6.1). Se connecter ou se déconnecter change donc d'écran tout seul.
+
+---
+
+## Partie 4 — Supabase
+
+Orbit ne garde pas les abonnements sur le téléphone. Ils sont sur un serveur, chez **Supabase**. C'est ce qui permet de retrouver ses données sur un autre téléphone.
+
+### 4.1 La base de données
+
+Une **base de données** range les informations en **tables**, comme des feuilles de tableur. Chaque **ligne** est un élément, chaque **colonne** une information.
+
+Orbit a deux tables, décrites dans `orbit/supabase/schema.sql` puis complétées par `migration-01.sql` :
+
+**`tags`** : `id`, `user_id` (à qui il appartient), `name`, `color` (un nom de la palette, comme `coral`), `created_at`.
+
+**`subscriptions`** : `id`, `user_id`, `name`, `price`, `billing_cycle` (`monthly` ou `yearly`), `start_date`, `tag_id` (le tag choisi, ou rien), `website`, `is_paused`, `paused_at`, `is_trial`, `manage_url`, `created_at`, `updated_at`.
+
+Quelques règles sont vérifiées **par la base elle-même**, même si l'app se trompait :
+
+- `price > 0`, nom de 1 à 50 caractères, `billing_cycle` vaut `monthly` ou `yearly` ;
+- `unique (user_id, name)` sur les tags : pas deux tags du même nom pour une même personne ;
+- `tag_id … on delete set null` : quand on supprime un tag, ses abonnements passent « sans tag » au lieu d'être supprimés.
+
+Le fichier `src/types/database.ts` recopie la forme de ces tables en TypeScript. Ainsi, l'éditeur sait qu'un abonnement a un `price` de type nombre, et signale une faute de frappe dans `biling_cycle`.
+
+### 4.2 Les comptes et la session
+
+Supabase gère aussi les **comptes** (Auth) : inscription, connexion, mot de passe.
+
+Après la connexion, Supabase donne une **session** : un badge d'accès qui prouve qui on est. L'app le garde sur le téléphone (dans AsyncStorage), donc on reste connectée en rouvrant l'app.
+
+Le prénom, le nom et le budget ne sont pas dans une table. Ils sont rangés dans la fiche du compte, dans un champ libre nommé **`user_metadata`**. On les lit avec `useProfile()` et on les change avec `updateProfile()` (partie 6.8).
+
+### 4.3 La sécurité : RLS
+
+Toutes les personnes inscrites partagent les mêmes tables. Qu'est-ce qui empêche quelqu'un de lire les abonnements des autres ?
+
+La **RLS** (Row Level Security, sécurité ligne par ligne). Analogie : un casier de vestiaire. Chaque ligne porte le nom de sa propriétaire (`user_id`). La base n'ouvre que les casiers à ton nom.
+
+```sql
+create policy "Lire ses abonnements" on public.subscriptions
+for select to authenticated
+using ((select auth.uid()) = user_id);
+```
+
+« Pour lire (`select`) dans `subscriptions`, une personne connectée ne voit que les lignes dont `user_id` est son propre identifiant (`auth.uid()`). » Il y a une règle pareille pour créer, modifier et supprimer, sur les deux tables.
+
+Conséquence pratique : dans l'app, `fetchSubscriptions()` demande simplement « tous les abonnements ». La base ne renvoie que les tiens. L'app n'a pas à filtrer.
+
+### 4.4 Parler à Supabase depuis l'app
+
+Le fichier `src/lib/supabase.ts` crée une seule fois le **client** : l'objet `supabase` qui sait joindre le serveur. Il lit l'adresse et la clé dans `orbit/.env`, qui n'est jamais envoyé sur GitHub.
+
+Une **requête** s'écrit comme une phrase, maillon par maillon :
+
+```ts
+// lib/subscriptions.ts
+const { data, error } = await supabase
+  .from('subscriptions')            // dans la table subscriptions
+  .select(SELECT_WITH_TAG)          // lis ces colonnes
+  .eq('id', id)                     // où id est égal à celui-ci
+  .maybeSingle();                   // une ligne, ou rien
+```
+
+La réponse contient toujours deux champs : `data` (le résultat) et `error` (le problème, ou `null`). Chaque fonction de `lib/` vérifie `error` et lance une alarme avec un message en français si besoin.
+
+`SELECT_WITH_TAG` vaut `'*, tag:tags(id, name, color)'` : « toutes les colonnes, plus le tag relié, rangé dans un champ `tag` ». En une seule requête, chaque abonnement arrive avec le nom et la couleur de son tag.
+
+---
+
+## Partie 5 — La carte du projet
+
+### 5.1 Les dossiers de `orbit/src/`
+
+Le code est rangé en **couches**. Chaque couche a un rôle, et ne parle qu'à celle d'en dessous :
+
+```
+Écran (app/)            ce qu'on voit, et ce qui se passe quand on touche
+   ↓ utilise
+Composants (components/) briques d'interface réutilisables
+Hooks (hooks/)           mémoire et données partagées entre écrans
+   ↓ utilisent
+Logique (lib/)           calculs purs, validations, requêtes Supabase
+   ↓
+Supabase (le serveur)
+```
+
+| Dossier | Contient | Règle |
+| --- | --- | --- |
+| `app/` | les écrans et leurs cadres | seulement des routes (partie 3.4) |
+| `components/` | les briques d'interface | ne parlent pas à Supabase |
+| `hooks/` | les hooks maison | |
+| `lib/` | calculs, validations, textes des toasts, requêtes | les calculs ne dépendent ni de l'écran ni du serveur, donc se testent seuls |
+| `constants/theme.ts` | toutes les couleurs, tailles, polices, durées | seul endroit avec des valeurs visuelles |
+| `types/database.ts` | la forme des tables | |
+
+Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **une fois** dans `lib/billing.ts`. L'accueil, le détail, les statistiques et les toasts l'utilisent tous. Il est vérifié par des tests sans lancer l'app. Si la règle change, on la change à un seul endroit.
+
+### 5.2 Chaque fichier en une ligne
+
+**Écrans (`app/`)**
+
+| Fichier | Rôle |
+| --- | --- |
+| `_layout.tsx` | cadre racine : polices, écran de démarrage, thème, session, garde connecté / pas connecté |
+| `sign-in.tsx` | écran Connexion |
+| `sign-up.tsx` | écran Inscription (prénom, nom, e-mail, mot de passe) |
+| `(app)/_layout.tsx` | pile des écrans connectés, et `ToastProvider` |
+| `(app)/(tabs)/_layout.tsx` | les trois onglets, avec la barre `TabBar` |
+| `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste, gestes, « + » |
+| `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies |
+| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels et sécurité (grisés), données, déconnexion |
+| `(app)/subscription-form.tsx` | formulaire d'ajout et de modification |
+| `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, actions |
+
+**Composants (`components/`)**
+
+| Fichier | Rôle |
+| --- | --- |
+| `app-text.tsx` | texte avec la police et la couleur du thème |
+| `screen.tsx` | fond d'écran et marges de sécurité |
+| `button.tsx` | bouton (principal lime, secondaire, danger) |
+| `text-field.tsx` | champ de saisie avec titre, erreur, aide, œil pour le mot de passe |
+| `search-field.tsx` | barre de recherche de l'accueil |
+| `chip.tsx` | puce (filtre de tag, suggestion, choix de tag) |
+| `segmented-control.tsx` | choix entre deux ou trois options (Mensuel / Annuel, Auto / Clair / Sombre) |
+| `subscription-icon.tsx` | rond avec le logo du site ou l'initiale |
+| `subscription-row.tsx` | une ligne d'abonnement (nom, rappel, prix) |
+| `swipeable-row.tsx` | la ligne qu'on peut glisser : Pause à gauche, Supprimer à droite |
+| `total-card.tsx` | carte du total mensuel avec l'anneau et la barre de budget |
+| `tag-ring.tsx` | l'anneau coloré par tag (dessiné avec react-native-svg) |
+| `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag » |
+| `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? ») |
+| `toast.tsx` | le contexte des toasts et leur affichage animé |
+| `tab-bar.tsx` | la barre d'onglets du bas |
+| `home-skeleton.tsx` | formes grises pendant le chargement |
+| `orbit-illustration.tsx` | dessin de l'état vide |
+
+**Hooks (`hooks/`)**
+
+| Fichier | Rend |
+| --- | --- |
+| `use-theme.tsx` | les couleurs du thème courant, et la préférence Auto / Clair / Sombre |
+| `use-session.tsx` | la session (qui est connecté) |
+| `use-profile.ts` | prénom, nom, e-mail, date d'inscription, budget |
+| `use-subscriptions.ts` | abonnements et tags, rechargés quand il le faut |
+| `use-subscription-actions.ts` | pause, reprise, suppression, exemples, vider la liste, chacun avec son toast |
+
+**Logique (`lib/`)**
+
+| Fichier | Rôle |
+| --- | --- |
+| `supabase.ts` | crée le client Supabase |
+| `auth.ts` | connexion, inscription, mise à jour du profil, déconnexion, messages d'erreur |
+| `subscriptions.ts` | lire, créer, modifier, mettre en pause, supprimer, restaurer des abonnements ; prévenir les écrans |
+| `tags.ts` | lire, créer, modifier, supprimer des tags |
+| `billing.ts` | tous les calculs d'argent et de dates |
+| `statistics.ts` | calculs de l'écran Statistiques |
+| `search.ts` | recherche sans tenir compte des accents ni des majuscules, et filtre par tag |
+| `validation.ts` | vérification de chaque champ, avec le message d'erreur |
+| `toast-messages.ts` | les textes des toasts et des confirmations |
+| `examples.ts` | les 7 abonnements d'exemple et leurs 5 tags |
+
+---
+
+## Partie 6 — Ce qui se passe quand…
+
+Cette partie suit le chemin du code, fichier après fichier. C'est ce qu'il faut savoir raconter à l'oral.
+
+### 6.1 … on ouvre l'app
+
+1. Le téléphone lance l'app. Expo Router ouvre `app/_layout.tsx`, le cadre racine.
+2. `SplashScreen.preventAutoHideAsync()` garde l'écran de démarrage affiché tant que l'app n'est pas prête.
+3. Le cadre empile les contextes, du plus général au plus précis :
+
+```tsx
+// app/_layout.tsx
+<GestureHandlerRootView style={{ flex: 1 }}>
+  <ThemeProvider>
+    <SessionProvider>
+      <RootNavigator />
+    </SessionProvider>
+  </ThemeProvider>
+</GestureHandlerRootView>
+```
+
+   - `GestureHandlerRootView` : demandé par la bibliothèque des gestes, pour le glissement des lignes.
+   - `ThemeProvider` : lit la préférence de thème gardée sur le téléphone.
+   - `SessionProvider` : demande à Supabase s'il reste une session gardée sur le téléphone.
+
+4. `RootNavigator` attend trois choses : les polices, la session et le thème.
+
+```tsx
+const ready = (fontsLoaded || fontsError) && !isLoading && themeLoaded;
+
+useEffect(() => {
+  if (ready) {
+    SplashScreen.hideAsync();
+  }
+}, [ready]);
+
+if (!ready) {
+  return null;
+}
+```
+
+   Tant que `ready` est faux, il ne dessine rien (`return null`), et l'écran de démarrage reste. Dès que `ready` devient vrai, l'effet cache l'écran de démarrage. `fontsError` est accepté pour ne jamais bloquer l'app si une police ne charge pas.
+
+5. Il choisit les écrans permis :
+
+```tsx
+<Stack.Protected guard={!!session}>
+  <Stack.Screen name="(app)" />
+</Stack.Protected>
+<Stack.Protected guard={!session}>
+  <Stack.Screen name="sign-in" />
+  <Stack.Screen name="sign-up" />
+</Stack.Protected>
+```
+
+   `!!session` transforme la session en vrai / faux : « quelqu'un est connecté ». Connectée, tu arrives sur `(app)`, donc sur l'onglet Abonnements. Sinon, sur Connexion.
+
+### 6.2 … on se connecte
+
+1. Sur `sign-in.tsx`, chaque champ garde son texte dans un state (`email`, `password`).
+2. « Se connecter » appelle `handleSubmit` :
+
+```tsx
+async function handleSubmit() {
+  const nextErrors: Errors = { email: validateEmail(email), password: validatePassword(password) };
+  setErrors(nextErrors);
+  if (nextErrors.email || nextErrors.password) return;
+
+  setSubmitting(true);
+  const failure = await signIn(email.trim(), password);
+  if (failure) setErrors({ [failure.field]: failure.message });
+  setSubmitting(false);
+}
+```
+
+   - D'abord les vérifications locales (`lib/validation.ts`). En cas d'erreur, on s'arrête (`return`) sans déranger le serveur.
+   - `setSubmitting(true)` grise le bouton pour éviter un double appui.
+   - `signIn` (`lib/auth.ts`) appelle Supabase. Il rend `null` si tout va bien, ou `{ field, message }` : le champ sous lequel afficher l'erreur et le texte.
+   - `{ [failure.field]: failure.message }` : les crochets veulent dire « le nom du champ est la valeur de `failure.field` ». Si `field` vaut `'password'`, on obtient `{ password: 'E-mail ou mot de passe incorrect.' }`.
+
+3. Si la connexion réussit, l'écran ne fait **rien d'autre**. Supabase prévient `SessionProvider` qu'une session existe. Le state `session` change, `RootNavigator` est redessiné, le garde ouvre `(app)`. L'écran Connexion disparaît tout seul.
+
+C'est un principe fort de l'app : **les écrans réagissent aux données, ils ne se poussent pas les uns les autres**. La déconnexion marche pareil, dans l'autre sens.
+
+### 6.3 … l'accueil s'affiche
+
+1. `index.tsx` appelle `useSubscriptions()`.
+2. Ce hook demande en même temps les abonnements et les tags :
+
+```ts
+// hooks/use-subscriptions.ts
+const [nextSubscriptions, nextTags] = await Promise.all([fetchSubscriptions(), fetchTags()]);
+```
+
+   `Promise.all` lance les deux requêtes ensemble et attend les deux réponses. C'est plus rapide que l'une après l'autre.
+
+3. Pendant l'attente, `isLoading` est vrai : l'écran montre `HomeSkeleton`, des formes grises. En cas d'erreur, il montre le message et « Réessayer ».
+4. Les données arrivent. L'écran calcule, à chaque dessin :
+
+```tsx
+const activeTag = tags.find((tag) => tag.id === tagFilter) ?? null;
+const visible = filterSubscriptions(sortSubscriptions(subscriptions), activeTag?.id ?? null, query);
+```
+
+   - `sortSubscriptions` (`lib/billing.ts`) : actifs par prochaine échéance puis par nom, puis ceux en pause par nom.
+   - `filterSubscriptions` (`lib/search.ts`) : garde le tag choisi, puis les noms qui contiennent la recherche.
+   - Si le tag choisi a été supprimé entre-temps, `find` ne trouve rien, `activeTag` vaut `null` : on revient à « Tous ».
+
+5. L'écran fabrique la liste à afficher, avec l'intertitre « Abonnements en pause (2) » glissé avant le premier en pause.
+6. La `FlatList` dessine :
+   - en haut (`ListHeaderComponent`) : la date, le titre, `TotalCard`, le bandeau d'économies, la recherche, les puces de tags ;
+   - chaque ligne avec `SwipeableRow`, qui contient `SubscriptionRow` ;
+   - si la liste est vide (`ListEmptyComponent`) : selon le cas, « Aucun abonnement pour … », « Aucun abonnement dans Musique », ou l'état vide « Rien en orbite pour l'instant » avec « Essayer avec des exemples ».
+
+**Important : le total ignore le filtre.** `TotalCard` reçoit `subscriptions` (tous), pas `visible`. Chercher « net » ne change donc pas le total. C'est une règle du cahier des charges.
+
+**Quand l'accueil se recharge-t-il ?** Dans deux cas, tous deux dans `use-subscriptions.ts` :
+
+```ts
+useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
+useEffect(() => onSubscriptionsChange(refresh), [refresh]);
+```
+
+- `useFocusEffect` : chaque fois que l'écran redevient visible (retour du formulaire, changement d'onglet).
+- `onSubscriptionsChange` : chaque fois qu'une modification est faite, où que ce soit (partie 6.5).
+
+### 6.4 … on calcule une échéance et un total
+
+Tout est dans `lib/billing.ts`, sans écran et sans serveur.
+
+**La prochaine échéance.**
+
+```ts
+export function upcomingBillingDates(sub: Schedule, count: number, today: Date = new Date()): Date[] {
+  const start = parseISO(sub.start_date);
+  const todayStart = startOfDay(today);
+  const dateAt = (periods: number) =>
+    sub.billing_cycle === 'monthly' ? addMonths(start, periods) : addYears(start, periods);
+  let periods = 0;
+  while (dateAt(periods) < todayStart) periods += 1;
+  return Array.from({ length: count }, (_, index) => dateAt(periods + index));
+}
+```
+
+1. `parseISO` transforme le texte `'2026-01-31'` de la base en vraie date.
+2. `startOfDay(today)` : aujourd'hui à minuit, pour comparer des jours et pas des heures.
+3. `dateAt(n)` : la date d'origine plus n mois (ou n ans). On repart **toujours de l'origine**.
+4. `while … periods += 1` : « tant que la date est passée, essaie le mois suivant ».
+5. On rend les `count` dates suivantes. L'accueil en demande 1 (`nextBillingDate`), la fiche détail 3.
+
+Exemple : Spotify a commencé le 31 janvier 2026. Aujourd'hui, 18 novembre 2026. `dateAt(9)` = 31 octobre, passé. `dateAt(10)` = 30 novembre (novembre n'a pas de 31) : c'est la prochaine échéance. Le mois d'après, `dateAt(11)` = 31 décembre. Si on était reparti du 30 novembre, on serait tombé à tort sur le 30 décembre.
+
+**Le coût mensuel et le total.**
+
+```ts
+export function monthlyCost(sub: BillingFields, today: Date = new Date()): number {
+  if (sub.is_paused || isInTrial(sub, today)) return 0;
+  return sub.billing_cycle === 'monthly' ? sub.price : sub.price / 12;
+}
+
+export function monthlyTotal(subs: BillingFields[], today: Date = new Date()): number {
+  const cents = subs.reduce((sum, sub) => sum + monthlyCost(sub, today) * 100, 0);
+  return Math.round(cents) / 100;
+}
+```
+
+En pause ou en essai : 0. Mensuel : le prix. Annuel : le prix divisé par 12. Le total additionne en centimes, puis arrondit, parce que les ordinateurs calculent mal les nombres à virgule (0,1 + 0,2 donne 0,30000000000000004).
+
+Exemple : Netflix 13,49 € par mois, iCloud+ 2,99 € par mois, Amazon Prime 69,90 € par an, Salle de sport en pause. Total : 13,49 + 2,99 + 69,90 ÷ 12 (5,825) + 0 = 22,305, arrondi à **22,31 €**.
+
+**Le paramètre `today`.** Chaque calcul reçoit la date du jour, avec une valeur par défaut `new Date()`. Dans l'app, on ne la donne pas. Dans les tests, on donne une date fixe, pour que le résultat ne change pas selon le jour où on lance les tests.
+
+### 6.5 … on ajoute un abonnement
+
+1. Le « + » de l'accueil appelle `router.push('/subscription-form')`. Le formulaire monte par le bas (`presentation: 'modal'` dans `(app)/_layout.tsx`).
+2. Chaque champ a son state : `name`, `priceText`, `cycle`, `startDate`, `tagId`, etc.
+3. À chaque dessin, le formulaire recalcule les erreurs et la phrase du bas :
+
+```tsx
+const nameError = validateSubscriptionName(name);
+const priceError = validatePrice(priceText);
+const price = parsePrice(priceText);
+const totalAfter = monthlyTotal(subscriptions.filter((sub) => sub.id !== id)) + added;
+```
+
+   `parsePrice('9,99')` accepte la virgule française et rend `9.99`, ou `null` si ce n'est pas un prix. La phrase « Ton total passera à … » vient de `totalAfterLine`, en orange si le budget est dépassé.
+
+   Les erreurs ne s'affichent qu'après un premier appui sur « Ajouter » (`tried`) ou quand on quitte le champ (`touched`), pour ne pas crier sur un champ qu'on commence à peine à remplir.
+
+4. « Ajouter » appelle `handleSubmit` :
+
+```tsx
+const created = await createSubscription(input);
+showToast({
+  message: addedMessage(created),
+  action: { label: 'Annuler', onPress: () => undo(() => deleteSubscription(created.id)) },
+});
+router.back();
+```
+
+   - `createSubscription` (`lib/subscriptions.ts`) envoie la ligne à Supabase et rend la ligne créée, avec son `id`.
+   - `showToast` affiche « Netflix ajouté · prochain prélèvement le 30 nov. ». Le bouton « Annuler » supprimera cette ligne précise.
+   - `router.back()` ferme le formulaire.
+
+5. Comment l'accueil se met-il à jour ? `createSubscription` appelle `notifyChange()` :
+
+```ts
+// lib/subscriptions.ts
+const listeners = new Set<() => void>();
+
+export function onSubscriptionsChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function notifyChange() {
+  listeners.forEach((listener) => listener());
+}
+```
+
+   Analogie : une liste de diffusion. Chaque écran ouvert s'inscrit (`onSubscriptionsChange(refresh)`). Après chaque modification, `notifyChange` appelle tous les inscrits, qui se rechargent. `onSubscriptionsChange` rend la fonction de désinscription. `useEffect` l'appellera quand l'écran disparaît.
+
+   C'est ce qui permet au « Annuler » d'un toast de fonctionner même si l'écran qui a fait l'action est fermé.
+
+### 6.6 … on supprime, puis on annule
+
+1. On glisse une ligne vers la gauche. `SwipeableRow` (bibliothèque Gesture Handler) montre « Supprimer » en rouge. Un appui, ou un glissement complet, appelle `onDelete`.
+2. L'accueil ne supprime pas tout de suite. Il retient l'abonnement : `setPendingDelete(item.subscription)`. Comme `pendingDelete` n'est plus `null`, la `Modal` s'ouvre avec `ConfirmDialog` : « Supprimer Netflix ? ».
+3. « Supprimer » appelle `remove(pendingDelete)` du hook `useSubscriptionActions` :
+
+```ts
+// hooks/use-subscription-actions.ts
+await deleteSubscription(sub.id);
+// …
+showToast({
+  message: deletedMessage(sub),
+  action: { label: 'Annuler', onPress: () => undo(() => restoreSubscriptions([sub])) },
+});
+```
+
+   Le hook a gardé l'abonnement complet (`sub`) en mémoire. « Annuler » le réinsère avec **le même identifiant et la même date de création** (`restoreSubscriptions`). Il revient à l'identique.
+
+4. Le toast reste 5 secondes (`motion.toastLife`), avec une barre qui se vide. Un nouveau toast remplace l'ancien.
+
+C'est la double confirmation demandée : une fenêtre avant, un « Annuler » après.
+
+La pause marche sur le même modèle (`togglePause`), sans fenêtre de confirmation. Un essai ne se met pas en pause : la fonction s'arrête tout de suite (`return false`).
+
+### 6.7 … on change de thème
+
+1. Dans le profil, `SegmentedControl` Auto / Clair / Sombre appelle `setPreference('dark')`.
+2. `ThemeProvider` (`hooks/use-theme.tsx`) change son state et l'enregistre sur le téléphone avec AsyncStorage, sous la clé `orbit.theme`.
+3. Il recalcule le thème :
+
+```ts
+const scheme = preference === 'auto' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;
+const theme = makeTheme(scheme);
+```
+
+   En Auto, on suit le téléphone (`useColorScheme()`). Sinon, on prend le choix.
+
+4. Le contexte diffuse le nouveau thème. Tous les composants qui ont appelé `useTheme()` sont redessinés avec les nouvelles couleurs. Rien d'autre à faire.
+
+### 6.8 … on change son prénom ou son budget
+
+1. Dans le profil, on modifie le champ budget puis on le quitte (`onEndEditing`). Il n'y a pas de bouton « Enregistrer ».
+2. Le profil vérifie avec `validateBudget` (vide = pas de budget, sinon un montant) puis appelle `updateProfile` (`lib/auth.ts`) :
+
+```ts
+await supabase.auth.updateUser({
+  data: { first_name: profile.firstName, last_name: profile.lastName, monthly_budget: profile.monthlyBudget },
+});
+```
+
+3. Supabase enregistre la fiche du compte et renvoie une **session mise à jour**. `SessionProvider` la reçoit, comme à la connexion.
+4. `useProfile()` lit la session. Tous les écrans qui l'utilisent sont redessinés : la barre de budget de l'accueil, la phrase du formulaire, la carte du détail.
+
+Même principe qu'en 6.2 et 6.7 : on change la donnée à la source, et l'affichage suit.
+
+---
+
+## Partie 7 — Les tests
+
+Les fichiers de `orbit/__tests__/` vérifient les calculs de `lib/` sans lancer l'app. Ils utilisent **Jest** (via `jest-expo`).
+
+```ts
+// __tests__/billing-test.ts
+it('repart du jour d’origine après un mois court (31 janvier → 31 mars)', () => {
+  expect(nextBillingDate(sub({ start_date: '2026-01-31' }), day(2026, 3, 1))).toEqual(day(2026, 3, 31));
+});
+```
+
+- `it('…', () => { … })` : un test, avec une phrase qui dit ce qu'il vérifie.
+- `sub({ start_date: '2026-01-31' })` : un abonnement d'essai fabriqué pour le test, avec des valeurs par défaut (Netflix, 10 €, mensuel) sauf la date donnée.
+- `day(2026, 3, 1)` : la date du jour imposée, le 1er mars 2026. Elle est fixe, donc le test donne le même résultat demain.
+- `expect(A).toEqual(B)` : « je m'attends à ce que A soit égal à B ». Sinon, le test échoue et dit pourquoi.
+
+Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 117 tests.
+
+Les trois vérifications faites à chaque étape :
+
+| Commande | Vérifie |
+| --- | --- |
+| `npx tsc --noEmit` | les types : pas de faute de champ ni de valeur du mauvais type |
+| `npx expo lint` | les règles de style de code et les erreurs fréquentes de React |
+| `npm test` | les calculs |
+
+---
+
+## Partie 8 — Lexique
+
+| Mot | Définition courte |
+| --- | --- |
+| AsyncStorage | petite mémoire sur le téléphone, qui survit à la fermeture de l'app (thème, session, aide au geste vue) |
+| `async` / `await` | une fonction qui attend une réponse ; `await` marque l'attente (1.9) |
+| Bibliothèque | code écrit par d'autres, installé dans `node_modules/` |
+| Build de développement | vraie app Orbit compilée sur le Mac, qui remplace Expo Go (3.3) |
+| Client Supabase | l'objet `supabase` qui sait joindre le serveur (4.4) |
+| Composant | fonction qui rend un morceau d'interface (2.1) |
+| Contexte / Provider | valeur diffusée à tous les composants placés dedans (2.8) |
+| Déstructuration | sortir des champs d'un objet : `const { colors } = …` (1.7) |
+| Effet (`useEffect`) | action lancée après l'affichage (2.6) |
+| Expo Router | navigation fabriquée à partir des fichiers de `app/` (3.4) |
+| Flexbox | façon de ranger les éléments en ligne ou en colonne (3.2) |
+| Fonction fléchée | fonction courte : `(x) => …` (1.3) |
+| Fonction pure | fonction qui rend toujours le même résultat pour les mêmes ingrédients, sans rien toucher d'autre ; tous les calculs de `billing.ts` |
+| Groupe `( )` | dossier de routes qui n'apparaît pas dans l'adresse (3.4) |
+| Hook | fonction `use…` qui donne mémoire, effets ou données à un composant (2.7) |
+| JSX | balises d'interface dans le code (2.2) |
+| `_layout.tsx` | cadre des écrans d'un dossier (3.4) |
+| Liste de diffusion (listeners) | écrans inscrits pour être prévenus d'une modification (6.5) |
+| Modal | fenêtre posée par-dessus l'écran |
+| Promesse (`Promise`) | résultat qui arrivera plus tard (1.9) |
+| Props | réglages donnés à un composant (2.3) |
+| Redessiner (re-render) | React relance la fonction du composant quand son state change (2.5) |
+| Requête | question envoyée à la base (4.4) |
+| RLS | règles de la base : chacune ne voit que ses lignes (4.3) |
+| Session | badge d'accès donné après la connexion (4.2) |
+| Stack / Tabs | pile d'écrans / onglets (3.4) |
+| State (`useState`) | mémoire d'un composant ; la changer redessine (2.4) |
+| Table, ligne, colonne | organisation de la base de données (4.1) |
+| Toast | bandeau temporaire en bas de l'écran, avec parfois « Annuler » |
+| Type | description de la forme d'une valeur (1.4) |
+| `user_metadata` | champ libre de la fiche du compte : prénom, nom, budget (4.2) |
+
+---
+
+## Pour l'expliquer à l'oral
+
+Une présentation de l'architecture en deux minutes, dans cet ordre :
+
+1. **Le but.** « Orbit regroupe tes abonnements : combien tu paies par mois, quand tombe chaque prélèvement, et où part ton argent. »
+2. **La stack.** « React Native avec Expo pour une seule base de code iOS et Android. Expo Router pour la navigation par fichiers. Supabase pour les comptes et la base de données. »
+3. **Les couches.** « Les écrans dans `app/`, les briques réutilisables dans `components/`, la logique partagée dans `hooks/`, et les calculs et requêtes dans `lib/`. Un calcul est écrit une seule fois et testé seul. »
+4. **La règle des données.** « Rien de calculé n'est stocké. La base garde la date de départ et le prix. La prochaine échéance, le total et les économies sont recalculés à chaque affichage, donc toujours justes. »
+5. **La sécurité.** « Toutes les personnes partagent les tables, mais la RLS de Supabase ne renvoie que les lignes de la personne connectée. »
+6. **La réactivité.** « Les écrans réagissent aux données. Se connecter change la session, et le garde de navigation affiche l'app. Changer le thème ou le budget met à jour tous les écrans par le contexte. Une modification prévient les écrans ouverts, qui se rechargent : c'est ce qui fait marcher "Annuler". »
+7. **Un exemple de règle métier.** La prochaine échéance repartie de la date d'origine (31 janvier → 28 février → 31 mars), en partie 6.4.
+
+Questions probables, et où trouver la réponse :
+
+- « Pourquoi ne pas stocker le total ? » → 2.5 et 6.4.
+- « Comment l'accueil sait qu'un abonnement a été ajouté ? » → 6.3 et 6.5.
+- « Qu'est-ce qui empêche de voir les données des autres ? » → 4.3.
+- « Pourquoi additionner en centimes ? » → 6.4.
+- « Comment marche l'annulation d'une suppression ? » → 6.6.
+
+---
+
+## Pour aller plus loin
+
+- React, les bases (en anglais) : https://react.dev/learn
+- React Native, les composants de base : https://reactnative.dev/docs/components-and-apis
+- Expo Router, notions de base : https://docs.expo.dev/router/basics/core-concepts/
+- Supabase, la sécurité par ligne : https://supabase.com/docs/guides/database/postgres/row-level-security
+- TypeScript pour débuter (en anglais) : https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html
