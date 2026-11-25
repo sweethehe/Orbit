@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { ToastProvider } from '@/components/toast';
+import { RemindersProvider } from '@/hooks/use-reminders';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function AppLayout() {
@@ -9,11 +10,14 @@ export default function AppLayout() {
   return (
     // Le toast vit au-dessus de tous les écrans : il reste visible après un retour (suppression depuis la fiche).
     <ToastProvider>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="subscription-form" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="subscription/[id]" />
-      </Stack>
+      {/* Rappels (N1) : seulement une fois connecté ; la déconnexion les annule. */}
+      <RemindersProvider>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="subscription-form" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="subscription/[id]" />
+        </Stack>
+      </RemindersProvider>
     </ToastProvider>
   );
 }

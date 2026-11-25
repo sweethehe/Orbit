@@ -14,6 +14,7 @@ import { SubscriptionIcon } from '@/components/subscription-icon';
 import { ToastHost } from '@/components/toast';
 import { fonts, radius, size, space, tagColor } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
+import { useReminders } from '@/hooks/use-reminders';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -27,6 +28,7 @@ import {
   trialProgress,
   upcomingBillingDates,
 } from '@/lib/billing';
+import { remindersLabel } from '@/lib/reminders';
 import { fetchSubscription, onSubscriptionsChange, type SubscriptionWithTag } from '@/lib/subscriptions';
 import { deleteConfirmation } from '@/lib/toast-messages';
 
@@ -39,6 +41,7 @@ export default function SubscriptionDetailScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { budget } = useProfile();
+  const reminders = useReminders();
   const [subscription, setSubscription] = useState<SubscriptionWithTag | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -292,8 +295,8 @@ export default function SubscriptionDetailScreen() {
               <SymbolView name={{ ios: 'bell', android: 'notifications', web: 'notifications' }} tintColor={colors.inkMuted} size={14} />
               <AppText color={colors.inkMuted}>Rappels</AppText>
             </View>
-            {/* Branché sur les réglages du profil à l'étape 15. */}
-            <AppText style={styles.bold}>{sub.is_paused ? 'Aucun pendant la pause' : 'Désactivés'}</AppText>
+            {/* Les moments réglés dans le profil. */}
+            <AppText style={styles.bold}>{remindersLabel(reminders.settings, reminders.active, sub.is_paused)}</AppText>
           </View>
         </View>
 

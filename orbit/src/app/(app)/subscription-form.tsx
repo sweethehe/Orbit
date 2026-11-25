@@ -17,6 +17,7 @@ import { TextField } from '@/components/text-field';
 import { useToast } from '@/components/toast';
 import { firstFreeTagColor, fonts, radius, size, space, tagColor } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
+import { useReminders } from '@/hooks/use-reminders';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
@@ -56,6 +57,7 @@ export default function SubscriptionFormScreen() {
   const { showToast } = useToast();
   const { undo } = useSubscriptionActions();
   const { budget } = useProfile();
+  const { offerAfterFirstAdd } = useReminders();
 
   const [name, setName] = useState('');
   const [website, setWebsite] = useState('');
@@ -153,6 +155,7 @@ export default function SubscriptionFormScreen() {
           message: addedMessage(created),
           action: { label: 'Annuler', onPress: () => undo(() => deleteSubscription(created.id)) },
         });
+        if (subscriptions.length === 0) offerAfterFirstAdd();
       }
       router.back();
     } catch (error) {

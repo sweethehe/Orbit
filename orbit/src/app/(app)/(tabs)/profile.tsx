@@ -13,6 +13,7 @@ import { TextField } from '@/components/text-field';
 import { ToastHost, useToast } from '@/components/toast';
 import { fonts, radius, size, space, type ThemePreference } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
+import { useReminders } from '@/hooks/use-reminders';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
@@ -27,11 +28,10 @@ const APPEARANCE: { value: ThemePreference; label: string; icon: SymbolViewProps
   { value: 'dark', label: 'Sombre', icon: { ios: 'moon', android: 'dark_mode', web: 'dark_mode' } },
 ];
 
-// Choix de la maquette : 3 jours avant et la veille cochés par défaut (branchés à l'étape 15).
-const MOMENTS = [
-  { label: '3 jours avant', checked: true },
-  { label: 'La veille', checked: true },
-  { label: 'Le jour même', checked: false },
+const MOMENTS: { key: 'threeDays' | 'dayBefore' | 'sameDay'; label: string }[] = [
+  { key: 'threeDays', label: '3 jours avant' },
+  { key: 'dayBefore', label: 'La veille' },
+  { key: 'sameDay', label: 'Le jour même' },
 ];
 
 export default function ProfileScreen() {
@@ -40,6 +40,7 @@ export default function ProfileScreen() {
   const { subscriptions, tags } = useSubscriptions();
   const { loadExamples, clearList } = useSubscriptionActions();
   const { showToast } = useToast();
+  const reminders = useReminders();
   const [firstName, setFirstName] = useState(profile.firstName);
   const [lastName, setLastName] = useState(profile.lastName);
   // « 150 » ou « 150,50 » : le budget tel qu'il s'écrit dans le champ.
@@ -143,36 +144,67 @@ export default function ProfileScreen() {
             }
           />
 
-          {/* Rappels et Sécurité : affichés comme dans la maquette, branchés aux étapes 15 et 16. */}
           <SectionTitle>Rappels</SectionTitle>
           <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
-            <View style={styles.switchRow}>
+            {/* Sans permission, toucher l'interrupteur ouvre la feuille « Ne rate plus aucun prélèvement ». */}
+            <Pressable
+              role="switch"
+              aria-checked={reminders.active}
+              onPress={reminders.toggleEnabled}
+              style={({ pressed }) => [styles.switchRow, pressed && { backgroundColor: colors.pressed }]}>
               <View style={styles.flex}>
                 <AppText variant="bodyLg">Rappels avant prélèvement</AppText>
                 <AppText variant="caption" color={colors.inkMuted}>
                   Notification à 9 h 00
                 </AppText>
               </View>
-              <Switch value={false} disabled aria-label="Rappels avant prélèvement" />
-            </View>
-            {MOMENTS.map((moment) => (
-              <View key={moment.label}>
-                <View style={[styles.separator, { backgroundColor: colors.line }]} />
-                <View role="checkbox" aria-checked={moment.checked} aria-disabled style={[styles.momentRow, styles.disabled]}>
-                  <View
-                    style={[
-                      styles.check,
-                      { borderColor: moment.checked ? colors.ink : colors.lineStrong, backgroundColor: moment.checked ? colors.ink : colors.surfaceRaised },
-                    ]}>
-                    {moment.checked ? (
-                      <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} tintColor={colors.surface} size={14} />
-                    ) : null}
-                  </View>
-                  <AppText>{moment.label}</AppText>
-                </View>
+              <Switch value={reminders.active} onValueChange={reminders.toggleEnabled} aria-hidden />
+            </Pressable>
+            {reminders.blocked ? (
+              <View style={[styles.notice, { backgroundColor: colors.bubble }]}>
+                <SymbolView
+                  name={{ ios: 'bell.slash', android: 'notifications_off', web: 'notifications_off' }}
+                  tintColor={colors.bubbleInk}
+                  size={16}
+                />
+                <AppText variant="label" color={colors.bubbleInk} style={styles.flex}>
+                  Les notifications sont coupées dans les réglages.
+                </AppText>
               </View>
-            ))}
+            ) : null}
+            {MOMENTS.map((moment) => {
+              const checked = reminders.settings[moment.key];
+              return (
+                <View key={moment.key}>
+                  <View style={[styles.separator, { backgroundColor: colors.line }]} />
+                  <Pressable
+                    role="checkbox"
+                    aria-checked={checked}
+                    aria-disabled={!reminders.active}
+                    disabled={!reminders.active}
+                    onPress={() => reminders.toggleMoment(moment.key)}
+                    style={({ pressed }) => [
+                      styles.momentRow,
+                      !reminders.active && styles.disabled,
+                      pressed && { backgroundColor: colors.pressed },
+                    ]}>
+                    <View
+                      style={[
+                        styles.check,
+                        { borderColor: checked ? colors.ink : colors.lineStrong, backgroundColor: checked ? colors.ink : colors.surfaceRaised },
+                      ]}>
+                      {checked ? (
+                        <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} tintColor={colors.surface} size={14} />
+                      ) : null}
+                    </View>
+                    <AppText>{moment.label}</AppText>
+                  </Pressable>
+                </View>
+              );
+            })}
           </View>
+
+          {/* Sécurité : affichée comme dans la maquette, branchée à l'étape 16. */}
 
           <SectionTitle>Sécurité</SectionTitle>
           <View style={[styles.card, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
@@ -380,6 +412,16 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.45,
+  },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: space[4],
+    marginBottom: space[3],
+    paddingVertical: 10,
+    paddingHorizontal: space[3],
+    borderRadius: radius.md,
   },
   check: {
     width: 24,

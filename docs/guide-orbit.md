@@ -2,7 +2,7 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 14 (profil, budget et exemples).
+Dernière mise à jour : après l'étape 15 (notifications de rappel).
 
 ---
 
@@ -432,11 +432,11 @@ Les couleurs sont souvent ajoutées ainsi, au moment du dessin, parce qu'elles d
 
 **Expo** est une boîte à outils autour de React Native. Elle fournit :
 
-- des modules prêts à l'emploi (polices, icônes, navigateur intégré, bientôt notifications et Face ID) ;
+- des modules prêts à l'emploi (polices, icônes, navigateur intégré, notifications, bientôt Face ID) ;
 - le serveur de développement (`npx expo start --port 8082`) qui envoie le code au téléphone et le recharge quand il change ;
 - **Expo Go**, une app qui sait lancer ton code sans le compiler. Pratique, mais elle ne contient que les modules d'Expo prévus d'avance.
 
-À partir de l'étape 15, on utilisera un **build de développement** : une vraie app « Orbit » compilée sur ton Mac avec `npx expo run:ios`. Elle remplace Expo Go et peut contenir des modules natifs comme les notifications.
+Depuis l'étape 15, on utilise un **build de développement** : une vraie app « Orbit » compilée sur ton Mac avec `npx expo run:ios` (ou `npx expo run:android`). Elle remplace Expo Go et contient nos modules natifs, comme `expo-notifications`. Les réglages natifs passent par les **plugins** déclarés dans `app.json` : on ne modifie jamais les dossiers `ios/` et `android/`, qui sont régénérés. Le chemin du projet ne doit pas contenir d'accent, sinon `pod install` échoue (doc 15, partie 6.4).
 
 ### 3.4 Expo Router : un fichier = un écran
 
@@ -448,7 +448,7 @@ src/app/
 ├── sign-in.tsx                 /sign-in      Connexion
 ├── sign-up.tsx                 /sign-up      Inscription
 └── (app)/                      écrans réservés aux personnes connectées
-    ├── _layout.tsx             cadre : toasts + pile d'écrans
+    ├── _layout.tsx             cadre : toasts, rappels + pile d'écrans
     ├── subscription-form.tsx   /subscription-form   Nouvel / Modifier l'abonnement
     ├── subscription/[id].tsx   /subscription/123    Détail d'un abonnement
     └── (tabs)/                 les 3 onglets
@@ -577,13 +577,13 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `_layout.tsx` | cadre racine : polices, écran de démarrage, thème, session, garde connecté / pas connecté |
 | `sign-in.tsx` | écran Connexion |
 | `sign-up.tsx` | écran Inscription (prénom, nom, e-mail, mot de passe) |
-| `(app)/_layout.tsx` | pile des écrans connectés, et `ToastProvider` |
+| `(app)/_layout.tsx` | pile des écrans connectés, `ToastProvider` et `RemindersProvider` |
 | `(app)/(tabs)/_layout.tsx` | les trois onglets, avec la barre `TabBar` |
 | `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste, gestes, « + » |
 | `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies |
-| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels et sécurité (grisés), données, déconnexion |
-| `(app)/subscription-form.tsx` | formulaire d'ajout et de modification |
-| `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, actions |
+| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (grisée), données, déconnexion |
+| `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels |
+| `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, ligne « Rappels », actions |
 
 **Composants (`components/`)**
 
@@ -602,6 +602,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `total-card.tsx` | carte du total mensuel avec l'anneau et la barre de budget |
 | `tag-ring.tsx` | l'anneau coloré par tag (dessiné avec react-native-svg) |
 | `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag » |
+| `reminder-sheet.tsx` | feuille « Ne rate plus aucun prélèvement », montrée avant la fenêtre système des notifications |
 | `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? ») |
 | `toast.tsx` | le contexte des toasts et leur affichage animé |
 | `tab-bar.tsx` | la barre d'onglets du bas |
@@ -617,6 +618,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `use-profile.ts` | prénom, nom, e-mail, date d'inscription, budget |
 | `use-subscriptions.ts` | abonnements et tags, rechargés quand il le faut |
 | `use-subscription-actions.ts` | pause, reprise, suppression, exemples, vider la liste, chacun avec son toast |
+| `use-reminders.tsx` | réglages des rappels, permission, reprogrammation des notifications, feuille d'explication, ouverture d'un écran quand on touche une notification |
 
 **Logique (`lib/`)**
 
@@ -632,6 +634,8 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `validation.ts` | vérification de chaque champ, avec le message d'erreur |
 | `toast-messages.ts` | les textes des toasts et des confirmations |
 | `examples.ts` | les 7 abonnements d'exemple et leurs 5 tags |
+| `reminders.ts` | calcul des notifications (dates, regroupement, textes, limite de 64), ligne « Rappels » de la fiche, moment de proposer la feuille |
+| `notifications.ts` | dialogue avec le téléphone : canal Android, permission, programmation dans une file d'attente |
 
 ---
 
@@ -914,6 +918,43 @@ await supabase.auth.updateUser({
 
 Même principe qu'en 6.2 et 6.7 : on change la donnée à la source, et l'affichage suit.
 
+### 6.9 … un rappel est programmé, puis touché
+
+1. **À l'ouverture**, `RemindersProvider` (`hooks/use-reminders.tsx`) crée le canal Android, lit les réglages gardés sur le téléphone (clé `orbit.reminders`) et demande au téléphone où en est la permission.
+2. **Il reprogramme** : si l'interrupteur est allumé et la permission accordée, il recharge la liste et appelle le calcul.
+
+```tsx
+      await scheduleNotifications(planNotifications(await fetchSubscriptions(), settings));
+```
+
+3. `planNotifications` (`lib/reminders.ts`) prend chaque abonnement actif, sa prochaine échéance, et recule de 3, 1 ou 0 jour selon les cases cochées, à 9 h 00. Exemple : Netflix le 2 novembre → le 30 octobre et le 1er novembre à 9 h. Les rappels passés sont sautés, les prélèvements du même jour regroupés, les 64 plus proches gardés.
+4. `scheduleNotifications` (`lib/notifications.ts`) efface toutes les notifications programmées, puis programme chacune avec un déclencheur « date » :
+
+```ts
+        await Notifications.scheduleNotificationAsync({
+          content: { title: notification.title, body: notification.body, data: { url: notification.url } },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: notification.date, channelId: CHANNEL_ID },
+        });
+```
+
+5. **Après une modification** (ajout, pause, suppression, « Annuler »…), la liste d'écouteurs `onSubscriptionsChange` (6.5) prévient aussi le fournisseur, qui reprogramme. Au retour dans l'app, `AppState` déclenche la même chose.
+6. **Le 1er novembre à 9 h**, le téléphone affiche « Netflix demain », même si Orbit est fermée.
+7. **On la touche** : l'écouteur du fournisseur lit l'adresse rangée dans `data` et ouvre la fiche.
+
+```tsx
+      const url = notification.request.content.data?.url;
+      if (typeof url === 'string') {
+        router.push(url as Href);
+        Notifications.clearLastNotificationResponse();
+      }
+```
+
+   Si l'app était fermée, `getLastNotificationResponse()` retrouve le toucher au démarrage.
+
+**La permission.** La première fois, après l'ajout du premier abonnement (ou en touchant l'interrupteur du profil), la feuille `ReminderSheet` explique l'intérêt des rappels. Seul « Activer les rappels » déclenche la fenêtre système (`requestNotificationPermission`), parce que le téléphone ne la montre qu'une fois. « Plus tard » ferme sans la consommer ; la feuille revient d'elle-même une seule fois, 7 jours après. Si la permission est refusée, le bouton devient « Ouvrir les réglages » (`Linking.openSettings()`).
+
+**À la déconnexion**, le fournisseur disparaît avec les écrans connectés et efface toutes les notifications.
+
 ---
 
 ## Partie 7 — Les tests
@@ -932,7 +973,7 @@ it('repart du jour d’origine après un mois court (31 janvier → 31 mars)', (
 - `day(2026, 3, 1)` : la date du jour imposée, le 1er mars 2026. Elle est fixe, donc le test donne le même résultat demain.
 - `expect(A).toEqual(B)` : « je m'attends à ce que A soit égal à B ». Sinon, le test échoue et dit pourquoi.
 
-Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 117 tests.
+Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 129 tests, dans 8 fichiers (le dernier, `reminders-test.ts`, vérifie les dates et le regroupement des notifications).
 
 Les trois vérifications faites à chaque étape :
 
@@ -950,11 +991,14 @@ Les trois vérifications faites à chaque étape :
 | --- | --- |
 | AsyncStorage | petite mémoire sur le téléphone, qui survit à la fermeture de l'app (thème, session, aide au geste vue) |
 | `async` / `await` | une fonction qui attend une réponse ; `await` marque l'attente (1.9) |
+| `AppState` | dit si l'app est au premier plan ou en arrière-plan ; sert à reprogrammer au retour (6.9) |
 | Bibliothèque | code écrit par d'autres, installé dans `node_modules/` |
 | Build de développement | vraie app Orbit compilée sur le Mac, qui remplace Expo Go (3.3) |
+| Canal de notification | catégorie de notifications sur Android, réglable à part : « Rappels de prélèvement » (6.9) |
 | Client Supabase | l'objet `supabase` qui sait joindre le serveur (4.4) |
 | Composant | fonction qui rend un morceau d'interface (2.1) |
 | Contexte / Provider | valeur diffusée à tous les composants placés dedans (2.8) |
+| Déclencheur (trigger) | ce qui décide quand une notification part ; ici une date (6.9) |
 | Déstructuration | sortir des champs d'un objet : `const { colors } = …` (1.7) |
 | Effet (`useEffect`) | action lancée après l'affichage (2.6) |
 | Expo Router | navigation fabriquée à partir des fichiers de `app/` (3.4) |
@@ -967,6 +1011,10 @@ Les trois vérifications faites à chaque étape :
 | `_layout.tsx` | cadre des écrans d'un dossier (3.4) |
 | Liste de diffusion (listeners) | écrans inscrits pour être prévenus d'une modification (6.5) |
 | Modal | fenêtre posée par-dessus l'écran |
+| Module natif | code iOS ou Android appelé depuis JavaScript ; demande un build de développement (3.3) |
+| Notification locale | message programmé par l'app elle-même sur le téléphone, sans serveur (6.9) |
+| Permission | accord du téléphone pour une fonction sensible ; le système ne la demande qu'une fois (6.9) |
+| Plugin de configuration | réglage dans `app.json` qui prépare les fichiers iOS et Android au build (3.3) |
 | Promesse (`Promise`) | résultat qui arrivera plus tard (1.9) |
 | Props | réglages donnés à un composant (2.3) |
 | Redessiner (re-render) | React relance la fonction du composant quand son state change (2.5) |
@@ -993,6 +1041,7 @@ Une présentation de l'architecture en deux minutes, dans cet ordre :
 5. **La sécurité.** « Toutes les personnes partagent les tables, mais la RLS de Supabase ne renvoie que les lignes de la personne connectée. »
 6. **La réactivité.** « Les écrans réagissent aux données. Se connecter change la session, et le garde de navigation affiche l'app. Changer le thème ou le budget met à jour tous les écrans par le contexte. Une modification prévient les écrans ouverts, qui se rechargent : c'est ce qui fait marcher "Annuler". »
 7. **Un exemple de règle métier.** La prochaine échéance repartie de la date d'origine (31 janvier → 28 février → 31 mars), en partie 6.4.
+8. **Une fonction du téléphone.** « Les rappels sont des notifications locales. Une fonction pure calcule lesquelles envoyer et quand ; un petit module les programme. Comme rien n'est stocké, on reprogramme à chaque ouverture et après chaque modification. On explique avant de demander la permission, parce que le système ne la demande qu'une fois. » (6.9)
 
 Questions probables, et où trouver la réponse :
 
@@ -1001,6 +1050,7 @@ Questions probables, et où trouver la réponse :
 - « Qu'est-ce qui empêche de voir les données des autres ? » → 4.3.
 - « Pourquoi additionner en centimes ? » → 6.4.
 - « Comment marche l'annulation d'une suppression ? » → 6.6.
+- « Que se passe-t-il si on refuse les notifications ? » → 6.9.
 
 ---
 
@@ -1010,4 +1060,5 @@ Questions probables, et où trouver la réponse :
 - React Native, les composants de base : https://reactnative.dev/docs/components-and-apis
 - Expo Router, notions de base : https://docs.expo.dev/router/basics/core-concepts/
 - Supabase, la sécurité par ligne : https://supabase.com/docs/guides/database/postgres/row-level-security
+- Notifications (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/notifications/
 - TypeScript pour débuter (en anglais) : https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html

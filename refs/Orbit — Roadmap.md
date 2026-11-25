@@ -1,6 +1,6 @@
 # Orbit — Roadmap
 
-Découpage de l'app complète décrite dans `Orbit — Cahier des charges complet.md` (30 oct. 2026), dans l'ordre de réalisation. Les étapes 00 à 08 ont été faites sur le cahier des charges V1 ; l'étape 08b met le code au niveau du cahier complet ; les étapes 09 à 16 suivent la numérotation du tableau « Suivi » du cahier des charges. Depuis le 24 nov., les étapes 17 à 23 sont réorganisées pour couvrir la checklist du projet final (rendu au début de la séance 9) : les exigences de la checklist passent avant les animations.
+Découpage de l'app complète décrite dans `Orbit — Cahier des charges complet.md` (30 oct. 2026), dans l'ordre de réalisation. Les étapes 00 à 08 ont été faites sur le cahier des charges V1 ; l'étape 08b met le code au niveau du cahier complet ; les étapes 09 à 16 suivent la numérotation du tableau « Suivi » du cahier des charges. Depuis le 24 nov., les étapes 17 à 23 sont réorganisées pour couvrir la checklist du projet final (rendu au début de la séance 9). Les animations (20) passent après les fonctionnalités et avant l'audit et la recette, qui testent l'app finale.
 
 **Règles**
 
@@ -16,20 +16,21 @@ Découpage de l'app complète décrite dans `Orbit — Cahier des charges comple
 | Expo SDK 56 ou plus, Expo Router, 4 écrans minimum | 00 à 14 (fait) |
 | Backend (Supabase) | 02 (fait) |
 | Connexion | 03 (fait) |
-| Règles d'accès testées avec 2 comptes | 05, 08b (fait) ; revérifiées en 17 et 21 |
+| Règles d'accès testées avec 2 comptes | 05, 08b (fait) ; revérifiées en 17 et 22 |
 | Suppression du compte | 17 |
 | 2 fonctionnalités du téléphone | 15 (notifications), 16 (Face ID / empreinte) |
 | Mode sombre | 08b (fait) |
 | 5 états des écrans de données (dont hors-ligne) | 06, 13 (4 états faits) ; hors-ligne en 18 |
-| Accessibilité de base | 20 |
-| Checklist sécurité remplie | 22 |
+| Accessibilité de base | 21 |
+| Checklist sécurité remplie | 23 |
 | Tests : 3 unitaires, 2 de composant, 1 de bout en bout | unitaires faits ; composant et bout en bout en 19 |
-| Dépôt GitHub | fait ; vérifié en 21 |
-| Build compilé et installable | 21 |
-| README : installation, architecture, choix techniques | 22 |
-| Doc IA | 22 |
+| Dépôt GitHub | fait ; vérifié en 22 |
+| Build compilé et installable | 22 |
+| README : installation, architecture, choix techniques | 23 |
+| Doc IA | 23 |
+| (hors checklist) Présentation, splash animé, animations | 20 |
 
-À rendre (étape 22) : lien du dépôt sans clé secrète, build testé sur un autre téléphone, compte de démo avec des données et backend actif, vidéo de secours de 2 minutes, diapos de la revue technique (5 au maximum). Soutenance de 10 minutes : 5 min de démo sur un vrai téléphone, 3 min de revue technique (architecture, données, règles d'accès), 2 min de questions.
+À rendre (étape 23) : lien du dépôt sans clé secrète, build testé sur un autre téléphone, compte de démo avec des données et backend actif, vidéo de secours de 2 minutes, diapos de la revue technique (5 au maximum). Soutenance de 10 minutes : 5 min de démo sur un vrai téléphone, 3 min de revue technique (architecture, données, règles d'accès), 2 min de questions.
 
 ---
 
@@ -209,8 +210,8 @@ Doc : `docs/08b-socle.md`
 - [x] Abonnements en pause regroupés sous « Abonnements en pause (N) »
 - [x] Anneau du nombre d'abonnements en `react-native-svg`, découpé par tag
 - [x] Tirer la liste vers le bas pour recharger
-- [x] États de la liste : 4 lignes squelettes au chargement ; erreur « Impossible de charger tes abonnements. » + « Réessayer » (codés ; trop brefs ou rares pour être vus, revérifiés à l'étape 20)
-- [x] Ligne lisible d'une traite par VoiceOver (« Netflix, 13,49 € par mois, prélevé demain ») (phrase couverte par les tests ; écoute VoiceOver à l'étape 20)
+- [x] États de la liste : 4 lignes squelettes au chargement ; erreur « Impossible de charger tes abonnements. » + « Réessayer » (codés ; trop brefs ou rares pour être vus, revérifiés à l'étape 21)
+- [x] Ligne lisible d'une traite par VoiceOver (« Netflix, 13,49 € par mois, prélevé demain ») (phrase couverte par les tests ; écoute VoiceOver à l'étape 21)
 
 **Navigation** (avancée depuis l'étape 13, le 3 nov.)
 
@@ -313,7 +314,7 @@ Doc : `docs/14-profil.md`
 - [x] Apparence : Auto / Clair / Sombre, appliquée tout de suite
 - [x] Informations : prénom et nom modifiables, e-mail en lecture seule, budget mensuel facultatif (`updateUser`)
 - [x] Blocs Rappels et Sécurité affichés, grisés (branchés aux étapes 15 et 16)
-- [x] Données : « Charger les exemples », « Vider la liste » (confirmation, puis toast « Annuler »), « Revoir la présentation » (affiché, branché à l'étape 23)
+- [x] Données : « Charger les exemples », « Vider la liste » (confirmation, puis toast « Annuler »), « Revoir la présentation » (affiché, branché à l'étape 20)
 - [x] Bas de page : « Se déconnecter », « Orbit 1.0.0 »
 - [x] Budget sur l'accueil : barre qui se remplit, « 68 % de ton budget de 150 € », orange et « 12,00 € au-dessus de ton budget » au-delà de 100 % ; sinon lien « Définir un budget »
 - [x] Budget dans le formulaire : « Ton total passera à … » en orange au-dessus du budget
@@ -334,7 +335,7 @@ Doc : `docs/15-notifications.md`
 - [ ] Reprogrammation à chaque ouverture et après chaque ajout, modification, pause ou suppression
 - [ ] Toucher une notification ouvre le détail (ou l'accueil si elle en regroupe plusieurs)
 - [ ] Ligne « Rappels » du détail branchée
-- [ ] Tests : calcul des dates et regroupement des notifications
+- [x] Tests : calcul des dates et regroupement des notifications
 
 Terminé quand : une notification de test arrive à l'heure prévue sur iPhone et sur Android.
 
@@ -393,9 +394,26 @@ Doc : `docs/19-tests.md`
 
 Terminé quand : `npm test` passe avec les tests de composant, et le scénario Maestro passe sur un simulateur ou un émulateur.
 
-## 20 — Audit UI/UX et accessibilité
+## 20 — F11 Présentation, F12 Lancement et animations
 
-Doc : `docs/20-audit.md`
+Doc : `docs/20-presentation-animations.md`
+
+Non exigée par la checklist, mais l'app doit être soignée et animée pour la soutenance. Placée avant l'audit et la recette, pour que ceux-ci testent l'app finale, animations comprises, et que la démo et la vidéo les montrent.
+
+- [ ] Présentation : 5 écrans à faire glisser, points, « Suivant », « Passer », « C'est parti » ; écrans 4 et 5 = feuilles d'autorisation ; écran 5 sauté sans biométrie
+- [ ] Vue une fois par téléphone ; « Revoir la présentation » dans le profil
+- [ ] Splash natif clair et sombre (`app.json`), puis splash animé : logo et planète en SVG, anneau 4 s par tour, satellite du logo en ellipse (1,6 s), sortie en fondu à 3,4 s (ou dès que l'app est prête si c'est plus tard), 8 s au plus
+- [ ] Catalogue d'animations du cahier des charges (total, anneaux, barre de budget, liste en cascade, ajout/suppression/pause, rangée de tags, feuilles, toast, badges, onglets, état vide)
+- [ ] Micro-animations écran par écran (champ qui tremble, planète dans le bouton, bouton « + » à 45°, coche d'enregistrement, etc.)
+- [ ] Animations des illustrations de la présentation (carte qui flotte, cascade, démonstration du glissement, anneau sur la puce de tag, notifications qui tombent, barre qui se remplit)
+- [ ] Verrouillage : ligne de scan et anneau pulsé autour de Face ID ; fenêtres de confirmation en fondu et zoom
+- [ ] « Réduire les animations » respecté partout (`useReducedMotion`)
+
+Terminé quand : chaque animation du catalogue est en place et se réduit à un fondu avec l'option système.
+
+## 21 — Audit UI/UX et accessibilité
+
+Doc : `docs/21-audit.md`
 
 Couvre l'exigence « Accessibilité de base » de la checklist.
 
@@ -403,14 +421,15 @@ Couvre l'exigence « Accessibilité de base » de la checklist.
 - [ ] Checklist « Accessibilité » : VoiceOver et TalkBack sur toute l'app, rôles et états, actions sans geste
 - [ ] Checklist « Thème et code » : conformité à la maquette en clair et en sombre, aucun hexadécimal hors `theme.ts`
 - [ ] Plus grande taille de police système : aucun texte coupé
+- [ ] « Réduire les animations » activé dans le téléphone : chaque animation se réduit à un fondu
 - [ ] Audit croisé : cinq remarques reçues, au moins trois corrigées
-- [ ] Lister dans `docs/20-audit.md` ce qui a été testé avec VoiceOver et TalkBack (pour le README et la soutenance)
+- [ ] Lister dans `docs/21-audit.md` ce qui a été testé avec VoiceOver et TalkBack (pour le README et la soutenance)
 
 Terminé quand : toutes les cases des trois checklists du cahier des charges sont cochées.
 
-## 21 — Build installable et recette finale iPhone et Android
+## 22 — Build installable et recette finale iPhone et Android
 
-Doc : `docs/21-recette.md`
+Doc : `docs/22-recette.md`
 
 **Build installable** (exigence de la checklist)
 
@@ -432,7 +451,7 @@ Doc : `docs/21-recette.md`
 
 Terminé quand : le build est installé sur un autre téléphone et tous les parcours passent sur les deux plateformes.
 
-## 22 — Documents du rendu et soutenance
+## 23 — Documents du rendu et soutenance
 
 Doc : ce sont les livrables eux-mêmes.
 
@@ -445,21 +464,3 @@ Doc : ce sont les livrables eux-mêmes.
 - [ ] Répétition de la soutenance : 5 min de démo sur un vrai téléphone, 3 min de revue technique, 2 min de questions
 
 Terminé quand : tout est déposé avant le début de la séance 9.
-
-## 23 — F11 Présentation, F12 Lancement et animations (après la checklist)
-
-Doc : `docs/23-presentation-animations.md`
-
-Cette étape n'est pas demandée par la checklist du projet final. Elle passe après les étapes 17 à 22 ; si le temps manque avant le rendu, garder au moins la présentation (F11) et « Réduire les animations ».
-
-- [ ] Présentation : 5 écrans à faire glisser, points, « Suivant », « Passer », « C'est parti » ; écrans 4 et 5 = feuilles d'autorisation ; écran 5 sauté sans biométrie
-- [ ] Vue une fois par téléphone ; « Revoir la présentation » dans le profil
-- [ ] Splash natif clair et sombre (`app.json`), puis splash animé : logo et planète en SVG, anneau 4 s par tour, satellite du logo en ellipse (1,6 s), sortie en fondu à 3,4 s (ou dès que l'app est prête si c'est plus tard), 8 s au plus
-- [ ] Catalogue d'animations du cahier des charges (total, anneaux, barre de budget, liste en cascade, ajout/suppression/pause, rangée de tags, feuilles, toast, badges, onglets, état vide)
-- [ ] Micro-animations écran par écran (champ qui tremble, planète dans le bouton, bouton « + » à 45°, coche d'enregistrement, etc.)
-- [ ] Animations des illustrations de la présentation (carte qui flotte, cascade, démonstration du glissement, anneau sur la puce de tag, notifications qui tombent, barre qui se remplit)
-- [ ] Verrouillage : ligne de scan et anneau pulsé autour de Face ID ; fenêtres de confirmation en fondu et zoom
-- [ ] « Réduire les animations » respecté partout (`useReducedMotion`)
-
-Terminé quand : chaque animation du catalogue est en place et se réduit à un fondu avec l'option système.
-

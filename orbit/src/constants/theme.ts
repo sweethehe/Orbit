@@ -187,6 +187,8 @@ export const motion = {
   // Présentation et verrouillage (maquette).
   onboardingEnter: 500, onboardingFloat: 5000, onboardingDrop: 700, onboardingFill: 1200,
   demoSwipe: 4200, pressRing: 1600, faceScan: 1800, facePulse: 2400,
+  // Feuille des rappels après le premier ajout : laisse le temps de lire le toast (maquette).
+  reminderOffer: 1600,
 } as const;
 
 export const palettes = { light, dark };
