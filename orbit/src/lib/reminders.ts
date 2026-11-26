@@ -1,7 +1,7 @@
 import { differenceInCalendarDays, format, parseISO, set, subDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
-import { formatEuro, formatShortDate, nextBillingDate, reminder } from '@/lib/billing';
+import { formatEuro, nextBillingDate, reminder } from '@/lib/billing';
 import type { Subscription } from '@/types/database';
 
 // Réglages du bloc « Rappels » du profil, gardés sur le téléphone.
@@ -39,18 +39,19 @@ function offsets(settings: ReminderSettings): number[] {
 function singleTexts(sub: Sub, due: Date, offset: number, trial: boolean): { title: string; body: string } {
   const price = formatEuro(sub.price);
   if (trial) {
-    const unit = sub.billing_cycle === 'monthly' ? '/ mois' : '/ an';
+    const unit = sub.billing_cycle === 'monthly' ? 'par mois' : 'par an';
     return {
       title: `Ton essai ${sub.name} se termine ${WHEN[offset]}`,
-      body: `Ensuite ${price} ${unit}. Résilie avant le ${formatShortDate(due)} si tu ne veux pas continuer.`,
+      body: `Ensuite, ${price} ${unit}. Résilie avant si tu ne le gardes pas.`,
     };
   }
-  const bodies: Record<number, string> = {
-    3: `${price} le ${format(due, 'd MMMM', { locale: fr })}. Encore temps de résilier si tu ne l’utilises plus.`,
-    1: `${price} seront prélevés demain.`,
-    0: `${price} prélevés aujourd’hui.`,
+  const texts: Record<number, { title: string; body: string }> = {
+    // Trois jours avant, le jour de la semaine suffit : « 13,49 € prévus jeudi ».
+    3: { title: `${sub.name} revient dans 3 jours`, body: `${price} prévus ${format(due, 'EEEE', { locale: fr })}. Tu l’utilises toujours ?` },
+    1: { title: `${sub.name}, c’est demain`, body: `${price} partent demain. Encore temps de le mettre en pause.` },
+    0: { title: `${sub.name} passe aujourd’hui`, body: `${price} quittent ton compte aujourd’hui.` },
   };
-  return { title: `${sub.name} ${WHEN[offset]}`, body: bodies[offset] };
+  return texts[offset];
 }
 
 // « Netflix et Spotify », « Netflix, Spotify et iCloud+ ».

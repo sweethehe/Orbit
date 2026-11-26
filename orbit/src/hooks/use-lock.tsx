@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { AppState, Modal } from 'react-native';
 
 import { LOCK_TEXT, LockScreen } from '@/components/lock-screen';
@@ -38,18 +38,34 @@ export function LockProvider({ children }: { children: ReactNode }) {
   const backgroundAt = useRef<number | null>(null);
   // La fenêtre Face ID et la saisie du code font quitter l'app un instant : ce n'est pas un départ.
   const authenticating = useRef(false);
+  // Face ID se lance tout seul une seule fois par verrouillage ; « Déverrouiller » sert à réessayer.
+  // Sans ce drapeau, la fin de la fenêtre Face ID (retour au premier plan) la relancerait en boucle.
+  const promptPending = useRef(false);
 
   const enabled = stored && available;
 
   useEffect(() => {
     (async () => {
       const [value, canUse] = await Promise.all([AsyncStorage.getItem(LOCK_KEY).catch(() => null), isBiometryAvailable()]);
+      const lockNow = value === 'true' && canUse;
+      promptPending.current = lockNow;
       setStored(value === 'true');
       setAvailable(canUse);
-      setLocked(value === 'true' && canUse);
+      setLocked(lockNow);
       setIsLoaded(true);
     })();
   }, []);
+
+  // iOS n'empêche pas une seconde demande pendant la première, et ne l'affiche qu'au premier plan.
+  const promptOnce = useEffectEvent(() => {
+    if (!promptPending.current || authenticating.current || AppState.currentState !== 'active') return;
+    promptPending.current = false;
+    unlock();
+  });
+
+  useEffect(() => {
+    if (locked) promptOnce();
+  }, [locked]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -60,8 +76,13 @@ export function LockProvider({ children }: { children: ReactNode }) {
       }
       // « inactive » (iOS : centre de notifications, appel entrant) ne compte pas comme un départ.
       if (state !== 'active') return;
-      if (enabled && shouldLockOnReturn(backgroundAt.current, Date.now())) setLocked(true);
+      if (enabled && shouldLockOnReturn(backgroundAt.current, Date.now())) {
+        promptPending.current = true;
+        setLocked(true);
+      }
       backgroundAt.current = null;
+      // Cas d'un lancement où l'app n'était pas encore au premier plan : la demande attendait.
+      promptOnce();
       // Face ID a pu être configuré ou retiré dans les réglages pendant l'absence.
       isBiometryAvailable().then(setAvailable);
     });
@@ -70,6 +91,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
 
   // Sans disableDeviceFallback, le système propose le code du téléphone après des échecs.
   async function authenticate(): Promise<boolean> {
+    if (authenticating.current) return false;
     authenticating.current = true;
     try {
       const result = await LocalAuthentication.authenticateAsync({ promptMessage: LOCK_TEXT, cancelLabel: 'Annuler' });

@@ -226,12 +226,15 @@ Orbit utilise deux capacités du téléphone, chacune avec une bibliothèque Exp
 
 | Moment | Titre | Texte |
 | --- | --- | --- |
-| 3 jours avant | « Netflix dans 3 jours » | « 13,49 € le 2 novembre. Encore temps de résilier si tu ne l'utilises plus. » |
-| La veille | « Netflix demain » | « 13,49 € seront prélevés demain. » |
-| Le jour même | « Netflix aujourd'hui » | « 13,49 € prélevés aujourd'hui. » |
-| Fin d'essai (mêmes moments) | « Ton essai Disney+ se termine dans 3 jours » | « Ensuite 89,90 € / an. Résilie avant le 12 nov. si tu ne veux pas continuer. » |
+| 3 jours avant | « Netflix revient dans 3 jours » | « 13,49 € prévus jeudi. Tu l'utilises toujours ? » |
+| La veille | « Netflix, c'est demain » | « 13,49 € partent demain. Encore temps de le mettre en pause. » |
+| Le jour même | « Netflix passe aujourd'hui » | « 13,49 € quittent ton compte aujourd'hui. » |
+| Fin d'essai, la veille | « Ton essai Netflix se termine demain » | « Ensuite, 13,49 € par mois. Résilie avant si tu ne le gardes pas. » |
+| Plusieurs le même jour | « 2 prélèvements demain » | « Netflix et Spotify, 23,48 € au total. » |
 
-- Plusieurs prélèvements le même jour : une seule notification, « 2 prélèvements demain », « Netflix et Spotify, 24,61 € au total. »
+- « jeudi » est le jour de la semaine du prélèvement. Un abonnement annuel dit « par an » au lieu de « par mois ».
+- Fin d'essai 3 jours avant et le jour même : même texte, titre « Ton essai Netflix se termine dans 3 jours » ou « Ton essai Netflix se termine aujourd'hui ». Plusieurs prélèvements : « 2 prélèvements dans 3 jours », « 2 prélèvements aujourd'hui ».
+- Plusieurs prélèvements le même jour : une seule notification.
 - Seule la prochaine échéance de chaque abonnement actif est programmée. Tout est reprogrammé à chaque ouverture de l'app et après chaque ajout, modification, pause ou suppression. iOS limite à 64 notifications programmées : on garde les plus proches.
 - Les abonnements en pause n'envoient rien.
 - Toucher la notification ouvre le détail de l'abonnement (ou l'accueil si elle en regroupe plusieurs).
@@ -241,7 +244,7 @@ Orbit utilise deux capacités du téléphone, chacune avec une bibliothèque Exp
 
 - Profil : interrupteur « Verrouiller avec Face ID » (ou « … avec l'empreinte » sur Android), désactivé par défaut. L'activer demande une première authentification réussie.
 - App verrouillée au lancement et au retour après plus de 30 secondes en arrière-plan.
-- Écran de verrouillage : logo, « Orbit est verrouillé », bouton « Déverrouiller ». Le code du téléphone sert de solution de secours.
+- Écran de verrouillage : logo, « Orbit est verrouillé », bouton « Déverrouiller ». Face ID (ou l'empreinte) se lance tout seul dès que l'écran apparaît, une seule fois ; « Déverrouiller » sert à réessayer après une annulation ou un échec. Le code du téléphone sert de solution de secours.
 - Téléphone sans biométrie configurée : interrupteur inactif, avec « Configure Face ID ou une empreinte dans les réglages du téléphone. »
 - La préférence est gardée sur le téléphone ; la déconnexion la réinitialise.
 

@@ -38,36 +38,47 @@ function sub(overrides: {
 
 describe('planNotifications', () => {
   it('programme 3 jours avant et la veille à 9 h 00, avec les textes du cahier des charges', () => {
+    // Le 2 novembre 2026 est un lundi.
     const planned = planNotifications([sub({})], ON, at(10, 30, 8));
     expect(planned).toEqual([
       {
         date: at(10, 30, 9),
-        title: 'Netflix dans 3 jours',
-        body: `${formatEuro(13.49)} le 2 novembre. Encore temps de résilier si tu ne l’utilises plus.`,
+        title: 'Netflix revient dans 3 jours',
+        body: `${formatEuro(13.49)} prévus lundi. Tu l’utilises toujours ?`,
         url: '/subscription/netflix',
       },
-      { date: at(11, 1, 9), title: 'Netflix demain', body: `${formatEuro(13.49)} seront prélevés demain.`, url: '/subscription/netflix' },
+      {
+        date: at(11, 1, 9),
+        title: 'Netflix, c’est demain',
+        body: `${formatEuro(13.49)} partent demain. Encore temps de le mettre en pause.`,
+        url: '/subscription/netflix',
+      },
     ]);
   });
 
   it('ajoute le jour même quand il est coché', () => {
     const planned = planNotifications([sub({})], { ...ON, threeDays: false, dayBefore: false, sameDay: true }, at(10, 30, 8));
     expect(planned).toEqual([
-      { date: at(11, 2, 9), title: 'Netflix aujourd’hui', body: `${formatEuro(13.49)} prélevés aujourd’hui.`, url: '/subscription/netflix' },
+      {
+        date: at(11, 2, 9),
+        title: 'Netflix passe aujourd’hui',
+        body: `${formatEuro(13.49)} quittent ton compte aujourd’hui.`,
+        url: '/subscription/netflix',
+      },
     ]);
   });
 
   it('saute un rappel dont l’heure est passée', () => {
     // Le 30 octobre à 10 h, le rappel « 3 jours avant » de 9 h est passé ; reste la veille.
     const planned = planNotifications([sub({})], ON, at(10, 30, 10));
-    expect(planned.map((n) => n.title)).toEqual(['Netflix demain']);
+    expect(planned.map((n) => n.title)).toEqual(['Netflix, c’est demain']);
   });
 
   it('regroupe les prélèvements du même jour en une seule notification qui ouvre l’accueil', () => {
-    const spotify = sub({ id: 'spotify', name: 'Spotify', price: 11.12 });
+    const spotify = sub({ id: 'spotify', name: 'Spotify', price: 9.99 });
     const planned = planNotifications([spotify, sub({})], { ...ON, threeDays: false }, at(10, 30, 8));
     expect(planned).toEqual([
-      { date: at(11, 1, 9), title: '2 prélèvements demain', body: `Netflix et Spotify, ${formatEuro(24.61)} au total.`, url: '/' },
+      { date: at(11, 1, 9), title: '2 prélèvements demain', body: `Netflix et Spotify, ${formatEuro(23.48)} au total.`, url: '/' },
     ]);
   });
 
@@ -77,15 +88,25 @@ describe('planNotifications', () => {
   });
 
   it('prévient de la fin d’un essai gratuit', () => {
-    const disney = sub({ id: 'disney', name: 'Disney+', price: 89.9, billing_cycle: 'yearly', start_date: '2026-11-12', is_trial: true });
-    const planned = planNotifications([disney], ON, at(11, 9, 8));
-    expect(planned[0]).toEqual({
-      date: at(11, 9, 9),
-      title: 'Ton essai Disney+ se termine dans 3 jours',
-      body: `Ensuite ${formatEuro(89.9)} / an. Résilie avant le 12 nov. si tu ne veux pas continuer.`,
-      url: '/subscription/disney',
+    const trial = sub({ start_date: '2026-11-12', is_trial: true });
+    const planned = planNotifications([trial], { ...ON, sameDay: true }, at(11, 9, 8));
+    expect(planned[1]).toEqual({
+      date: at(11, 11, 9),
+      title: 'Ton essai Netflix se termine demain',
+      body: `Ensuite, ${formatEuro(13.49)} par mois. Résilie avant si tu ne le gardes pas.`,
+      url: '/subscription/netflix',
     });
-    expect(planned[1].title).toBe('Ton essai Disney+ se termine demain');
+    expect(planned.map((n) => n.title)).toEqual([
+      'Ton essai Netflix se termine dans 3 jours',
+      'Ton essai Netflix se termine demain',
+      'Ton essai Netflix se termine aujourd’hui',
+    ]);
+  });
+
+  it('dit « par an » pour la fin d’essai d’un abonnement annuel', () => {
+    const disney = sub({ id: 'disney', name: 'Disney+', price: 89.9, billing_cycle: 'yearly', start_date: '2026-11-12', is_trial: true });
+    const [first] = planNotifications([disney], ON, at(11, 9, 8));
+    expect(first.body).toBe(`Ensuite, ${formatEuro(89.9)} par an. Résilie avant si tu ne le gardes pas.`);
   });
 
   it('garde les 64 notifications les plus proches', () => {

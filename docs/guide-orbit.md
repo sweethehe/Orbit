@@ -2,13 +2,13 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 16 (verrouillage Face ID / empreinte).
+Dernière mise à jour : après l'étape 16b (textes des rappels, fiche détail, Face ID lancé tout seul).
 
 ---
 
 ## Comment lire ce guide
 
-Les docs numérotées (`00-mise-en-place` à `14-profil`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
+Les docs numérotées (`00-mise-en-place` à `16b-retouches`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
 
 Ce guide montre l'**état actuel**. Il est mis à jour à chaque étape. Quand le code change, ce guide change avec lui.
 
@@ -340,6 +340,7 @@ Deux autres hooks de React apparaissent dans le code :
 
 - `useCallback(fonction, [liste])` : garde la même fonction d'un dessin à l'autre, au lieu d'en recréer une. Utile quand un effet dépend de cette fonction, sinon l'effet se relancerait à chaque dessin.
 - `useRef(valeur)` : une mémoire qui **ne redessine pas** quand elle change. Orbit s'en sert pour retenir la ligne glissée ouverte (`openRow`), le minuteur d'un toast, ou l'heure du départ en arrière-plan (`backgroundAt`, 6.10). On lit et on change la valeur avec `.current`.
+- `useEffectEvent(fonction)` : fabrique une fonction qu'on appelle seulement depuis un effet, ou depuis un écouteur installé par un effet. Elle lit toujours les dernières valeurs du composant, sans être mise dans la liste `[…]` de l'effet. Orbit s'en sert pour lancer Face ID tout seul (`promptOnce`, 6.10).
 
 ### 2.8 Le contexte : partager une valeur avec toute l'app
 
@@ -593,7 +594,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | --- | --- |
 | `app-text.tsx` | texte avec la police et la couleur du thème |
 | `screen.tsx` | fond d'écran et marges de sécurité |
-| `button.tsx` | bouton (principal lime, secondaire, danger) |
+| `button.tsx` | bouton (principal lime, secondaire, danger) ; option `inRow` pour partager une rangée à parts égales, sans marge (pied de la fiche) |
 | `text-field.tsx` | champ de saisie avec titre, erreur, aide, œil pour le mot de passe |
 | `search-field.tsx` | barre de recherche de l'accueil |
 | `chip.tsx` | puce (filtre de tag, suggestion, choix de tag) |
@@ -622,7 +623,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `use-subscriptions.ts` | abonnements et tags, rechargés quand il le faut |
 | `use-subscription-actions.ts` | pause, reprise, suppression, exemples, vider la liste, chacun avec son toast |
 | `use-reminders.tsx` | réglages des rappels, permission, reprogrammation des notifications, feuille d'explication, ouverture d'un écran quand on touche une notification |
-| `use-lock.tsx` | verrouillage : préférence, biométrie disponible, verrouillage au lancement et après 30 s en arrière-plan, Face ID, écran verrouillé |
+| `use-lock.tsx` | verrouillage : préférence, biométrie disponible, verrouillage au lancement et après 30 s en arrière-plan, Face ID lancé tout seul une fois par verrouillage, écran verrouillé |
 
 **Logique (`lib/`)**
 
@@ -945,7 +946,7 @@ Même principe qu'en 6.2 et 6.7 : on change la donnée à la source, et l'affich
 ```
 
 5. **Après une modification** (ajout, pause, suppression, « Annuler »…), la liste d'écouteurs `onSubscriptionsChange` (6.5) prévient aussi le fournisseur, qui reprogramme. Au retour dans l'app, `AppState` déclenche la même chose.
-6. **Le 1er novembre à 9 h**, le téléphone affiche « Netflix demain », même si Orbit est fermée.
+6. **Le 1er novembre à 9 h**, le téléphone affiche « Netflix, c'est demain » et « 13,49 € partent demain. Encore temps de le mettre en pause. », même si Orbit est fermée. Les textes sont dans `singleTexts` (`lib/reminders.ts`) ; trois jours avant, le texte donne le jour de la semaine (« prévus lundi ») avec `format(due, 'EEEE', { locale: fr })`.
 7. **On la touche** : l'écouteur du fournisseur lit l'adresse rangée dans `data` et ouvre la fiche.
 
 ```tsx
@@ -980,7 +981,18 @@ Même principe qu'en 6.2 et 6.7 : on change la donnée à la source, et l'affich
       return result.success;
 ```
 
-3. **Au lancement**, le fournisseur lit la préférence et vérifie que le téléphone a une biométrie configurée (`hasHardwareAsync`, `isEnrolledAsync`). Les deux vraies : `locked` passe à vrai, et une `Modal` affiche `LockScreen` par-dessus tous les écrans.
+3. **Au lancement**, le fournisseur lit la préférence et vérifie que le téléphone a une biométrie configurée (`hasHardwareAsync`, `isEnrolledAsync`). Les deux vraies : `locked` passe à vrai, et une `Modal` affiche `LockScreen` par-dessus tous les écrans. En même temps, un **drapeau** `promptPending` se lève : « Face ID doit se lancer tout seul ».
+   Dès que `locked` passe à vrai, un effet appelle `promptOnce`, qui lance Face ID une seule fois :
+
+```tsx
+  const promptOnce = useEffectEvent(() => {
+    if (!promptPending.current || authenticating.current || AppState.currentState !== 'active') return;
+    promptPending.current = false;
+    unlock();
+  });
+```
+
+   Il ne fait rien si le drapeau est baissé, si une fenêtre Face ID est déjà ouverte, ou si l'app n'est pas encore à l'écran. Le drapeau est baissé **avant** d'ouvrir Face ID. C'est important : la fermeture de la fenêtre Face ID ressemble à un retour au premier plan, et sans le drapeau elle relancerait Face ID en boucle. iOS n'empêche pas lui-même une seconde demande.
 4. **En arrière-plan**, l'écouteur `AppState` note l'heure du départ. **Au retour**, la fonction pure `shouldLockOnReturn` (`lib/lock.ts`) dit si plus de 30 secondes se sont écoulées :
 
 ```ts
@@ -989,8 +1001,8 @@ export function shouldLockOnReturn(backgroundAt: number | null, now: number): bo
 }
 ```
 
-   Exemple : parti à 10 h 00 min 00 s, revenu à 10 h 00 min 45 s : 45 000 millisecondes, plus que 30 000, l'app se verrouille. L'état « inactive » (centre de notifications) et les changements pendant la fenêtre Face ID sont ignorés.
-5. **« Déverrouiller »** relance Face ID ; s'il réussit, `locked` repasse à faux et la `Modal` disparaît. Les écrans sont restés montés dessous : on retrouve celui où on était.
+   Exemple : parti à 10 h 00 min 00 s, revenu à 10 h 00 min 45 s : 45 000 millisecondes, plus que 30 000, l'app se verrouille, le drapeau se lève, et Face ID se lance tout seul. L'état « inactive » (centre de notifications) et les changements pendant la fenêtre Face ID sont ignorés.
+5. **Si Face ID réussit**, `locked` repasse à faux et la `Modal` disparaît. Les écrans sont restés montés dessous : on retrouve celui où on était. **Après « Annuler » ou un échec**, l'écran reste, sans nouvelle fenêtre : le bouton « Déverrouiller » sert à réessayer.
 6. **Sans biométrie configurée**, l'interrupteur du profil est inactif avec « Configure Face ID ou une empreinte dans les réglages du téléphone. », et l'app ne se verrouille pas.
 7. **À la déconnexion**, `signOut` (`lib/auth.ts`) efface la préférence : après une nouvelle connexion, le verrouillage est éteint.
 
@@ -1012,7 +1024,7 @@ it('repart du jour d’origine après un mois court (31 janvier → 31 mars)', (
 - `day(2026, 3, 1)` : la date du jour imposée, le 1er mars 2026. Elle est fixe, donc le test donne le même résultat demain.
 - `expect(A).toEqual(B)` : « je m'attends à ce que A soit égal à B ». Sinon, le test échoue et dit pourquoi.
 
-Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 134 tests, dans 9 fichiers (`reminders-test.ts` vérifie les dates et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage).
+Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 135 tests, dans 9 fichiers (`reminders-test.ts` vérifie les dates, les textes et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage).
 
 Les trois vérifications faites à chaque étape :
 
@@ -1043,9 +1055,11 @@ Les trois vérifications faites à chaque étape :
 | Contexte / Provider | valeur diffusée à tous les composants placés dedans (2.8) |
 | Déclencheur (trigger) | ce qui décide quand une notification part ; ici une date (6.9) |
 | Déstructuration | sortir des champs d'un objet : `const { colors } = …` (1.7) |
+| Drapeau | petite mémoire oui/non qui dit si quelque chose reste à faire ; ici, lancer Face ID une seule fois (6.10) |
 | Effet (`useEffect`) | action lancée après l'affichage (2.6) |
 | Expo Router | navigation fabriquée à partir des fichiers de `app/` (3.4) |
 | Flexbox | façon de ranger les éléments en ligne ou en colonne (3.2) |
+| `flexShrink` | autorise un élément d'une rangée à rétrécir ; un texte passe alors à la ligne au lieu de déborder (ligne « Rappels » de la fiche) |
 | Fonction fléchée | fonction courte : `(x) => …` (1.3) |
 | Fonction pure | fonction qui rend toujours le même résultat pour les mêmes ingrédients, sans rien toucher d'autre ; tous les calculs de `billing.ts` |
 | Groupe `( )` | dossier de routes qui n'apparaît pas dans l'adresse (3.4) |
@@ -1070,6 +1084,7 @@ Les trois vérifications faites à chaque étape :
 | Table, ligne, colonne | organisation de la base de données (4.1) |
 | Toast | bandeau temporaire en bas de l'écran, avec parfois « Annuler » |
 | Type | description de la forme d'une valeur (1.4) |
+| `useEffectEvent` | fonction appelée depuis un effet, qui lit toujours les dernières valeurs (2.7, 6.10) |
 | `useRef` | mémoire qui ne redessine pas quand elle change ; lue avec `.current` (2.7) |
 | `user_metadata` | champ libre de la fiche du compte : prénom, nom, budget (4.2) |
 
@@ -1087,7 +1102,7 @@ Une présentation de l'architecture en deux minutes, dans cet ordre :
 6. **La réactivité.** « Les écrans réagissent aux données. Se connecter change la session, et le garde de navigation affiche l'app. Changer le thème ou le budget met à jour tous les écrans par le contexte. Une modification prévient les écrans ouverts, qui se rechargent : c'est ce qui fait marcher "Annuler". »
 7. **Un exemple de règle métier.** La prochaine échéance repartie de la date d'origine (31 janvier → 28 février → 31 mars), en partie 6.4.
 8. **Une fonction du téléphone.** « Les rappels sont des notifications locales. Une fonction pure calcule lesquelles envoyer et quand ; un petit module les programme. Comme rien n'est stocké, on reprogramme à chaque ouverture et après chaque modification. On explique avant de demander la permission, parce que le système ne la demande qu'une fois. » (6.9)
-9. **La deuxième fonction du téléphone.** « Le verrouillage demande Face ID ou l'empreinte au téléphone, qui répond seulement oui ou non. L'app se verrouille au lancement et au retour après plus de 30 secondes : on note l'heure du départ avec `AppState`, et une fonction pure testée compare. L'écran verrouillé est une `Modal` qui passe par-dessus tout, et le code du téléphone sert de secours. » (6.10)
+9. **La deuxième fonction du téléphone.** « Le verrouillage demande Face ID ou l'empreinte au téléphone, qui répond seulement oui ou non. L'app se verrouille au lancement et au retour après plus de 30 secondes : on note l'heure du départ avec `AppState`, et une fonction pure testée compare. L'écran verrouillé est une `Modal` qui passe par-dessus tout ; Face ID s'y lance tout seul, une seule fois grâce à un drapeau, et le code du téléphone sert de secours. » (6.10)
 
 Questions probables, et où trouver la réponse :
 

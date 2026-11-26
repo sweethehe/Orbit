@@ -296,7 +296,9 @@ export default function SubscriptionDetailScreen() {
               <AppText color={colors.inkMuted}>Rappels</AppText>
             </View>
             {/* Les moments réglés dans le profil. */}
-            <AppText style={styles.bold}>{remindersLabel(reminders.settings, reminders.active, sub.is_paused)}</AppText>
+            <AppText style={[styles.bold, styles.remindersValue]}>
+              {remindersLabel(reminders.settings, reminders.active, sub.is_paused)}
+            </AppText>
           </View>
         </View>
 
@@ -316,9 +318,15 @@ export default function SubscriptionDetailScreen() {
           { paddingBottom: insets.bottom + space[2], backgroundColor: colors.surface, borderTopColor: colors.line },
         ]}>
         {actions.map((action) => (
-          <View key={action.key} style={styles.flex}>
-            <Button label={action.label} variant={action.variant} icon={action.icon} onPress={action.onPress} disabled={busy} />
-          </View>
+          <Button
+            key={action.key}
+            label={action.label}
+            variant={action.variant}
+            icon={action.icon}
+            onPress={action.onPress}
+            disabled={busy}
+            inRow
+          />
         ))}
       </View>
 
@@ -572,18 +580,24 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     fontSize: 15,
   },
+  // « 3 jours avant, la veille, le jour même » passe à la ligne au lieu de sortir de la carte.
   reminders: {
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space[3],
+    paddingVertical: space[3],
     borderTopWidth: 1,
   },
   remindersLabel: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
+  },
+  remindersValue: {
+    flexShrink: 1,
+    textAlign: 'right',
   },
   footer: {
     position: 'absolute',
