@@ -589,7 +589,7 @@ Depuis le dossier `orbit` : `npx tsc --noEmit`, `npx expo lint`, `npm test` (134
 | Build de développement sur le simulateur iPhone 18 Pro | Réussi après `prebuild` ; l'app s'ouvre sur l'accueil (voir 7.2) |
 | Manipulations 1 à 8 sur iPhone 13 (25 nov.) | Réussies : activation, lancement, moins et plus de 30 s, code de secours, annulation, éteindre, déconnexion ; fenêtres du système en français |
 | Manipulation 9 (sans biométrie, simulateur) | Réussie : titre pâli, interrupteur inactif, « Configure Face ID ou une empreinte dans les réglages du téléphone. » |
-| Manipulation 10 sur l'émulateur Android | À faire par toi |
+| Manipulation 10 sur l'émulateur Android | À vérifier sur l'émulateur Android |
 
 ### 7.2 Sur le simulateur
 

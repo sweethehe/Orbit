@@ -331,13 +331,15 @@ Doc : `docs/15-notifications.md`
 - [ ] Installer `expo-notifications` ; canal Android « Rappels de prélèvement » ; build de développement
 - [ ] Feuille « Ne rate plus aucun prélèvement » avant la fenêtre système ; « Plus tard » reproposé une fois après le premier ajout, puis 7 jours après ; permission refusée : « Ouvrir les réglages »
 - [x] Profil : interrupteur et trois moments (3 jours avant et la veille cochés par défaut, le jour même en option)
-- [ ] Programmation : prochaine échéance de chaque abonnement actif, à 9 h, rappels passés sautés, une seule notification par jour regroupant plusieurs prélèvements, limite iOS de 64, rien pour les pauses ; textes du cahier des charges (abonnement et fin d'essai)
+- [x] Programmation : prochaine échéance de chaque abonnement actif, à 9 h, rappels passés sautés, une seule notification par jour regroupant plusieurs prélèvements, limite iOS de 64, rien pour les pauses ; textes du cahier des charges (abonnement et fin d'essai)
 - [ ] Reprogrammation à chaque ouverture et après chaque ajout, modification, pause ou suppression
 - [ ] Toucher une notification ouvre le détail (ou l'accueil si elle en regroupe plusieurs)
 - [x] Ligne « Rappels » du détail branchée
 - [x] Tests : calcul des dates et regroupement des notifications
 
 Terminé quand : une notification de test arrive à l'heure prévue sur iPhone et sur Android.
+
+Vérifié le 26 nov. sur iPhone 13 et sur le simulateur iOS : la feuille, « Plus tard » sans fenêtre système, l'activation dans le profil, la ligne « Rappels », la notification de 9 h 00, la fiche ouverte en touchant la notification. Reste à vérifier : le refus et « Ouvrir les réglages », la notification groupée qui ouvre l'accueil, la reprogrammation après une modification, une pause ou une suppression, et tout sur l'émulateur Android (canal « Rappels de prélèvement » compris).
 
 ## 16 — N2 Verrouillage Face ID / empreinte
 
@@ -351,6 +353,8 @@ Doc : `docs/16-verrouillage.md`
 - [x] Préférence gardée sur le téléphone, réinitialisée à la déconnexion
 
 Terminé quand : l'app se verrouille et se déverrouille sur un vrai téléphone.
+
+Vérifié sur iPhone 13. Reste à vérifier sur l'émulateur Android, avec l'empreinte.
 
 ## 17 — Suppression du compte
 

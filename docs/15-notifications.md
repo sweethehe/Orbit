@@ -666,9 +666,12 @@ Depuis le dossier `orbit` : `npx tsc --noEmit`, `npx expo lint`, `npm test` (129
 | Test | Résultat |
 | --- | --- |
 | `tsc`, lint, 129 tests | Passent |
-| Build de développement iOS sur le simulateur (25 nov.) | Échec de `pod install`, à cause de l'accent du chemin (voir 6.4) |
-| Manipulations 1 à 7 sur iPhone | À faire par toi |
-| Manipulations 1 à 7 sur Android | À faire par toi |
+| Build de développement iOS sur le simulateur (25 nov.) | Échec de `pod install`, à cause de l'accent du chemin (voir 6.4) ; réussi une fois le projet déplacé dans un dossier sans accent |
+| Manipulations 1 à 3 sur iPhone 13 et simulateur iOS (26 nov.) | Réussies : la feuille « Ne rate plus aucun prélèvement », « Plus tard » qui n'ouvre pas la fenêtre système, l'activation dans le profil, la ligne « Rappels » de la fiche |
+| Manipulation 4 sur iPhone 13 et simulateur iOS (26 nov.) | Réussie : la notification est arrivée à 9 h 00 |
+| Manipulation 5 sur iPhone 13 et simulateur iOS (26 nov.) | En partie : toucher la notification ouvre la fiche de l'abonnement. La notification groupée qui ouvre l'accueil reste à vérifier |
+| Manipulation 6 (refus, « Ouvrir les réglages ») | À vérifier |
+| Manipulations 1 à 7 sur Android | À vérifier sur l'émulateur Android, avec le canal « Rappels de prélèvement » |
 
 ---
 
