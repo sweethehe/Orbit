@@ -6,9 +6,9 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { size, space } from '@/constants/theme';
+import { radius, size, space } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { signIn } from '@/lib/auth';
+import { getSignInNotice, signIn } from '@/lib/auth';
 import { validateEmail, validatePassword } from '@/lib/validation';
 
 type Errors = { email?: string; password?: string; form?: string };
@@ -19,6 +19,8 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
+  // « Ton compte a été supprimé. » quand on arrive ici juste après une suppression (doc 17).
+  const [notice] = useState(getSignInNotice);
 
   async function handleSubmit() {
     const nextErrors: Errors = { email: validateEmail(email), password: validatePassword(password) };
@@ -41,6 +43,12 @@ export default function SignInScreen() {
             </AppText>
             <AppText color={colors.inkMuted}>Content de te revoir. Connecte-toi pour retrouver tes abonnements.</AppText>
           </View>
+
+          {notice ? (
+            <View role="alert" style={[styles.notice, { backgroundColor: colors.bubble }]}>
+              <AppText color={colors.bubbleInk}>{notice}</AppText>
+            </View>
+          ) : null}
 
           <TextField
             label="E-mail"
@@ -94,6 +102,11 @@ const styles = StyleSheet.create({
   intro: {
     gap: 6,
     marginBottom: space[2],
+  },
+  notice: {
+    paddingVertical: space[3],
+    paddingHorizontal: space[4],
+    borderRadius: radius.md,
   },
   switch: {
     alignItems: 'center',

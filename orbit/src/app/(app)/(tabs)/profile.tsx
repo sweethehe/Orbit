@@ -18,7 +18,7 @@ import { useReminders } from '@/hooks/use-reminders';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
-import { signOut, updateProfile } from '@/lib/auth';
+import { DELETE_ACCOUNT_ERROR, deleteAccount, signOut, updateProfile } from '@/lib/auth';
 import { budgetStatus, monthlyTotal } from '@/lib/billing';
 import { ERROR_MESSAGE } from '@/lib/toast-messages';
 import { parsePrice, validateBudget } from '@/lib/validation';
@@ -36,7 +36,7 @@ const MOMENTS: { key: 'threeDays' | 'dayBefore' | 'sameDay'; label: string }[] =
 ];
 
 export default function ProfileScreen() {
-  const { colors, preference, setPreference } = useTheme();
+  const { colors, preference, setPreference, resetPreference } = useTheme();
   const profile = useProfile();
   const { subscriptions, tags } = useSubscriptions();
   const { loadExamples, clearList } = useSubscriptionActions();
@@ -48,6 +48,8 @@ export default function ProfileScreen() {
   // « 150 » ou « 150,50 » : le budget tel qu'il s'écrit dans le champ.
   const [budgetText, setBudgetText] = useState(profile.budget ? String(profile.budget).replace('.', ',') : '');
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const budgetError = validateBudget(budgetText);
   const status = budgetStatus(monthlyTotal(subscriptions), profile.budget);
@@ -67,6 +69,21 @@ export default function ProfileScreen() {
     } catch {
       showToast({ message: ERROR_MESSAGE, error: true, action: { label: 'Réessayer', onPress: save } });
     }
+  }
+
+  // Réussite : deleteAccount déconnecte, et le garde de navigation ramène sur Connexion.
+  // Échec (réseau compris) : le compte et le téléphone restent tels quels.
+  async function confirmDeleteAccount() {
+    setDeletingAccount(true);
+    try {
+      await deleteAccount();
+    } catch {
+      setDeletingAccount(false);
+      setConfirmingDelete(false);
+      showToast({ message: DELETE_ACCOUNT_ERROR, error: true });
+      return;
+    }
+    resetPreference();
   }
 
   return (
@@ -254,6 +271,7 @@ export default function ProfileScreen() {
           <View style={styles.logout}>
             <Button label="Se déconnecter" variant="secondary" onPress={signOut} />
           </View>
+          <Button label="Supprimer mon compte" variant="danger" onPress={() => setConfirmingDelete(true)} />
           <AppText variant="caption" color={colors.inkMuted} style={styles.version}>
             Orbit 1.0.0
           </AppText>
@@ -272,6 +290,26 @@ export default function ProfileScreen() {
             setConfirmingClear(false);
             clearList(subscriptions);
           }}
+        />
+      </Modal>
+
+      {/* Pendant la suppression, la fenêtre ne se ferme pas : la demande est déjà partie. */}
+      <Modal
+        visible={confirmingDelete}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!deletingAccount) setConfirmingDelete(false);
+        }}>
+        <ConfirmDialog
+          title="Supprimer ton compte ?"
+          message="C’est définitif. Ton compte, tes abonnements et tes tags seront effacés, et tes rappels annulés. Ça ne résilie rien chez les services."
+          confirmLabel="Supprimer"
+          busy={deletingAccount}
+          onCancel={() => {
+            if (!deletingAccount) setConfirmingDelete(false);
+          }}
+          onConfirm={confirmDeleteAccount}
         />
       </Modal>
     </SafeAreaView>

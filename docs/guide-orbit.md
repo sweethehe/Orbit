@@ -2,13 +2,13 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 16b (textes des rappels, fiche détail, Face ID lancé tout seul).
+Dernière mise à jour : après l'étape 17 (suppression du compte).
 
 ---
 
 ## Comment lire ce guide
 
-Les docs numérotées (`00-mise-en-place` à `16b-retouches`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
+Les docs numérotées (`00-mise-en-place` à `17-suppression-compte`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
 
 Ce guide montre l'**état actuel**. Il est mis à jour à chaque étape. Quand le code change, ce guide change avec lui.
 
@@ -541,6 +541,28 @@ La réponse contient toujours deux champs : `data` (le résultat) et `error` (le
 
 `SELECT_WITH_TAG` vaut `'*, tag:tags(id, name, color)'` : « toutes les colonnes, plus le tag relié, rangé dans un champ `tag` ». En une seule requête, chaque abonnement arrive avec le nom et la couleur de son tag.
 
+### 4.5 Le code qui tourne chez Supabase : l'Edge Function
+
+L'app n'a que la **clé publique** (`sb_publishable_…`), qui ne permet que ce que la RLS autorise. Certaines actions demandent la **clé secrète** (`sb_secret_…`), qui passe au-dessus de la RLS. Supprimer un compte en fait partie. Cette clé ne doit jamais être dans l'app : n'importe qui pourrait la sortir de l'app.
+
+Une **Edge Function** est un petit programme qui tourne **sur les serveurs de Supabase**. Supabase lui donne d'office la clé secrète. L'app l'appelle par son nom, comme on sonne à un guichet ; l'employé derrière garde le passe-partout et lit ta carte (le jeton de session) avant d'agir.
+
+Orbit en a une, `delete-account`, rangée dans `orbit/supabase/functions/delete-account/index.ts` et déployée depuis le site de Supabase (doc 17) :
+
+```ts
+  fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
+    if (req.method !== 'POST') return Response.json({ error: 'method_not_allowed' }, { status: 405 });
+    if (!ctx.userClaims) return Response.json({ error: 'unauthorized' }, { status: 401 });
+
+    const { error } = await ctx.supabaseAdmin.auth.admin.deleteUser(ctx.userClaims.id);
+```
+
+- `withSupabase({ auth: 'user' }, …)` vérifie la signature du jeton avant de lancer le code ; sans jeton valide, la réponse est `401`.
+- `ctx.userClaims.id` : l'identifiant **lu dans le jeton**. La fonction ne lit jamais ce que l'app envoie : on ne peut supprimer que son propre compte.
+- `ctx.supabaseAdmin` : le client muni de la clé secrète, qui reste sur le serveur.
+
+Ce code tourne avec **Deno**, pas dans l'app : il est exclu de `tsc` dans `orbit/tsconfig.json`.
+
 ---
 
 ## Partie 5 — La carte du projet
@@ -578,13 +600,13 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | Fichier | Rôle |
 | --- | --- |
 | `_layout.tsx` | cadre racine : polices, écran de démarrage, thème, session, garde connecté / pas connecté |
-| `sign-in.tsx` | écran Connexion |
+| `sign-in.tsx` | écran Connexion ; après une suppression du compte, l'encadré « Ton compte a été supprimé. » |
 | `sign-up.tsx` | écran Inscription (prénom, nom, e-mail, mot de passe) |
 | `(app)/_layout.tsx` | pile des écrans connectés, `LockProvider`, `ToastProvider` et `RemindersProvider` |
 | `(app)/(tabs)/_layout.tsx` | les trois onglets, avec la barre `TabBar` |
 | `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste, gestes, « + » |
 | `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies |
-| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID »), données, déconnexion |
+| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID »), données, déconnexion, « Supprimer mon compte » et sa fenêtre de confirmation |
 | `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels |
 | `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, ligne « Rappels », actions |
 
@@ -617,7 +639,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 
 | Fichier | Rend |
 | --- | --- |
-| `use-theme.tsx` | les couleurs du thème courant, et la préférence Auto / Clair / Sombre |
+| `use-theme.tsx` | les couleurs du thème courant, et la préférence Auto / Clair / Sombre (remise sur Auto après une suppression du compte) |
 | `use-session.tsx` | la session (qui est connecté) |
 | `use-profile.ts` | prénom, nom, e-mail, date d'inscription, budget |
 | `use-subscriptions.ts` | abonnements et tags, rechargés quand il le faut |
@@ -630,7 +652,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | Fichier | Rôle |
 | --- | --- |
 | `supabase.ts` | crée le client Supabase |
-| `auth.ts` | connexion, inscription, mise à jour du profil, déconnexion (qui efface aussi le verrouillage), messages d'erreur |
+| `auth.ts` | connexion, inscription, mise à jour du profil, déconnexion (qui efface aussi le verrouillage), suppression du compte (`deleteAccount`), messages d'erreur |
 | `subscriptions.ts` | lire, créer, modifier, mettre en pause, supprimer, restaurer des abonnements ; prévenir les écrans |
 | `tags.ts` | lire, créer, modifier, supprimer des tags |
 | `billing.ts` | tous les calculs d'argent et de dates |
@@ -642,6 +664,15 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `reminders.ts` | calcul des notifications (dates, regroupement, textes, limite de 64), ligne « Rappels » de la fiche, moment de proposer la feuille |
 | `notifications.ts` | dialogue avec le téléphone : canal Android, permission, programmation dans une file d'attente |
 | `lock.ts` | règle des 30 secondes (`shouldLockOnReturn`) et nom de la préférence du verrouillage |
+
+**Hors de `src/` : `orbit/supabase/`**
+
+| Fichier | Rôle |
+| --- | --- |
+| `schema.sql`, `migration-01.sql` | les tables, leurs règles et la RLS, à exécuter dans le SQL Editor |
+| `seed-demo.sql` | les données du compte de démo |
+| `functions/delete-account/index.ts` | l'Edge Function qui supprime le compte de la personne qui l'appelle (4.5) |
+| `tests/delete-account-test.mjs` | le test à deux comptes de cette fonction, contre le vrai serveur (doc 17) |
 
 ---
 
@@ -1006,6 +1037,30 @@ export function shouldLockOnReturn(backgroundAt: number | null, now: number): bo
 6. **Sans biométrie configurée**, l'interrupteur du profil est inactif avec « Configure Face ID ou une empreinte dans les réglages du téléphone. », et l'app ne se verrouille pas.
 7. **À la déconnexion**, `signOut` (`lib/auth.ts`) efface la préférence : après une nouvelle connexion, le verrouillage est éteint.
 
+### 6.11 … on supprime son compte
+
+1. Profil > « Supprimer mon compte » ouvre la fenêtre « Supprimer ton compte ? ». « Supprimer » appelle `confirmDeleteAccount`, qui grise le bouton et appelle `deleteAccount` (`lib/auth.ts`).
+2. **Le serveur.** `deleteAccount` sonne au guichet :
+
+```ts
+  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+  if (error) throw new Error(DELETE_ACCOUNT_ERROR);
+```
+
+   `supabase-js` joint le jeton de la session. L'app n'envoie aucun identifiant. La fonction lit l'identifiant dans le jeton et supprime ce compte ; la base supprime en cascade ses tags et ses abonnements (4.5).
+3. **En cas d'échec** (pas de réseau, serveur, fonction introuvable), `throw` arrête tout **avant** de toucher au téléphone. Le Profil attrape l'erreur (`catch`), ferme la fenêtre et affiche le toast « Ton compte n'a pas été supprimé. Vérifie ta connexion, puis réessaie. »
+4. **En cas de réussite**, le téléphone est vidé, puis on se déconnecte :
+
+```ts
+  await scheduleNotifications([]);
+  await clearPreferences().catch(() => {});
+  signInNotice = ACCOUNT_DELETED_NOTICE;
+  await supabase.auth.signOut({ scope: 'local' });
+```
+
+   Une liste vide de rappels annule tous les rappels programmés. `clearPreferences` efface toutes les préférences dont le nom commence par `orbit.` (thème, rappels, verrouillage, aide au geste). `signInNotice` laisse un mot pour Connexion.
+5. La déconnexion change la session, et le garde de navigation affiche Connexion (6.2). Connexion lit le mot avec `useState(getSignInNotice)` et affiche « Ton compte a été supprimé. ». Le Profil remet le thème sur Auto (`resetPreference`).
+
 ---
 
 ## Partie 7 — Les tests
@@ -1024,7 +1079,11 @@ it('repart du jour d’origine après un mois court (31 janvier → 31 mars)', (
 - `day(2026, 3, 1)` : la date du jour imposée, le 1er mars 2026. Elle est fixe, donc le test donne le même résultat demain.
 - `expect(A).toEqual(B)` : « je m'attends à ce que A soit égal à B ». Sinon, le test échoue et dit pourquoi.
 
-Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 135 tests, dans 9 fichiers (`reminders-test.ts` vérifie les dates, les textes et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage).
+Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 138 tests, dans 10 fichiers (`reminders-test.ts` vérifie les dates, les textes et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage, `delete-account-test.ts` la suppression du compte).
+
+`delete-account-test.ts` remplace Supabase, les notifications et le carnet du téléphone par des **doublures** (`jest.mock`) : de fausses versions dont le test choisit les réponses. On vérifie ainsi, sans réseau, qu'un échec du serveur ne touche à rien sur le téléphone.
+
+Un autre test, `orbit/supabase/tests/delete-account-test.mjs`, parle au vrai serveur : il crée deux comptes jetables et vérifie que A ne peut pas supprimer B. Il se lance avec `node --env-file=.env supabase/tests/delete-account-test.mjs` (doc 17).
 
 Les trois vérifications faites à chaque étape :
 
@@ -1047,6 +1106,9 @@ Les trois vérifications faites à chaque étape :
 | Authentification locale | vérification faite par le téléphone lui-même (Face ID, empreinte, code), sans serveur (6.10) |
 | Biométrie | reconnaître quelqu'un à son visage ou à son empreinte ; l'app ne reçoit que oui ou non (6.10) |
 | Bibliothèque | code écrit par d'autres, installé dans `node_modules/` |
+| Cascade (`on delete cascade`) | quand une ligne disparaît, la base supprime d'elle-même les lignes qui pointent vers elle ; les tags et abonnements partent avec le compte (4.5) |
+| Clé publique / clé secrète | la clé de l'app, limitée par la RLS / la clé du serveur, qui passe au-dessus de la RLS et ne quitte jamais Supabase (4.5) |
+| Code HTTP | nombre en tête d'une réponse du serveur : 200 réussi, 401 inconnu, 404 introuvable, 500 erreur du serveur (doc 17) |
 | Build de développement | vraie app Orbit compilée sur le Mac, qui remplace Expo Go (3.3) |
 | Code de secours | code du téléphone, proposé par le système quand Face ID échoue (6.10) |
 | Canal de notification | catégorie de notifications sur Android, réglable à part : « Rappels de prélèvement » (6.9) |
@@ -1056,6 +1118,8 @@ Les trois vérifications faites à chaque étape :
 | Déclencheur (trigger) | ce qui décide quand une notification part ; ici une date (6.9) |
 | Déstructuration | sortir des champs d'un objet : `const { colors } = …` (1.7) |
 | Drapeau | petite mémoire oui/non qui dit si quelque chose reste à faire ; ici, lancer Face ID une seule fois (6.10) |
+| Doublure (`jest.mock`) | fausse version d'un fichier ou d'un service, utilisée par un test à la place du vrai (partie 7) |
+| Edge Function | petit programme qui tourne sur les serveurs de Supabase et peut utiliser la clé secrète ; Orbit en a une, `delete-account` (4.5) |
 | Effet (`useEffect`) | action lancée après l'affichage (2.6) |
 | Expo Router | navigation fabriquée à partir des fichiers de `app/` (3.4) |
 | Flexbox | façon de ranger les éléments en ligne ou en colonne (3.2) |
@@ -1065,6 +1129,7 @@ Les trois vérifications faites à chaque étape :
 | Groupe `( )` | dossier de routes qui n'apparaît pas dans l'adresse (3.4) |
 | Horodatage (`Date.now()`) | l'instant présent en millisecondes, pratique pour mesurer une durée (6.10) |
 | Hook | fonction `use…` qui donne mémoire, effets ou données à un composant (2.7) |
+| Jeton de session (JWT) | preuve d'identité signée par Supabase, jointe à chaque appel ; la signature empêche de la modifier (4.5) |
 | JSX | balises d'interface dans le code (2.2) |
 | `_layout.tsx` | cadre des écrans d'un dossier (3.4) |
 | Liste de diffusion (listeners) | écrans inscrits pour être prévenus d'une modification (6.5) |
@@ -1104,6 +1169,8 @@ Une présentation de l'architecture en deux minutes, dans cet ordre :
 8. **Une fonction du téléphone.** « Les rappels sont des notifications locales. Une fonction pure calcule lesquelles envoyer et quand ; un petit module les programme. Comme rien n'est stocké, on reprogramme à chaque ouverture et après chaque modification. On explique avant de demander la permission, parce que le système ne la demande qu'une fois. » (6.9)
 9. **La deuxième fonction du téléphone.** « Le verrouillage demande Face ID ou l'empreinte au téléphone, qui répond seulement oui ou non. L'app se verrouille au lancement et au retour après plus de 30 secondes : on note l'heure du départ avec `AppState`, et une fonction pure testée compare. L'écran verrouillé est une `Modal` qui passe par-dessus tout ; Face ID s'y lance tout seul, une seule fois grâce à un drapeau, et le code du téléphone sert de secours. » (6.10)
 
+10. **La suppression du compte.** « Supprimer un compte demande la clé secrète, qui ne doit jamais être dans l'app. On passe par une Edge Function chez Supabase, qui reçoit la clé d'office. Elle lit l'identifiant dans le jeton de session, jamais dans la demande, donc on ne peut supprimer que soi-même ; on l'a vérifié avec deux comptes. Les données partent en cascade. L'app ne vide le téléphone qu'après la réponse du serveur : en cas d'échec, rien n'est supprimé. » (4.5, 6.11)
+
 Questions probables, et où trouver la réponse :
 
 - « Pourquoi ne pas stocker le total ? » → 2.5 et 6.4.
@@ -1113,6 +1180,7 @@ Questions probables, et où trouver la réponse :
 - « Comment marche l'annulation d'une suppression ? » → 6.6.
 - « Que se passe-t-il si on refuse les notifications ? » → 6.9.
 - « Orbit voit-elle mon visage ? Et si Face ID échoue ? » → 6.10.
+- « Où est la clé secrète ? Un compte peut-il supprimer celui d'un autre ? » → 4.5 et doc 17.
 
 ---
 
@@ -1124,4 +1192,5 @@ Questions probables, et où trouver la réponse :
 - Supabase, la sécurité par ligne : https://supabase.com/docs/guides/database/postgres/row-level-security
 - Notifications (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/notifications/
 - Face ID et empreinte (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/local-authentication/
+- Supabase, les Edge Functions sécurisées : https://supabase.com/docs/guides/functions/auth
 - TypeScript pour débuter (en anglais) : https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html

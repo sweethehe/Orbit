@@ -9,6 +9,8 @@ const STORAGE_KEY = 'orbit.theme';
 type ThemeContextValue = Theme & {
   preference: ThemePreference;
   setPreference: (preference: ThemePreference) => void;
+  // Après une suppression du compte : le choix est déjà effacé du téléphone, on revient à Auto.
+  resetPreference: () => void;
   isLoaded: boolean;
 };
 
@@ -32,10 +34,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, next);
   }
 
+  function resetPreference() {
+    setPreferenceState('auto');
+  }
+
   const scheme = preference === 'auto' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;
   const theme = makeTheme(scheme);
 
-  return <ThemeContext value={{ ...theme, preference, setPreference, isLoaded }}>{children}</ThemeContext>;
+  return <ThemeContext value={{ ...theme, preference, setPreference, resetPreference, isLoaded }}>{children}</ThemeContext>;
 }
 
 export function useTheme(): ThemeContextValue {

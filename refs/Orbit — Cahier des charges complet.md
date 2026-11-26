@@ -177,7 +177,15 @@ Un nouveau toast remplace le précédent. Supprimer dans Orbit ne résilie pas c
 | Rappels | Interrupteur « Rappels avant prélèvement » et trois moments à cocher : 3 jours avant, la veille, le jour même (N1) |
 | Sécurité | Interrupteur « Verrouiller avec Face ID » ou « … avec l'empreinte » (N2) |
 | Données | « Charger les exemples », « Vider la liste » (avec confirmation), « Revoir la présentation » |
-| Bas de page | Bouton « Se déconnecter », puis « Orbit 1.0.0 » |
+| Bas de page | Bouton « Se déconnecter », bouton « Supprimer mon compte », puis « Orbit 1.0.0 » |
+
+#### Suppression du compte (ajout du 26 nov. 2026, checklist du projet final)
+
+- « Supprimer mon compte » (bouton rouge, sous « Se déconnecter ») ouvre la fenêtre « Supprimer ton compte ? » : « C'est définitif. Ton compte, tes abonnements et tes tags seront effacés, et tes rappels annulés. Ça ne résilie rien chez les services. », avec « Annuler » et « Supprimer ». Pas de toast « Annuler » : la suppression ne se rattrape pas.
+- Pendant la suppression, « Supprimer » est grisé et la fenêtre ne se ferme pas.
+- Réussite : les rappels programmés sont annulés, les préférences gardées sur le téléphone sont effacées (thème, rappels, verrouillage, aide au geste), l'utilisateur est déconnecté et revient sur Connexion, qui affiche « Ton compte a été supprimé. »
+- Échec, y compris sans réseau : rien n'est supprimé, ni sur le serveur ni sur le téléphone, et un toast d'erreur s'affiche : « Ton compte n'a pas été supprimé. Vérifie ta connexion, puis réessaie. » Pas de bouton « Réessayer » : il relancerait une action définitive sans confirmation.
+- La suppression passe par un traitement côté serveur (Edge Function `delete-account`), seul à détenir la clé secrète. Le compte supprimé est toujours celui de la personne connectée, lu dans son jeton de session.
 
 ### F10 — État vide et exemples
 
@@ -492,6 +500,8 @@ Lecture avec `supabase.auth.getUser()`, écriture avec `supabase.auth.updateUser
 - Les rappels : activés ou non, et le délai.
 - Le verrouillage biométrique : activé ou non.
 - La présentation déjà vue, et l'aide au geste de glissement déjà montrée.
+
+Tout est effacé à la suppression du compte (F9).
 
 ### Sécurité (RLS)
 

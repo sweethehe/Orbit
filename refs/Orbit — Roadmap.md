@@ -361,15 +361,17 @@ Vérifié sur iPhone 13. Reste à vérifier sur l'émulateur Android, avec l'emp
 Exigence de la checklist du projet final, absente du cahier des charges.
 Doc : `docs/17-suppression-compte.md`
 
-- [ ] Lire la documentation Supabase sur la suppression d'un utilisateur : elle demande des droits que la clé publique n'a pas, donc un traitement côté serveur (Edge Function avec la clé secrète gardée en secret de la fonction, ou fonction SQL) ; choisir et noter pourquoi
-- [ ] Côté serveur : ne supprimer que le compte de la personne connectée (identifiant lu dans son jeton, jamais envoyé par l'app)
-- [ ] Abonnements et tags supprimés avec le compte (`on delete cascade`, déjà en place) ; vérifier qu'il ne reste aucune ligne
-- [ ] Profil : bouton « Supprimer mon compte » en bas de page, fenêtre de confirmation qui dit que c'est définitif (libellés à faire valider, ils ne sont pas dans le cahier des charges ni la maquette)
-- [ ] Après suppression : déconnexion, préférences locales effacées, retour à Connexion ; en cas d'échec, toast d'erreur et rien n'est supprimé
-- [ ] Test à deux comptes : A ne peut pas supprimer B
-- [ ] Le script SQL ou le code de la fonction est versionné dans `orbit/supabase/`
+- [x] Lire la documentation Supabase sur la suppression d'un utilisateur : elle demande des droits que la clé publique n'a pas, donc un traitement côté serveur (Edge Function avec la clé secrète gardée en secret de la fonction, ou fonction SQL) ; choisir et noter pourquoi
+- [x] Côté serveur : ne supprimer que le compte de la personne connectée (identifiant lu dans son jeton, jamais envoyé par l'app)
+- [x] Abonnements et tags supprimés avec le compte (`on delete cascade`, déjà en place) ; vérifier qu'il ne reste aucune ligne
+- [x] Profil : bouton « Supprimer mon compte » en bas de page, fenêtre de confirmation qui dit que c'est définitif (libellés à faire valider, ils ne sont pas dans le cahier des charges ni la maquette)
+- [x] Après suppression : déconnexion, préférences locales effacées, retour à Connexion ; en cas d'échec, toast d'erreur et rien n'est supprimé
+- [x] Test à deux comptes : A ne peut pas supprimer B
+- [x] Le script SQL ou le code de la fonction est versionné dans `orbit/supabase/`
 
 Terminé quand : un compte de test se supprime depuis le Profil, ses données disparaissent de la base, et l'app revient sur Connexion.
+
+Le 26 nov. : choix d'une Edge Function (`delete-account`, `withSupabase({ auth: 'user' })` et `auth.admin.deleteUser`), libellés validés et ajoutés au cahier des charges (F9), code de l'app écrit, `tsc`, lint et 138 tests passent. Fonction déployée (`401` sans jeton) ; test à deux comptes réussi, 7 vérifications sur 7. Manipulations réussies sur le simulateur iPhone (Expo Go) : échec sans réseau, « Annuler », suppression et retour sur Connexion, thème remis sur Auto. Requête de contrôle dans le SQL Editor : 0 compte de test, 0 tag et 0 abonnement orphelins. Reste à faire, hors cases : refaire les manipulations sur un vrai iPhone et sur Android.
 
 ## 18 — État hors-ligne
 
