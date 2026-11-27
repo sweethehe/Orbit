@@ -353,9 +353,22 @@ Depuis le dossier `orbit` : `npx tsc --noEmit`, `npx expo lint`, `npm test` (135
 | --- | --- |
 | `tsc`, lint, 135 tests | Passent |
 | Manipulations 1, 2, 4, 5 et 6 sur iPhone 13 (26 nov.) | Réussies : ligne « Rappels » dans la carte, « Mettre en pause » sur une ligne, Face ID lancé tout seul au lancement et au retour après 30 s, une seule fois, et pas relancé après « Annuler » |
-| Manipulation 8 sur iPhone 13 (nouveaux textes) | Abonnement ajouté le 26 nov. ; notification attendue le 27 nov. à 9 h 00 |
-| Manipulations 3 (texte agrandi) et 7 (retour avant 30 s) | Non faites |
-| Manipulations 1, 2, 4 à 7 sur l'émulateur Android | À vérifier sur l'émulateur Android |
+| Manipulation 8 sur iPhone 13 (27 nov.) | Réussie : « Disney+, c'est demain » avec les nouveaux textes ; la toucher ouvre la fiche |
+| Manipulation 7 sur iPhone 13 (27 nov.) | Réussie : retour avant 30 s, ni écran verrouillé ni Face ID |
+| Manipulations 4 à 7 sur l'émulateur Android (27 nov.) | Réussies : la demande d'empreinte se lance toute seule au lancement et après plus de 40 s, une seule fois ; pas relancée après une annulation ; rien avant 30 s (détail dans `docs/16-verrouillage.md`) |
+| Manipulation 3 sur iPhone 13 (27 nov.) : texte agrandi au maximum | Échec, reporté à l'étape 21 (audit) : voir ci-dessous |
+| Manipulation 1 sur l'émulateur Android (27 nov.) | Réussie : la ligne « Rappels » de la fiche tient dans sa carte |
+| Manipulation 2 sur l'émulateur Android | Non relevée |
+
+**Texte agrandi au maximum sur l'iPhone (27 nov.).** L'app devient illisible :
+
+- le total de l'accueil s'affiche « 9.. » ;
+- le badge « Demain » s'écrit lettre par lettre, à la verticale ;
+- les libellés des onglets se chevauchent ;
+- « Sombre », dans le choix du thème du profil, est coupé ;
+- le titre « Statistiques » est coupé en deux.
+
+Ces corrections sont reportées à l'étape 21 (case « Plus grande taille de police système : aucun texte coupé »), qui audite tous les écrans d'un coup.
 
 ---
 

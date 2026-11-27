@@ -65,11 +65,13 @@ Si les notifications sont **coupées dans les réglages** du téléphone, la feu
 
 | Moment | Titre | Texte |
 | --- | --- | --- |
-| 3 jours avant | « Netflix dans 3 jours » | « 13,49 € le 2 novembre. Encore temps de résilier si tu ne l'utilises plus. » |
-| La veille | « Netflix demain » | « 13,49 € seront prélevés demain. » |
-| Le jour même | « Netflix aujourd'hui » | « 13,49 € prélevés aujourd'hui. » |
-| Fin d'essai | « Ton essai Disney+ se termine dans 3 jours » (puis « … demain », « … aujourd'hui ») | « Ensuite 89,90 € / an. Résilie avant le 12 nov. si tu ne veux pas continuer. » |
+| 3 jours avant | « Netflix revient dans 3 jours » | « 13,49 € prévus jeudi. Tu l'utilises toujours ? » |
+| La veille | « Netflix, c'est demain » | « 13,49 € partent demain. Encore temps de le mettre en pause. » |
+| Le jour même | « Netflix passe aujourd'hui » | « 13,49 € quittent ton compte aujourd'hui. » |
+| Fin d'essai | « Ton essai Disney+ se termine dans 3 jours » (puis « … demain », « … aujourd'hui ») | « Ensuite, 89,90 € par an. Résilie avant si tu ne le gardes pas. » |
 | Plusieurs le même jour | « 2 prélèvements demain » | « Netflix et Spotify, 24,61 € au total. » |
+
+« jeudi » est le jour de la semaine du prélèvement. Ces textes sont ceux de l'étape 16b, qui a remplacé les premiers (voir `docs/16b-retouches.md`).
 
 Toucher une notification ouvre la fiche de l'abonnement ; une notification qui en regroupe plusieurs ouvre l'accueil.
 
@@ -669,9 +671,14 @@ Depuis le dossier `orbit` : `npx tsc --noEmit`, `npx expo lint`, `npm test` (129
 | Build de développement iOS sur le simulateur (25 nov.) | Échec de `pod install`, à cause de l'accent du chemin (voir 6.4) ; réussi une fois le projet déplacé dans un dossier sans accent |
 | Manipulations 1 à 3 sur iPhone 13 et simulateur iOS (26 nov.) | Réussies : la feuille « Ne rate plus aucun prélèvement », « Plus tard » qui n'ouvre pas la fenêtre système, l'activation dans le profil, la ligne « Rappels » de la fiche |
 | Manipulation 4 sur iPhone 13 et simulateur iOS (26 nov.) | Réussie : la notification est arrivée à 9 h 00 |
-| Manipulation 5 sur iPhone 13 et simulateur iOS (26 nov.) | En partie : toucher la notification ouvre la fiche de l'abonnement. La notification groupée qui ouvre l'accueil reste à vérifier |
-| Manipulation 6 (refus, « Ouvrir les réglages ») | À vérifier |
-| Manipulations 1 à 7 sur Android | À vérifier sur l'émulateur Android, avec le canal « Rappels de prélèvement » |
+| Manipulation 5 sur iPhone 13 et simulateur iOS (26 nov.) | Toucher la notification ouvre la fiche de l'abonnement |
+| Notification groupée sur iPhone 13, simulateur iPhone 18 Pro (iOS 27) et émulateur Android Medium_Phone (API 37) (27 nov.) | Réussie : « 2 prélèvements demain », « Disney+ et Navigo, 94,79 € au total. » ; la toucher ouvre l'accueil. Heure avancée à la main dans `reminders.ts` pour ne pas attendre 9 h, puis fichier remis comme dans le dernier commit (`git checkout`) |
+| Reprogrammation après une reprise et après une suppression (27 nov.) | Réussie : Navigo, repris après une pause, est dans la notification ; un abonnement de test du 28 nov. supprimé avant l'heure n'y est pas |
+| Manipulation 6 sur iPhone 13 (27 nov.) : notifications coupées dans les Réglages | Réussie : bulle « Les notifications sont coupées dans les réglages. », « Ouvrir les réglages » ouvre la page d'Orbit, l'interrupteur se rallume au retour |
+| Manipulation 6 sur le simulateur iOS 27 (27 nov.), app réinstallée, fenêtre système refusée | Réussie : interrupteur éteint, bulle affichée. « Ouvrir les réglages » ouvre l'accueil des Réglages et non la page d'Orbit : propre au simulateur, voir `docs/17b-corrections-appareil.md` |
+| Manipulations 2, 3, 5 et 7 sur l'émulateur Android (27 nov.) | Réussies : fenêtre d'autorisation acceptée, canal « Rappels de prélèvement » dans les réglages de l'app, ligne « Rappels » de la fiche dans sa carte |
+| Heure sur Android (27 nov.) | La notification de 11 h 05 n'est pas arrivée (l'app n'avait sans doute pas encore reprogrammé après le changement d'heure) ; celle de 11 h 10 est arrivée avec quelques secondes de retard (réveil « exact quand c'est possible », voir partie 8) |
+| « Plus tard », puis 7 jours après | Couvert par les tests automatiques (`shouldOfferReminders`), pas attendu sur un téléphone |
 
 ---
 
@@ -679,9 +686,10 @@ Depuis le dossier `orbit` : `npx tsc --noEmit`, `npx expo lint`, `npm test` (129
 
 - **Seule la prochaine échéance est programmée** (cahier des charges). Si tu n'ouvres pas Orbit pendant plus d'un mois, les rappels du mois suivant ne partent pas.
 - **Heure sur Android** : la bibliothèque utilise par défaut un réveil « exact quand c'est possible ». Certains téléphones Android qui économisent la batterie peuvent décaler la notification de quelques minutes. Garantir l'heure exacte demanderait la permission `SCHEDULE_EXACT_ALARM`, que le cahier des charges ne prévoit pas.
-- **Textes des essais « demain » et « aujourd'hui »** : le cahier ne donne que « se termine dans 3 jours » ; « se termine demain » et « se termine aujourd'hui » en sont déduits. Même chose pour « 2 prélèvements dans 3 jours » et « 2 prélèvements aujourd'hui ».
+- **Textes des essais et des regroupements** : depuis l'étape 16b, le cahier des charges donne tous les textes (« se termine demain », « 2 prélèvements dans 3 jours »…).
 - **Deux rappels le même matin** : si Netflix est dans 3 jours et Spotify demain, tu reçois deux notifications à 9 h (une par prélèvement), pas une seule.
-- **Après « Ouvrir les réglages »** : si tu rallumes les notifications dans les Réglages, l'interrupteur d'Orbit reste éteint ; il faut le toucher une fois en revenant.
+- **Après « Ouvrir les réglages »** : si les rappels étaient allumés avant que tu coupes les notifications, l'interrupteur se rallume tout seul au retour dans Orbit (vérifié le 27 nov.). Si tu n'avais jamais accepté, il reste éteint ; il faut le toucher une fois en revenant.
+- **« Ouvrir les réglages » sur le simulateur iOS 27** : ouvre l'accueil des Réglages, pas la page d'Orbit. Sur un vrai iPhone, c'est la bonne page. Voir `docs/17b-corrections-appareil.md`.
 - **Écran 4 de la présentation** : la feuille y sera aussi, à l'étape 20.
 - **Animation de la cloche** (balancement de la maquette) : pas faite, elle relève des animations de l'étape 20.
 

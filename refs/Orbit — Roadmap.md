@@ -328,18 +328,18 @@ Terminé quand : modifier le nom, le budget et le thème se répercute partout, 
 
 Doc : `docs/15-notifications.md`
 
-- [ ] Installer `expo-notifications` ; canal Android « Rappels de prélèvement » ; build de développement
-- [ ] Feuille « Ne rate plus aucun prélèvement » avant la fenêtre système ; « Plus tard » reproposé une fois après le premier ajout, puis 7 jours après ; permission refusée : « Ouvrir les réglages »
+- [x] Installer `expo-notifications` ; canal Android « Rappels de prélèvement » ; build de développement
+- [x] Feuille « Ne rate plus aucun prélèvement » avant la fenêtre système ; « Plus tard » reproposé une fois après le premier ajout, puis 7 jours après ; permission refusée : « Ouvrir les réglages »
 - [x] Profil : interrupteur et trois moments (3 jours avant et la veille cochés par défaut, le jour même en option)
 - [x] Programmation : prochaine échéance de chaque abonnement actif, à 9 h, rappels passés sautés, une seule notification par jour regroupant plusieurs prélèvements, limite iOS de 64, rien pour les pauses ; textes du cahier des charges (abonnement et fin d'essai)
-- [ ] Reprogrammation à chaque ouverture et après chaque ajout, modification, pause ou suppression
-- [ ] Toucher une notification ouvre le détail (ou l'accueil si elle en regroupe plusieurs)
+- [x] Reprogrammation à chaque ouverture et après chaque ajout, modification, pause ou suppression
+- [x] Toucher une notification ouvre le détail (ou l'accueil si elle en regroupe plusieurs)
 - [x] Ligne « Rappels » du détail branchée
 - [x] Tests : calcul des dates et regroupement des notifications
 
 Terminé quand : une notification de test arrive à l'heure prévue sur iPhone et sur Android.
 
-Vérifié le 26 nov. sur iPhone 13 et sur le simulateur iOS : la feuille, « Plus tard » sans fenêtre système, l'activation dans le profil, la ligne « Rappels », la notification de 9 h 00, la fiche ouverte en touchant la notification. Reste à vérifier : le refus et « Ouvrir les réglages », la notification groupée qui ouvre l'accueil, la reprogrammation après une modification, une pause ou une suppression, et tout sur l'émulateur Android (canal « Rappels de prélèvement » compris).
+Vérifié le 26 nov. sur iPhone 13 et sur le simulateur iOS : la feuille, « Plus tard » sans fenêtre système, l'activation dans le profil, la ligne « Rappels », la notification de 9 h 00, la fiche ouverte en touchant la notification. Vérifié le 27 nov. sur iPhone 13, simulateur iPhone 18 Pro (iOS 27) et émulateur Android Medium_Phone (API 37) : refus (dans les Réglages et dans la fenêtre système) et « Ouvrir les réglages » (bonne page sur l'iPhone, accueil des Réglages sur le simulateur, voir `docs/17b-corrections-appareil.md`), notification groupée qui ouvre l'accueil, reprogrammation après une reprise et après une suppression, canal Android « Rappels de prélèvement ». La règle des 7 jours après « Plus tard » est couverte par les tests. Étape validée sur iPhone et sur Android.
 
 ## 16 — N2 Verrouillage Face ID / empreinte
 
@@ -354,7 +354,7 @@ Doc : `docs/16-verrouillage.md`
 
 Terminé quand : l'app se verrouille et se déverrouille sur un vrai téléphone.
 
-Vérifié sur iPhone 13. Reste à vérifier sur l'émulateur Android, avec l'empreinte.
+Vérifié sur iPhone 13, puis le 27 nov. sur l'émulateur Android Medium_Phone (API 37) avec l'empreinte simulée : activation, verrouillage au lancement, annulation, code de secours, règle des 30 s, déconnexion. Texte « sans biométrie » adapté à Android à l'étape 17b.
 
 ## 17 — Suppression du compte
 
@@ -371,7 +371,20 @@ Doc : `docs/17-suppression-compte.md`
 
 Terminé quand : un compte de test se supprime depuis le Profil, ses données disparaissent de la base, et l'app revient sur Connexion.
 
-Le 26 nov. : choix d'une Edge Function (`delete-account`, `withSupabase({ auth: 'user' })` et `auth.admin.deleteUser`), libellés validés et ajoutés au cahier des charges (F9), code de l'app écrit, `tsc`, lint et 138 tests passent. Fonction déployée (`401` sans jeton) ; test à deux comptes réussi, 7 vérifications sur 7. Manipulations réussies sur le simulateur iPhone (Expo Go) : échec sans réseau, « Annuler », suppression et retour sur Connexion, thème remis sur Auto. Requête de contrôle dans le SQL Editor : 0 compte de test, 0 tag et 0 abonnement orphelins. Reste à faire, hors cases : refaire les manipulations sur un vrai iPhone et sur Android.
+Le 26 nov. : choix d'une Edge Function (`delete-account`, `withSupabase({ auth: 'user' })` et `auth.admin.deleteUser`), libellés validés et ajoutés au cahier des charges (F9), code de l'app écrit, `tsc`, lint et 138 tests passent. Fonction déployée (`401` sans jeton) ; test à deux comptes réussi, 7 vérifications sur 7. Manipulations réussies sur le simulateur iPhone (Expo Go) : échec sans réseau, « Annuler », suppression et retour sur Connexion, thème remis sur Auto. Requête de contrôle dans le SQL Editor : 0 compte de test, 0 tag et 0 abonnement orphelins. Le 27 nov. : manipulations refaites avec un compte jetable sur l'iPhone 13 et sur l'émulateur Android (build de développement) : échec en mode avion, « Annuler », suppression et retour sur Connexion, reconnexion impossible, compte de démo intact.
+
+## 17b — Corrections après les tests sur appareil
+
+Retours des tests du 27 nov. sur l'iPhone 13, le simulateur iOS 27 et l'émulateur Android.
+Doc : `docs/17b-corrections-appareil.md`
+
+- [x] Android : liseré rouge et vert des panneaux de glissement autour des lignes fermées de l'accueil (panneaux masqués tant que la ligne ne s'écarte pas)
+- [ ] Revérifier sur l'émulateur Android : plus de liseré, en clair et en sombre ; glissement à gauche et à droite inchangé
+- [x] Android, Sécurité sans biométrie : « Configure une empreinte dans les réglages du téléphone. » (texte validé, cahier des charges mis à jour)
+- [ ] Revérifier sur l'émulateur Android sans empreinte enregistrée
+- [x] Simulateur iOS 27 : « Ouvrir les réglages » ouvre l'accueil des Réglages. Code conforme à la documentation (`Linking.openSettings()`), bonne page sur l'iPhone : pas de correction
+- [x] `app.json` : `android.package` et autorisations d'empreinte ajoutés par `npx expo run:android`, vérifiés
+- [x] `.gitignore` à la racine du dépôt : dossier `.idea/` d'Android Studio
 
 ## 18 — État hors-ligne
 
@@ -426,7 +439,7 @@ Couvre l'exigence « Accessibilité de base » de la checklist.
 - [ ] Checklist « Interface » du cahier des charges, écran par écran
 - [ ] Checklist « Accessibilité » : VoiceOver et TalkBack sur toute l'app, rôles et états, actions sans geste
 - [ ] Checklist « Thème et code » : conformité à la maquette en clair et en sombre, aucun hexadécimal hors `theme.ts`
-- [ ] Plus grande taille de police système : aucun texte coupé
+- [ ] Plus grande taille de police système : aucun texte coupé. Relevé le 27 nov. sur l'iPhone 13, texte agrandi au maximum : total de l'accueil affiché « 9.. », badge « Demain » écrit lettre par lettre à la verticale, libellés des onglets qui se chevauchent, « Sombre » coupé dans le choix du thème, titre « Statistiques » coupé en deux (détail dans `docs/16b-retouches.md`)
 - [ ] « Réduire les animations » activé dans le téléphone : chaque animation se réduit à un fondu
 - [ ] Audit croisé : cinq remarques reçues, au moins trois corrigées
 - [ ] Lister dans `docs/21-audit.md` ce qui a été testé avec VoiceOver et TalkBack (pour le README et la soutenance)

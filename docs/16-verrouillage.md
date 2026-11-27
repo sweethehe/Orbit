@@ -41,7 +41,7 @@ L'app est **au premier plan** quand tu l'as sous les yeux. Elle passe **en arri�
 
 - Sur iPhone : « Verrouiller avec Face ID ». Sur Android : « Verrouiller avec l'empreinte ». En dessous : « Demandé à l'ouverture et après 30 s en arrière-plan. »
 - L'interrupteur est **éteint par défaut**.
-- Si le téléphone n'a ni Face ID ni empreinte configurés, le titre est pâli, l'interrupteur est inactif, et le texte devient « Configure Face ID ou une empreinte dans les réglages du téléphone. »
+- Si le téléphone n'a ni Face ID ni empreinte configurés, le titre est pâli, l'interrupteur est inactif, et le texte devient « Configure Face ID ou une empreinte dans les réglages du téléphone. » (sur Android, depuis l'étape 17b : « Configure une empreinte dans les réglages du téléphone. »)
 
 **La feuille « Garde tes abonnements pour toi »** monte quand tu allumes l'interrupteur : un cadenas vert sur un carré bleu nuit, le titre, « Tes montants, tes dates et tes services restent privés : personne ne peut ouvrir Orbit sans ton visage ou ton empreinte, même avec ton téléphone déverrouillé. », un bouton « Activer Face ID » (« Activer l'empreinte » sur Android) et « Plus tard ».
 
@@ -589,7 +589,8 @@ Depuis le dossier `orbit` : `npx tsc --noEmit`, `npx expo lint`, `npm test` (134
 | Build de développement sur le simulateur iPhone 18 Pro | Réussi après `prebuild` ; l'app s'ouvre sur l'accueil (voir 7.2) |
 | Manipulations 1 à 8 sur iPhone 13 (25 nov.) | Réussies : activation, lancement, moins et plus de 30 s, code de secours, annulation, éteindre, déconnexion ; fenêtres du système en français |
 | Manipulation 9 (sans biométrie, simulateur) | Réussie : titre pâli, interrupteur inactif, « Configure Face ID ou une empreinte dans les réglages du téléphone. » |
-| Manipulation 10 sur l'émulateur Android | À vérifier sur l'émulateur Android |
+| Manipulation 10 sur l'émulateur Android Medium_Phone, API 37 (27 nov.), empreinte simulée | Réussie : activation avec la feuille, verrouillage au lancement avec la demande d'empreinte lancée toute seule (étape 16b), annulation sans relance automatique, code de secours, moins de 30 s sans verrouillage, plus de 40 s avec une seule demande, verrouillage éteint après la déconnexion |
+| Manipulation 9 sur Android (sans empreinte) | Le texte parlait de Face ID sur Android : corrigé à l'étape 17b (`docs/17b-corrections-appareil.md`), à revérifier |
 
 ### 7.2 Sur le simulateur
 
@@ -606,7 +607,7 @@ Les manipulations avec Face ID (7.1) demandent de toucher l'écran : elles sont 
 ## 8. Ce qui reste à surveiller
 
 - **Aperçu dans le sélecteur d'apps** : quand tu balayes vers le haut pour voir les apps ouvertes, iOS montre une image d'Orbit prise au départ, avec tes abonnements. Le cahier des charges ne demande pas de la masquer.
-- **Langue de la fenêtre Face ID** : « Annuler » est fixé par Orbit, les autres boutons sont choisis par le système. Sur l'iPhone, tout s'affiche en français. Reste à regarder sur Android.
+- **Langue de la fenêtre Face ID** : « Annuler » est fixé par Orbit, les autres boutons sont choisis par le système. Sur l'iPhone, tout s'affiche en français. Sur Android, la langue n'a pas été relevée pendant les tests du 27 nov.
 - **Texte de la fenêtre pendant l'activation** : on réutilise « Utilise Face ID pour voir tes abonnements. », faute de texte prévu dans le cahier des charges pour ce moment.
 - **iPhone avec Touch ID** (bouton d'accueil, iPhone SE) : le libellé reste « Face ID », comme le prévoient le cahier des charges et la maquette (Face ID sur iPhone, empreinte sur Android). Le verrouillage fonctionne quand même avec le doigt.
 - **Écran 5 de la présentation** : la feuille y sera aussi, à l'étape 20.

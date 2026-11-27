@@ -374,7 +374,8 @@ select 'abonnements orphelins', count(*) from public.subscriptions
 | `tsc`, lint, 138 tests | Passent |
 | Fonction déployée (`401` sans jeton) | Vérifié le 26 nov. : `401` |
 | Test à deux comptes (8.1) | Réussi le 26 nov. : 7 vérifications sur 7 (sans jeton et faux jeton refusés, A visant B supprime A, B se connecte et garde son abonnement, A ne peut plus se connecter) |
-| Manipulations dans l'app (8.2), simulateur iPhone 18 Pro, Expo Go | Réussies le 26 nov. : échec sans Wi-Fi (toast, rien supprimé), « Annuler », suppression puis Connexion avec « Ton compte a été supprimé. », thème revenu sur Auto, compte absent de Supabase. À refaire sur un vrai iPhone et sur Android |
+| Manipulations dans l'app (8.2), simulateur iPhone 18 Pro, Expo Go | Réussies le 26 nov. : échec sans Wi-Fi (toast, rien supprimé), « Annuler », suppression puis Connexion avec « Ton compte a été supprimé. », thème revenu sur Auto, compte absent de Supabase |
+| Manipulations dans l'app (8.2), iPhone 13 et émulateur Android Medium_Phone (API 37), build de développement | Réussies le 27 nov., avec un compte jetable : échec en mode avion (toast, rien supprimé), « Annuler », suppression puis retour sur Connexion avec « Ton compte a été supprimé. », reconnexion impossible, compte de démo intact |
 | Plus aucune ligne dans Supabase (8.3) | Vérifié le 26 nov. : 0 compte de test, 0 tag et 0 abonnement orphelins |
 
 ---
@@ -385,7 +386,7 @@ select 'abonnements orphelins', count(*) from public.subscriptions
 - **Réponse perdue.** Si le réseau coupe juste après la suppression côté serveur, mais avant la réponse, l'app affiche « Ton compte n'a pas été supprimé ». Le compte est pourtant effacé. Au prochain renouvellement du jeton, Supabase refusera la session et l'app reviendra sur Connexion. Cas rare, non testé.
 - **Fichiers stockés.** La doc dit qu'un compte qui possède des fichiers dans Supabase Storage ne peut pas être supprimé. Orbit n'utilise pas Storage : sans effet aujourd'hui.
 - **Le message de Connexion** reste affiché si on passe sur Inscription puis qu'on revient, tant qu'on ne s'est pas connecté.
-- **Android** : manipulations 8.2 à refaire sur l'émulateur, avec le bouton retour pendant la suppression (la fenêtre ne doit pas se fermer).
+- **Android** : manipulations 8.2 réussies le 27 nov. Reste à essayer le bouton retour pendant la suppression (la fenêtre ne doit pas se fermer).
 - **Animation** de la fenêtre (fondu et zoom) : étape 20, comme les autres fenêtres.
 - **Checklist sécurité** (étape 23) : y reporter le choix de l'Edge Function et le test à deux comptes.
 
