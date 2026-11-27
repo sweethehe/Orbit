@@ -2,7 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import ReanimatedSwipeable, { SwipeDirection, type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AppText } from '@/components/app-text';
@@ -14,6 +14,8 @@ import type { SubscriptionWithTag } from '@/lib/subscriptions';
 
 // Au-delà de 220 points vers la gauche, relâcher la ligne vaut « Supprimer » (maquette).
 const FULL_SWIPE = 220;
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type SwipeableRowProps = {
   subscription: SubscriptionWithTag;
@@ -28,7 +30,6 @@ type SwipeableRowProps = {
 };
 
 export function SwipeableRow({ subscription, onPress, onTogglePause, onDelete, onOpen, hint, onHintDone }: SwipeableRowProps) {
-  const { colors } = useTheme();
   const swipeable = useRef<SwipeableMethods>(null);
   const isOpen = useRef(false);
   const [pastFull, setPastFull] = useState(false);
@@ -63,23 +64,15 @@ export function SwipeableRow({ subscription, onPress, onTogglePause, onDelete, o
       containerStyle={styles.container}
       renderLeftActions={
         canPause
-          ? () => (
-              <Pressable
-                role="button"
+          ? (_progress, translation) => (
+              <PauseAction
+                paused={paused}
+                translation={translation}
                 onPress={() => {
                   close();
                   onTogglePause();
                 }}
-                style={[styles.action, { backgroundColor: colors.lime }]}>
-                <SymbolView
-                  name={paused ? { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' } : { ios: 'pause.fill', android: 'pause', web: 'pause' }}
-                  tintColor={colors.onLime}
-                  size={18}
-                />
-                <AppText variant="caption" color={colors.onLime} style={styles.label}>
-                  {paused ? 'Reprendre' : 'Pause'}
-                </AppText>
-              </Pressable>
+              />
             )
           : undefined
       }
@@ -122,6 +115,34 @@ export function SwipeableRow({ subscription, onPress, onTogglePause, onDelete, o
   );
 }
 
+// Les deux panneaux restent posés sous la ligne, même fermée. Sur Android, une vue qui a un contour
+// et des coins arrondis voit son fond rétréci de 0,8 pixel pour laisser place au contour ; en clair,
+// notre contour est transparent, et le rouge et le vert dépassaient en liseré. On n'affiche donc un
+// panneau que quand la ligne s'écarte de son côté.
+function useRevealStyle(translation: SharedValue<number>, side: 'left' | 'right') {
+  return useAnimatedStyle(() => ({
+    opacity: (side === 'left' ? translation.value > 0 : translation.value < 0) ? 1 : 0,
+  }));
+}
+
+function PauseAction({ paused, translation, onPress }: { paused: boolean; translation: SharedValue<number>; onPress: () => void }) {
+  const { colors } = useTheme();
+  const revealStyle = useRevealStyle(translation, 'left');
+
+  return (
+    <AnimatedPressable role="button" onPress={onPress} style={[styles.action, { backgroundColor: colors.lime }, revealStyle]}>
+      <SymbolView
+        name={paused ? { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' } : { ios: 'pause.fill', android: 'pause', web: 'pause' }}
+        tintColor={colors.onLime}
+        size={18}
+      />
+      <AppText variant="caption" color={colors.onLime} style={styles.label}>
+        {paused ? 'Reprendre' : 'Pause'}
+      </AppText>
+    </AnimatedPressable>
+  );
+}
+
 function DeleteAction({
   translation,
   onPastFullChange,
@@ -132,6 +153,7 @@ function DeleteAction({
   onPress: () => void;
 }) {
   const { colors } = useTheme();
+  const revealStyle = useRevealStyle(translation, 'right');
 
   // Suit le doigt sur le fil d'interface et ne prévient l'app que quand le seuil est franchi.
   useAnimatedReaction(
@@ -142,12 +164,12 @@ function DeleteAction({
   );
 
   return (
-    <Pressable role="button" onPress={onPress} style={[styles.action, { backgroundColor: colors.danger }]}>
+    <AnimatedPressable role="button" onPress={onPress} style={[styles.action, { backgroundColor: colors.danger }, revealStyle]}>
       <SymbolView name={{ ios: 'trash.fill', android: 'delete', web: 'delete' }} tintColor={colors.onDanger} size={18} />
       <AppText variant="caption" color={colors.onDanger} style={styles.label}>
         Supprimer
       </AppText>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

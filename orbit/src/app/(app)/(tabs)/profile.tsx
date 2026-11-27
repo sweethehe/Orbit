@@ -240,7 +240,9 @@ export default function ProfileScreen() {
                 <AppText variant="caption" color={colors.inkMuted}>
                   {lock.available
                     ? 'Demandé à l’ouverture et après 30 s en arrière-plan.'
-                    : 'Configure Face ID ou une empreinte dans les réglages du téléphone.'}
+                    : Platform.OS === 'ios'
+                      ? 'Configure Face ID ou une empreinte dans les réglages du téléphone.'
+                      : 'Configure une empreinte dans les réglages du téléphone.'}
                 </AppText>
               </View>
               <Switch value={lock.enabled} onValueChange={lock.toggle} disabled={!lock.available} aria-hidden />

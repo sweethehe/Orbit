@@ -2,13 +2,13 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 17 (suppression du compte).
+Dernière mise à jour : après l'étape 17b (corrections après les tests sur appareil, 27 nov.).
 
 ---
 
 ## Comment lire ce guide
 
-Les docs numérotées (`00-mise-en-place` à `17-suppression-compte`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
+Les docs numérotées (`00-mise-en-place` à `17b-corrections-appareil`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
 
 Ce guide montre l'**état actuel**. Il est mis à jour à chaque étape. Quand le code change, ce guide change avec lui.
 
@@ -474,6 +474,27 @@ Deux façons de ranger les écrans dans un cadre :
 
 **Le garde : `Stack.Protected`.** Le cadre principal montre `(app)` seulement si quelqu'un est connecté, et `sign-in` / `sign-up` seulement si personne ne l'est (partie 6.1). Se connecter ou se déconnecter change donc d'écran tout seul.
 
+### 3.5 iOS et Android : même code, deux systèmes
+
+React Native demande à iOS ou à Android de dessiner chaque élément. Les deux reçoivent les mêmes styles, mais ne les dessinent pas tout à fait pareil. Exemple vécu (doc 17b) : Android peint le fond d'une vue qui a un contour et des coins arrondis 0,8 pixel plus petit qu'elle, pour que le contour le recouvre. Avec un contour transparent, ce qui est dessous apparaît en liseré. iOS ne le fait pas. C'est pour ça qu'on teste chaque écran sur les deux systèmes.
+
+Quand un texte doit changer selon le système, on lit `Platform.OS`, qui vaut `'ios'` ou `'android'` :
+
+```tsx
+// app/(app)/(tabs)/profile.tsx
+{Platform.OS === 'ios' ? 'Verrouiller avec Face ID' : 'Verrouiller avec l’empreinte'}
+```
+
+### 3.6 Les animations et les gestes : Reanimated
+
+Les gestes (glisser une ligne) et les animations (barre du toast) tournent sur un fil à part, le **fil d'interface**, pour rester fluides même quand l'app calcule autre chose. Ils utilisent la bibliothèque `react-native-reanimated` :
+
+- une **valeur partagée** (`SharedValue`) est un nombre que ce fil lit et modifie à chaque image ; on le lit avec `.value`. Exemple : `translation`, le déplacement d'une ligne qu'on glisse (0 fermée, positif à droite, négatif à gauche) ;
+- `useAnimatedStyle(() => ({ … }))` fabrique un style recalculé à chaque image à partir de ces valeurs ;
+- seul un composant « animé » sait lire ce style : `Animated.View`, ou un composant transformé une fois avec `Animated.createAnimatedComponent(Pressable)`.
+
+Analogie : un tableau d'affichage mis à jour 60 fois par seconde, que les styles animés consultent à chaque fois.
+
 ---
 
 ## Partie 4 — Supabase
@@ -606,7 +627,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `(app)/(tabs)/_layout.tsx` | les trois onglets, avec la barre `TabBar` |
 | `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste, gestes, « + » |
 | `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies |
-| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID »), données, déconnexion, « Supprimer mon compte » et sa fenêtre de confirmation |
+| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID », texte d'aide propre à iOS ou à Android sans biométrie), données, déconnexion, « Supprimer mon compte » et sa fenêtre de confirmation |
 | `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels |
 | `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, ligne « Rappels », actions |
 
@@ -623,7 +644,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `segmented-control.tsx` | choix entre deux ou trois options (Mensuel / Annuel, Auto / Clair / Sombre) |
 | `subscription-icon.tsx` | rond avec le logo du site ou l'initiale |
 | `subscription-row.tsx` | une ligne d'abonnement (nom, rappel, prix) |
-| `swipeable-row.tsx` | la ligne qu'on peut glisser : Pause à gauche, Supprimer à droite |
+| `swipeable-row.tsx` | la ligne qu'on peut glisser : Pause à gauche, Supprimer à droite ; chaque panneau reste invisible tant que la ligne ne s'écarte pas de son côté (doc 17b) |
 | `total-card.tsx` | carte du total mensuel avec l'anneau et la barre de budget |
 | `tag-ring.tsx` | l'anneau coloré par tag (dessiné avec react-native-svg) |
 | `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag » |
@@ -673,6 +694,14 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `seed-demo.sql` | les données du compte de démo |
 | `functions/delete-account/index.ts` | l'Edge Function qui supprime le compte de la personne qui l'appelle (4.5) |
 | `tests/delete-account-test.mjs` | le test à deux comptes de cette fonction, contre le vrai serveur (doc 17) |
+
+**Réglages et fichiers ignorés**
+
+| Fichier | Rôle |
+| --- | --- |
+| `orbit/app.json` | réglages de l'app : nom, icônes, plugins ; identifiants `ios.bundleIdentifier` (`com.its-enoraaa.orbit`) et `android.package` (`com.itsenoraaa.orbit`, sans tiret, interdit sur Android), autorisations d'empreinte Android |
+| `orbit/.gitignore` | fichiers que git ignore dans `orbit/` : `node_modules/`, `.env`, dossiers `ios/` et `android/` régénérés |
+| `.gitignore` (racine) | ignore `.idea/`, les réglages personnels d'Android Studio |
 
 ---
 
@@ -905,6 +934,19 @@ function notifyChange() {
 ### 6.6 … on supprime, puis on annule
 
 1. On glisse une ligne vers la gauche. `SwipeableRow` (bibliothèque Gesture Handler) montre « Supprimer » en rouge. Un appui, ou un glissement complet, appelle `onDelete`.
+
+   Les deux panneaux (« Pause » et « Supprimer ») sont posés en permanence sous la ligne. Tant que la ligne ne bouge pas, ils sont invisibles, sinon Android les laisserait voir en liseré autour d'elle (partie 3.5) :
+
+```tsx
+// components/swipeable-row.tsx
+function useRevealStyle(translation: SharedValue<number>, side: 'left' | 'right') {
+  return useAnimatedStyle(() => ({
+    opacity: (side === 'left' ? translation.value > 0 : translation.value < 0) ? 1 : 0,
+  }));
+}
+```
+
+   Ligne fermée : `translation.value` vaut 0, les deux opacités valent 0. Glissée de 30 points vers la gauche : -30, « Supprimer » passe à 1 (partie 3.6).
 2. L'accueil ne supprime pas tout de suite. Il retient l'abonnement : `setPendingDelete(item.subscription)`. Comme `pendingDelete` n'est plus `null`, la `Modal` s'ouvre avec `ConfirmDialog` : « Supprimer Netflix ? ».
 3. « Supprimer » appelle `remove(pendingDelete)` du hook `useSubscriptionActions` :
 
@@ -990,7 +1032,7 @@ Même principe qu'en 6.2 et 6.7 : on change la donnée à la source, et l'affich
 
    Si l'app était fermée, `getLastNotificationResponse()` retrouve le toucher au démarrage.
 
-**La permission.** La première fois, après l'ajout du premier abonnement (ou en touchant l'interrupteur du profil), la feuille `ReminderSheet` explique l'intérêt des rappels. Seul « Activer les rappels » déclenche la fenêtre système (`requestNotificationPermission`), parce que le téléphone ne la montre qu'une fois. « Plus tard » ferme sans la consommer ; la feuille revient d'elle-même une seule fois, 7 jours après. Si la permission est refusée, le bouton devient « Ouvrir les réglages » (`Linking.openSettings()`).
+**La permission.** La première fois, après l'ajout du premier abonnement (ou en touchant l'interrupteur du profil), la feuille `ReminderSheet` explique l'intérêt des rappels. Seul « Activer les rappels » déclenche la fenêtre système (`requestNotificationPermission`), parce que le téléphone ne la montre qu'une fois. « Plus tard » ferme sans la consommer ; la feuille revient d'elle-même une seule fois, 7 jours après. Si la permission est refusée, le bouton devient « Ouvrir les réglages » (`Linking.openSettings()`), qui ouvre la page d'Orbit dans les Réglages de l'iPhone. Sur le simulateur iOS 27, il ouvre l'accueil des Réglages : la documentation ne le prévoit pas, notre code suit la documentation, on n'y touche pas (doc 17b).
 
 **À la déconnexion**, le fournisseur disparaît avec les écrans connectés et efface toutes les notifications.
 
@@ -1034,7 +1076,7 @@ export function shouldLockOnReturn(backgroundAt: number | null, now: number): bo
 
    Exemple : parti à 10 h 00 min 00 s, revenu à 10 h 00 min 45 s : 45 000 millisecondes, plus que 30 000, l'app se verrouille, le drapeau se lève, et Face ID se lance tout seul. L'état « inactive » (centre de notifications) et les changements pendant la fenêtre Face ID sont ignorés.
 5. **Si Face ID réussit**, `locked` repasse à faux et la `Modal` disparaît. Les écrans sont restés montés dessous : on retrouve celui où on était. **Après « Annuler » ou un échec**, l'écran reste, sans nouvelle fenêtre : le bouton « Déverrouiller » sert à réessayer.
-6. **Sans biométrie configurée**, l'interrupteur du profil est inactif avec « Configure Face ID ou une empreinte dans les réglages du téléphone. », et l'app ne se verrouille pas.
+6. **Sans biométrie configurée**, l'interrupteur du profil est inactif avec « Configure Face ID ou une empreinte dans les réglages du téléphone. » sur l'iPhone, « Configure une empreinte dans les réglages du téléphone. » sur Android, et l'app ne se verrouille pas.
 7. **À la déconnexion**, `signOut` (`lib/auth.ts`) efface la préférence : après une nouvelle connexion, le verrouillage est éteint.
 
 ### 6.11 … on supprime son compte
@@ -1125,18 +1167,22 @@ Les trois vérifications faites à chaque étape :
 | Flexbox | façon de ranger les éléments en ligne ou en colonne (3.2) |
 | `flexShrink` | autorise un élément d'une rangée à rétrécir ; un texte passe alors à la ligne au lieu de déborder (ligne « Rappels » de la fiche) |
 | Fonction fléchée | fonction courte : `(x) => …` (1.3) |
+| Fil d'interface | partie de l'app qui dessine l'écran et suit le doigt, séparée du reste pour rester fluide (3.6) |
 | Fonction pure | fonction qui rend toujours le même résultat pour les mêmes ingrédients, sans rien toucher d'autre ; tous les calculs de `billing.ts` |
 | Groupe `( )` | dossier de routes qui n'apparaît pas dans l'adresse (3.4) |
 | Horodatage (`Date.now()`) | l'instant présent en millisecondes, pratique pour mesurer une durée (6.10) |
 | Hook | fonction `use…` qui donne mémoire, effets ou données à un composant (2.7) |
 | Jeton de session (JWT) | preuve d'identité signée par Supabase, jointe à chaque appel ; la signature empêche de la modifier (4.5) |
+| `.gitignore` | liste des fichiers et dossiers que git ne doit pas proposer au commit (partie 5) |
 | JSX | balises d'interface dans le code (2.2) |
 | `_layout.tsx` | cadre des écrans d'un dossier (3.4) |
 | Liste de diffusion (listeners) | écrans inscrits pour être prévenus d'une modification (6.5) |
 | Modal | fenêtre posée par-dessus l'écran |
 | Module natif | code iOS ou Android appelé depuis JavaScript ; demande un build de développement (3.3) |
+| Opacité | à quel point un élément est visible : 1 entièrement, 0 invisible (mais il garde sa place) |
 | Notification locale | message programmé par l'app elle-même sur le téléphone, sans serveur (6.9) |
 | Permission | accord du téléphone pour une fonction sensible ; le système ne la demande qu'une fois (6.9) |
+| `Platform.OS` | dit sur quel système tourne l'app : `'ios'` ou `'android'` (3.5) |
 | Plugin de configuration | réglage dans `app.json` qui prépare les fichiers iOS et Android au build (3.3) |
 | Promesse (`Promise`) | résultat qui arrivera plus tard (1.9) |
 | Props | réglages donnés à un composant (2.3) |
@@ -1148,6 +1194,8 @@ Les trois vérifications faites à chaque étape :
 | State (`useState`) | mémoire d'un composant ; la changer redessine (2.4) |
 | Table, ligne, colonne | organisation de la base de données (4.1) |
 | Toast | bandeau temporaire en bas de l'écran, avec parfois « Annuler » |
+| `useAnimatedStyle` | style recalculé à chaque image à partir de valeurs partagées (3.6) |
+| Valeur partagée (`SharedValue`) | nombre lu et modifié à chaque image par le fil d'interface, pour les gestes et les animations (3.6) |
 | Type | description de la forme d'une valeur (1.4) |
 | `useEffectEvent` | fonction appelée depuis un effet, qui lit toujours les dernières valeurs (2.7, 6.10) |
 | `useRef` | mémoire qui ne redessine pas quand elle change ; lue avec `.current` (2.7) |

@@ -253,7 +253,7 @@ Orbit utilise deux capacités du téléphone, chacune avec une bibliothèque Exp
 - Profil : interrupteur « Verrouiller avec Face ID » (ou « … avec l'empreinte » sur Android), désactivé par défaut. L'activer demande une première authentification réussie.
 - App verrouillée au lancement et au retour après plus de 30 secondes en arrière-plan.
 - Écran de verrouillage : logo, « Orbit est verrouillé », bouton « Déverrouiller ». Face ID (ou l'empreinte) se lance tout seul dès que l'écran apparaît, une seule fois ; « Déverrouiller » sert à réessayer après une annulation ou un échec. Le code du téléphone sert de solution de secours.
-- Téléphone sans biométrie configurée : interrupteur inactif, avec « Configure Face ID ou une empreinte dans les réglages du téléphone. »
+- Téléphone sans biométrie configurée : interrupteur inactif, avec « Configure Face ID ou une empreinte dans les réglages du téléphone. » (sur Android : « Configure une empreinte dans les réglages du téléphone. »)
 - La préférence est gardée sur le téléphone ; la déconnexion la réinitialise.
 
 ### Expliquer avant de demander
