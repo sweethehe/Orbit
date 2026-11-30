@@ -6,6 +6,7 @@ import Animated, { Easing, interpolateColor, ReduceMotion, useAnimatedStyle, use
 import { AppText } from '@/components/app-text';
 import { TagRing } from '@/components/tag-ring';
 import { fonts, motion, radius, size, space } from '@/constants/theme';
+import { useCountUp } from '@/hooks/use-count-up';
 import { useTheme } from '@/hooks/use-theme';
 import { budgetStatus, costByTag, formatAmount, formatBudget, formatEuro, monthlyTotal, upcomingWeek } from '@/lib/billing';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
@@ -23,6 +24,8 @@ export function TotalCard({ subscriptions, budget, onSetBudget }: TotalCardProps
   const { colors } = useTheme();
   const count = subscriptions.length;
   const total = monthlyTotal(subscriptions);
+  // Le montant défile jusqu'à sa valeur au premier affichage et à chaque changement (600 ms).
+  const shownTotal = useCountUp(total, motion.counter, true);
   const week = upcomingWeek(subscriptions);
   const groups = costByTag(subscriptions);
   const status = budgetStatus(total, budget);
@@ -57,8 +60,9 @@ export function TotalCard({ subscriptions, budget, onSetBudget }: TotalCardProps
           <AppText variant="overline" color={colors.onNightMuted}>
             Total mensuel
           </AppText>
-          <AppText variant="amountHero" color={colors.onNight} numberOfLines={1}>
-            {formatAmount(total)}
+          {/* VoiceOver lit le montant final, pas les valeurs de passage. */}
+          <AppText variant="amountHero" color={colors.onNight} numberOfLines={1} aria-label={formatEuro(total)}>
+            {formatAmount(shownTotal)}
             <AppText color={colors.onNight} style={styles.currency}>
               {' €'}
             </AppText>

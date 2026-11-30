@@ -1,7 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SubscriptionIcon } from '@/components/subscription-icon';
 import { TextField } from '@/components/text-field';
 import { fonts, radius, size, space, tagColors, type TagColorId } from '@/constants/theme';
+import { useSheetMotion } from '@/hooks/use-sheet-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { createTag, deleteTag, updateTag } from '@/lib/tags';
 import { validateTagName } from '@/lib/validation';
@@ -45,8 +46,8 @@ export function TagSheet({
   samplePrice,
 }: TagSheetProps) {
   const { colors } = useTheme();
-  // Avec « Réduire les animations », la feuille apparaît en fondu au lieu de monter.
-  const reduced = useReducedMotion();
+  const { sheetStyle, close } = useSheetMotion();
+  const dismiss = () => close(onClose);
   const insets = useSafeAreaInsets();
   const [name, setName] = useState(tag?.name ?? '');
   const [color, setColor] = useState<TagColorId>((tag?.color as TagColorId | undefined) ?? initialColor);
@@ -96,13 +97,13 @@ export function TagSheet({
   }
 
   return (
-    <Modal visible transparent animationType={reduced ? 'fade' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible transparent animationType="fade" onRequestClose={dismiss} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={styles.root}>
-        <Pressable aria-label="Fermer" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
-        <View
+        <Pressable aria-label="Fermer" onPress={dismiss} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
+        <Animated.View
           role="dialog"
           aria-label={title}
-          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[2] }]}>
+          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[2] + size.sheetBounce }, sheetStyle]}>
           <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
           <View style={styles.header}>
             <AppText style={styles.title} role="heading">
@@ -111,7 +112,7 @@ export function TagSheet({
             <Pressable
               role="button"
               aria-label="Fermer"
-              onPress={onClose}
+              onPress={dismiss}
               style={[styles.close, { backgroundColor: colors.surfaceSunken }]}>
               <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={colors.ink} size={18} />
             </Pressable>
@@ -211,7 +212,7 @@ export function TagSheet({
               </Pressable>
             ) : null}
           </View>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
 
       {confirming && tag ? (
@@ -242,6 +243,7 @@ const styles = StyleSheet.create({
   // La feuille ne dépasse jamais le haut de l'écran : au-delà, son contenu défile (petit écran, clavier ouvert).
   sheet: {
     maxHeight: '94%',
+    marginBottom: -size.sheetBounce,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
   },

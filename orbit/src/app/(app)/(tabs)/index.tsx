@@ -4,20 +4,20 @@ import { fr } from 'date-fns/locale';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { HomeSkeleton } from '@/components/home-skeleton';
 import { LoadFailure, OfflineBanner } from '@/components/load-failure';
 import { OrbitIllustration } from '@/components/orbit-illustration';
 import { SearchField } from '@/components/search-field';
 import { SwipeableRow } from '@/components/swipeable-row';
+import { TagFilterRow } from '@/components/tag-filter-row';
 import { TagSheet } from '@/components/tag-sheet';
 import { ToastHost, useToast } from '@/components/toast';
 import { TotalCard } from '@/components/total-card';
@@ -175,28 +175,7 @@ export default function HomeScreen() {
                 </View>
               ) : null}
               {tags.length > 0 ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  keyboardShouldPersistTaps="handled"
-                  role="radiogroup"
-                  aria-label="Filtrer par tag"
-                  style={styles.tagRow}
-                  contentContainerStyle={styles.tagRowContent}>
-                  <Chip label="Tous" a11yLabel="Tous les abonnements" selected={!activeTag} onPress={() => setTagFilter(null)} />
-                  {tags.map((tag) => (
-                    <Chip
-                      key={tag.id}
-                      label={tag.name}
-                      a11yLabel={`Filtrer par ${tag.name}`}
-                      dotColor={tagColor(tag.color)}
-                      selected={activeTag?.id === tag.id}
-                      onPress={() => setTagFilter(tag.id)}
-                      onLongPress={() => setEditedTag(tag)}
-                      longPressLabel="Modifier le tag"
-                    />
-                  ))}
-                </ScrollView>
+                <TagFilterRow tags={tags} activeTagId={activeTag?.id ?? null} onSelect={setTagFilter} onLongPress={setEditedTag} />
               ) : null}
               {subscriptions.length > 0 ? (
                 <View style={styles.sectionTitle}>
@@ -369,14 +348,6 @@ const styles = StyleSheet.create({
   },
   savingsAmount: {
     fontFamily: fonts.displayBold,
-  },
-  tagRow: {
-    marginHorizontal: -space[5],
-  },
-  tagRowContent: {
-    gap: space[2],
-    paddingHorizontal: space[5],
-    paddingVertical: 2,
   },
   noResult: {
     minHeight: 280,

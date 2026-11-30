@@ -11,7 +11,8 @@ import { Button } from '@/components/button';
 import { LoadFailure, OfflineBanner } from '@/components/load-failure';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TagRing } from '@/components/tag-ring';
-import { fonts, radius, space, tagColor } from '@/constants/theme';
+import { fonts, motion, radius, space, tagColor } from '@/constants/theme';
+import { useCountUp } from '@/hooks/use-count-up';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
 import { formatEuro, monthlySavings, monthlyTotal } from '@/lib/billing';
@@ -46,6 +47,10 @@ export default function StatisticsScreen() {
   const hasPauses = subscriptions.some((sub) => sub.is_paused);
   const savings = monthlySavings(subscriptions);
   const savedSoFar = savingsSinceStart(subscriptions, today);
+  // Passer de Mois à Année fait défiler les montants vers leur nouvelle valeur (400 ms).
+  const shownTotal = useCountUp(total * factor, motion.periodSwitch);
+  const shownTop = useCountUp((top?.cost ?? 0) * factor, motion.periodSwitch);
+  const shownSavings = useCountUp(savings * factor, motion.periodSwitch);
 
   // Grille du calendrier : des cases vides jusqu'au jour de la semaine du 1er (lundi = 1), puis les jours.
   const firstDay = startOfMonth(today);
@@ -100,7 +105,7 @@ export default function StatisticsScreen() {
           aria-label={`Répartition : ${breakdown.map((group) => `${group.label} ${Math.round(group.percent)} %`).join(', ')}`}
           style={[styles.card, styles.donutCard, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
           <TagRing size={128} radius={38} strokeWidth={12} groups={breakdown}>
-            <AppText style={styles.donutTotal}>{formatEuro(total * factor)}</AppText>
+            <AppText style={styles.donutTotal}>{formatEuro(shownTotal)}</AppText>
             <AppText color={colors.inkMuted} style={styles.donutUnit}>
               {unit}
             </AppText>
@@ -175,8 +180,11 @@ export default function StatisticsScreen() {
                 {top.sub.name}
               </AppText>
             </View>
-            <AppText color={colors.limeInk} style={styles.topAmount}>
-              {`${formatEuro(top.cost * factor)} ${period === 'year' ? '/ an' : '/ mois'}`}
+            <AppText
+              color={colors.limeInk}
+              style={styles.topAmount}
+              aria-label={`${formatEuro(top.cost * factor)} ${period === 'year' ? 'par an' : 'par mois'}`}>
+              {`${formatEuro(shownTop)} ${period === 'year' ? '/ an' : '/ mois'}`}
             </AppText>
           </View>
         ) : null}
@@ -188,8 +196,8 @@ export default function StatisticsScreen() {
               Tes économies
             </AppText>
             <View style={styles.savingsRow}>
-              <AppText color={colors.lime} style={styles.savingsAmount}>
-                {formatEuro(savings * factor)}
+              <AppText color={colors.lime} style={styles.savingsAmount} aria-label={formatEuro(savings * factor)}>
+                {formatEuro(shownSavings)}
               </AppText>
               <AppText variant="label" color={colors.onNightMuted}>
                 {`${unit} grâce à tes pauses`}

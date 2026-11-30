@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
 import { motion, radius, size, space } from '@/constants/theme';
@@ -16,10 +17,17 @@ type ConfirmDialogProps = {
 // Posée par-dessus l'écran qui l'affiche (fond assombri, carte centrée), comme dans la maquette.
 export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, busy = false }: ConfirmDialogProps) {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
 
   return (
     <View style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: colors.scrim }]}>
-      <View role="alert" aria-label={title} style={[styles.card, { backgroundColor: colors.surfaceRaised }]}>
+      {/* La Modal qui l'affiche joue le fondu (fond et carte) ; la carte grossit en plus de 94 % à 100 %
+          en 200 ms. Avec « Réduire les animations », il ne reste que le fondu. */}
+      <Animated.View
+        entering={reduced ? undefined : ZoomIn.duration(motion.dialogIn).withInitialValues({ transform: [{ scale: motion.dialogFrom }] })}
+        role="alert"
+        aria-label={title}
+        style={[styles.card, { backgroundColor: colors.surfaceRaised }]}>
         <AppText variant="titleMd" role="heading">
           {title}
         </AppText>
@@ -52,7 +60,7 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCance
             </AppText>
           </Pressable>
         </View>
-      </View>
+      </Animated.View>
     </View>
   );
 }

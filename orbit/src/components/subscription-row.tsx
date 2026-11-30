@@ -1,5 +1,8 @@
+import { format } from 'date-fns';
 import { SymbolView } from 'expo-symbols';
+import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
 import { SubscriptionIcon } from '@/components/subscription-icon';
@@ -65,11 +68,13 @@ export function SubscriptionRow({ subscription, onPress, accessibilityActions, o
               </AppText>
             </View>
           ) : r.badge ? (
-            <View style={[styles.badge, { backgroundColor: colors.dangerSoft }]}>
-              <AppText variant="caption" color={colors.danger} style={styles.badgeText}>
-                {r.badge}
-              </AppText>
-            </View>
+            <PopBadge>
+              <View style={[styles.badge, { backgroundColor: colors.dangerSoft }]}>
+                <AppText variant="caption" color={colors.danger} style={styles.badgeText}>
+                  {r.badge}
+                </AppText>
+              </View>
+            </PopBadge>
           ) : null}
           <AppText variant="caption" color={textColor} style={strong && styles.strong} numberOfLines={1}>
             {paused ? 'exclu du total' : r.text}
@@ -86,6 +91,37 @@ export function SubscriptionRow({ subscription, onPress, accessibilityActions, o
       </View>
     </Pressable>
   );
+}
+
+// Jour du dernier rebond : les badges ne rebondissent qu'à leur première apparition du jour,
+// pas à chaque retour sur l'accueil. Gardé en mémoire tant que l'app est ouverte.
+let lastPopDay: string | null = null;
+
+// « Aujourd'hui », « Demain », « Fin demain » : petit rebond (80 %, 112 %, puis 100 %, 300 ms).
+// Avec « Réduire les animations », le badge s'affiche directement.
+function PopBadge({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduced || lastPopDay === today) return;
+    scale.set(
+      withSequence(
+        withTiming(motion.badgeFrom, { duration: 0 }),
+        withTiming(motion.badgeOvershoot, { duration: motion.badgePop * 0.6 }),
+        withTiming(1, { duration: motion.badgePop * 0.4 }),
+      ),
+    );
+    // Les badges affichés en même temps rebondissent tous ; ceux qui viennent après, non.
+    const timeout = setTimeout(() => {
+      lastPopDay = today;
+    }, motion.badgePop);
+    return () => clearTimeout(timeout);
+  }, [reduced, today, scale]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({

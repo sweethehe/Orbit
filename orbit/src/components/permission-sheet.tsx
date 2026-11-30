@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { fonts, radius, size, space, tagColors } from '@/constants/theme';
+import { useSheetMotion } from '@/hooks/use-sheet-motion';
 import { useTheme } from '@/hooks/use-theme';
 
 type SheetActions = {
@@ -74,18 +75,20 @@ type PermissionSheetProps = SheetActions & {
 // « Plus tard » la ferme sans déclencher la fenêtre, qui ne peut s'afficher qu'une fois.
 function PermissionSheet({ title, message, notice, acceptLabel, illustration, onAccept, onLater }: PermissionSheetProps) {
   const { colors } = useTheme();
-  // Avec « Réduire les animations », la feuille apparaît en fondu au lieu de monter.
-  const reduced = useReducedMotion();
+  const { sheetStyle, close } = useSheetMotion();
+  // La feuille descend avant de se retirer ; « Activer » lance ensuite la fenêtre du système.
+  const later = () => close(onLater);
+  const accept = () => close(onAccept);
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible transparent animationType={reduced ? 'fade' : 'slide'} onRequestClose={onLater} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible transparent animationType="fade" onRequestClose={later} statusBarTranslucent navigationBarTranslucent>
       <View style={styles.root}>
-        <Pressable aria-label="Plus tard" onPress={onLater} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
-        <View
+        <Pressable aria-label="Plus tard" onPress={later} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
+        <Animated.View
           role="dialog"
           aria-label={title}
-          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[3] }]}>
+          style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[3] + size.sheetBounce }, sheetStyle]}>
           <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
           <View aria-hidden>{illustration}</View>
           <AppText role="heading" style={styles.title}>
@@ -102,15 +105,15 @@ function PermissionSheet({ title, message, notice, acceptLabel, illustration, on
             </View>
           ) : null}
           <View style={styles.actions}>
-            <Button label={acceptLabel} onPress={onAccept} />
+            <Button label={acceptLabel} onPress={accept} />
             <Pressable
               role="button"
-              onPress={onLater}
+              onPress={later}
               style={({ pressed }) => [styles.later, pressed && { backgroundColor: colors.pressed }]}>
               <AppText variant="bodyLg">Plus tard</AppText>
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -122,6 +125,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
+    marginBottom: -size.sheetBounce,
     alignItems: 'center',
     paddingHorizontal: space[6],
     borderTopLeftRadius: radius.xl,

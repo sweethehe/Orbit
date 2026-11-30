@@ -19,6 +19,8 @@ type ChipProps = {
   // Bordure en pointillés et icône : puce d'action (« + Nouveau tag »), pas un choix.
   dashed?: boolean;
   icon?: SymbolViewProps['name'];
+  // Fond dessiné par la rangée (TagFilterRow) : le fond foncé glisse d'une puce à l'autre dessous.
+  backgroundFromRow?: boolean;
 };
 
 export function Chip({
@@ -32,6 +34,7 @@ export function Chip({
   longPressLabel,
   dashed = false,
   icon,
+  backgroundFromRow = false,
 }: ChipProps) {
   const { colors } = useTheme();
 
@@ -53,7 +56,15 @@ export function Chip({
         dashed && styles.dashed,
         {
           borderColor: selected ? colors.ink : colors.lineStrong,
-          backgroundColor: selected ? colors.ink : pressed ? colors.surfaceSunken : colors.surfaceRaised,
+          backgroundColor: backgroundFromRow
+            ? pressed
+              ? colors.pressed
+              : 'transparent'
+            : selected
+              ? colors.ink
+              : pressed
+                ? colors.surfaceSunken
+                : colors.surfaceRaised,
         },
       ]}>
       {dotColor ? <View style={[styles.dot, { backgroundColor: dotColor }]} /> : null}
