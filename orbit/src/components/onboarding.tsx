@@ -2,7 +2,6 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
-  cancelAnimation,
   Easing,
   Extrapolation,
   interpolate,
@@ -11,7 +10,6 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withRepeat,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -21,6 +19,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { AppText } from '@/components/app-text';
 import { fonts, motion, radius, size, space, tagColors } from '@/constants/theme';
 import { useLock } from '@/hooks/use-lock';
+import { useLoop } from '@/hooks/use-loop';
 import { useReminders } from '@/hooks/use-reminders';
 import { useTheme } from '@/hooks/use-theme';
 import { riseIn } from '@/lib/animations';
@@ -262,17 +261,6 @@ function Dot({ index, width, scrollX }: { index: number; width: number; scrollX:
     };
   });
   return <Animated.View style={[styles.dot, style]} />;
-}
-
-// Valeur qui va de 0 à 1 en boucle ; immobile à 0 avec « Réduire les animations ».
-function useLoop(duration: number, reduced: boolean) {
-  const progress = useSharedValue(0);
-  useEffect(() => {
-    if (reduced) return;
-    progress.value = withRepeat(withTiming(1, { duration, easing: Easing.inOut(Easing.ease) }), -1, false);
-    return () => cancelAnimation(progress);
-  }, [duration, reduced, progress]);
-  return progress;
 }
 
 type IllustrationProps = { step: OnboardingStep; active: boolean; reduced: boolean; lockChoice: 'on' | 'later' | null };

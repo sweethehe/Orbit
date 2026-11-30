@@ -200,7 +200,7 @@ export const motion = {
   splashSatelliteX: 42, splashSatelliteY: 17,
   // Présentation et verrouillage (maquette).
   onboardingEnter: 500, onboardingStagger: 120, onboardingDelay: 80, onboardingFloat: 5000, onboardingDrop: 700, onboardingFill: 1200,
-  demoSwipe: 4200, demoSwipeDistance: 96, floatDistance: 6, nextNudge: 3, tabPop: 300, tabPopScale: 1.15, riseDistance: 8, pressRing: 1600, faceScan: 1800, facePulse: 2400,
+  demoSwipe: 4200, demoSwipeDistance: 96, floatDistance: 6, nextNudge: 3, tabPop: 300, tabPopScale: 1.15, riseDistance: 8, pressRing: 1600, faceScan: 1800, facePulse: 2400, scanRange: 26, lockShackle: 5,
   // Feuille des rappels après le premier ajout : laisse le temps de lire le toast (maquette).
   reminderOffer: 1600,
 } as const;
