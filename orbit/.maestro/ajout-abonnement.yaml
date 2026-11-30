@@ -1,0 +1,93 @@
+# Se connecter avec le compte de test, ajouter « Test Maestro », le voir dans la liste, puis le supprimer.
+# APP_ID, EMAIL et PASSWORD sont donnés au lancement (aucun mot de passe dans le dépôt), voir docs/19-tests.md :
+#   maestro test -e APP_ID=com.its-enoraaa.orbit -e EMAIL=… -e PASSWORD=… .maestro/ajout-abonnement.yaml
+appId: ${APP_ID}
+name: Ajouter puis supprimer un abonnement
+---
+- launchApp
+
+# Le build de développement charge le code depuis Metro : la première ouverture peut être lente.
+- extendedWaitUntil:
+    visible: "Se connecter|Profil"
+    timeout: 60000
+
+# Déjà connecté (peut-être avec un autre compte) : on se déconnecte pour partir de la connexion.
+# La condition cherche l'onglet Profil, présent seulement une fois connecté : un écran de passage
+# (démarrage, autre app) ne lance pas la déconnexion.
+- runFlow:
+    when:
+      visible: "Profil"
+    commands:
+      - tapOn: "Profil"
+      - scrollUntilVisible:
+          element: "Se déconnecter"
+      - tapOn: "Se déconnecter"
+      - extendedWaitUntil:
+          visible: "Connexion"
+          timeout: 10000
+
+- tapOn:
+    id: "sign-in-email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "sign-in-password"
+- inputText: ${PASSWORD}
+- tapOn: "Se connecter"
+- extendedWaitUntil:
+    visible: "Ajouter un abonnement"
+    timeout: 15000
+
+# Le bouton de l'état vide et le « + » portent ce nom ; les deux ouvrent le formulaire.
+- tapOn: "Ajouter un abonnement"
+# Le formulaire monte en modale animée : on attend son titre, puis le champ, avant de toucher.
+# Après une connexion, iOS peut proposer d'enregistrer le mot de passe, par-dessus l'app : on refuse.
+# Son titre met une espace insécable avant « ? », d'où « .* » plutôt qu'une espace.
+- extendedWaitUntil:
+    visible: "Nouvel abonnement|Enregistrer le mot de passe.*|Save Password.*"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "Enregistrer le mot de passe.*|Save Password.*"
+    commands:
+      - tapOn: "Plus tard|Not Now"
+- extendedWaitUntil:
+    visible: "Nouvel abonnement"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "subscription-name"
+    timeout: 10000
+- tapOn:
+    id: "subscription-name"
+- inputText: "Test Maestro"
+- tapOn:
+    id: "subscription-price"
+- inputText: "5"
+- tapOn: "Ajouter l’abonnement"
+
+# La ligne de la liste se lit « Test Maestro, 5,00 € par mois, prélevé aujourd’hui ».
+- extendedWaitUntil:
+    visible: "Test Maestro, .*"
+    timeout: 15000
+
+# Après un premier ajout, Orbit peut proposer les rappels (N1).
+- runFlow:
+    when:
+      visible: "Ne rate plus aucun prélèvement"
+    commands:
+      - tapOn: "Plus tard"
+
+# Au premier abonnement, la ligne glisse un instant pour montrer le balayage.
+- waitForAnimationToEnd
+- tapOn: "Test Maestro, .*"
+# La fiche glisse depuis la droite et charge l'abonnement avant d'afficher ses boutons.
+- extendedWaitUntil:
+    visible: "Supprimer"
+    timeout: 10000
+- tapOn: "Supprimer"
+- assertVisible: 'Supprimer Test Maestro \?'
+- tapOn:
+    id: "confirm-dialog-confirm"
+- extendedWaitUntil:
+    notVisible: "Test Maestro, .*"
+    timeout: 15000

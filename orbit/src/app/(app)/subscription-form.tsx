@@ -187,6 +187,7 @@ export default function SubscriptionFormScreen() {
         <View style={styles.group}>
           <TextField
             label="Nom du service"
+            testID="subscription-name"
             placeholder="ex. Deezer"
             value={name}
             onChangeText={setName}
@@ -234,6 +235,7 @@ export default function SubscriptionFormScreen() {
           <View style={styles.half}>
             <TextField
               label="Prix"
+              testID="subscription-price"
               placeholder="0,00"
               value={priceText}
               onChangeText={setPriceText}

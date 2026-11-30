@@ -37,6 +37,7 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCance
           </Pressable>
           <Pressable
             role="button"
+            testID="confirm-dialog-confirm"
             aria-disabled={busy}
             disabled={busy}
             onPress={onConfirm}

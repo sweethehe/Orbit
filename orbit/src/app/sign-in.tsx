@@ -52,6 +52,7 @@ export default function SignInScreen() {
 
           <TextField
             label="E-mail"
+            testID="sign-in-email"
             value={email}
             onChangeText={setEmail}
             error={errors.email}
@@ -61,6 +62,7 @@ export default function SignInScreen() {
           />
           <TextField
             label="Mot de passe"
+            testID="sign-in-password"
             value={password}
             onChangeText={setPassword}
             error={errors.password}

@@ -2,13 +2,13 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 18 (état hors-ligne, 27 nov.).
+Dernière mise à jour : après l'étape 19 (tests de composant et de bout en bout, 30 nov.).
 
 ---
 
 ## Comment lire ce guide
 
-Les docs numérotées (`00-mise-en-place` à `18-hors-ligne`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
+Les docs numérotées (`00-mise-en-place` à `19-tests`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
 
 Ce guide montre l'**état actuel**. Il est mis à jour à chaque étape. Quand le code change, ce guide change avec lui.
 
@@ -638,14 +638,14 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | Fichier | Rôle |
 | --- | --- |
 | `_layout.tsx` | cadre racine : polices, écran de démarrage, thème, session, garde connecté / pas connecté ; « Pas de connexion » quand la session ne peut pas être vérifiée sans réseau |
-| `sign-in.tsx` | écran Connexion ; après une suppression du compte, l'encadré « Ton compte a été supprimé. » |
+| `sign-in.tsx` | écran Connexion ; après une suppression du compte, l'encadré « Ton compte a été supprimé. » ; `testID` sur les deux champs pour le test Maestro (7.3) |
 | `sign-up.tsx` | écran Inscription (prénom, nom, e-mail, mot de passe) |
 | `(app)/_layout.tsx` | pile des écrans connectés, `LockProvider`, `ToastProvider` et `RemindersProvider` |
 | `(app)/(tabs)/_layout.tsx` | les trois onglets, avec la barre `TabBar` |
 | `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste, gestes, « + » ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
 | `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies ; état hors-ligne ou erreur, bandeau |
 | `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID », texte d'aide propre à iOS ou à Android sans biométrie), données, déconnexion, « Supprimer mon compte » et sa fenêtre de confirmation |
-| `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels ; un échec d'enregistrement affiche un toast et garde la saisie |
+| `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels ; un échec d'enregistrement affiche un toast et garde la saisie ; `testID` sur Nom du service et Prix (7.3) |
 | `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, ligne « Rappels », actions ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
 
 **Composants (`components/`)**
@@ -667,7 +667,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag » |
 | `permission-sheet.tsx` | feuilles « expliquer avant de demander » : « Ne rate plus aucun prélèvement » (rappels) et « Garde tes abonnements pour toi » (verrouillage) |
 | `lock-screen.tsx` | écran « Orbit est verrouillé », avec « Déverrouiller » |
-| `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? ») |
+| `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? ») ; `testID` `confirm-dialog-confirm` sur le bouton qui confirme (7.3) |
 | `toast.tsx` | le contexte des toasts et leur affichage animé ; `errorsOnly` pour n'afficher que les erreurs (formulaire) |
 | `load-failure.tsx` | `LoadFailure` (« Pas de connexion » ou « Impossible de charger tes abonnements. », avec « Réessayer ») et `OfflineBanner` (le bandeau), lus par VoiceOver et TalkBack dès qu'ils apparaissent |
 | `tab-bar.tsx` | la barre d'onglets du bas |
@@ -714,6 +714,14 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `seed-demo.sql` | les données du compte de démo |
 | `functions/delete-account/index.ts` | l'Edge Function qui supprime le compte de la personne qui l'appelle (4.5) |
 | `tests/delete-account-test.mjs` | le test à deux comptes de cette fonction, contre le vrai serveur (doc 17) |
+
+**Hors de `src/` : les tests**
+
+| Fichier | Rôle |
+| --- | --- |
+| `orbit/__tests__/*-test.ts` | tests unitaires des calculs de `lib/` (7.1) |
+| `orbit/__tests__/text-field-test.tsx`, `load-failure-test.tsx` | tests de composant : un champ affiche son erreur ; l'état hors-ligne et « Réessayer » (7.2) |
+| `orbit/.maestro/ajout-abonnement.yaml` | test de bout en bout : connexion, ajout, liste, suppression, piloté par Maestro (7.3) |
 
 **Réglages et fichiers ignorés**
 
@@ -1202,7 +1210,17 @@ La fiche détail suit le même chemin, avec sa propre fonction `load`. L'app ne 
 
 ## Partie 7 — Les tests
 
-Les fichiers de `orbit/__tests__/` vérifient les calculs de `lib/` sans lancer l'app. Ils utilisent **Jest** (via `jest-expo`).
+Orbit a trois sortes de tests, du plus petit au plus grand. Le détail est dans la doc 19.
+
+| Sorte | Vérifie | Outil | Où |
+| --- | --- | --- | --- |
+| Unitaire | une fonction seule, sans écran | Jest | `orbit/__tests__/*-test.ts` |
+| De composant | un morceau d'écran, sans téléphone | Jest + React Native Testing Library | `orbit/__tests__/*-test.tsx` |
+| De bout en bout | l'app entière, sur un simulateur, avec le vrai serveur | Maestro | `orbit/.maestro/` |
+
+### 7.1 Les tests unitaires
+
+Ils vérifient les calculs de `lib/` sans lancer l'app. Ils utilisent **Jest** (via `jest-expo`).
 
 ```ts
 // __tests__/billing-test.ts
@@ -1216,19 +1234,67 @@ it('repart du jour d’origine après un mois court (31 janvier → 31 mars)', (
 - `day(2026, 3, 1)` : la date du jour imposée, le 1er mars 2026. Elle est fixe, donc le test donne le même résultat demain.
 - `expect(A).toEqual(B)` : « je m'attends à ce que A soit égal à B ». Sinon, le test échoue et dit pourquoi.
 
-Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 149 tests, dans 11 fichiers (`reminders-test.ts` vérifie les dates, les textes et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage, `delete-account-test.ts` la suppression du compte, `network-test.ts` la différence entre hors-ligne et erreur serveur).
+Il y en a 149, dans 11 fichiers (`reminders-test.ts` vérifie les dates, les textes et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage, `delete-account-test.ts` la suppression du compte, `network-test.ts` la différence entre hors-ligne et erreur serveur).
 
 `delete-account-test.ts` remplace Supabase, les notifications et le carnet du téléphone par des **doublures** (`jest.mock`) : de fausses versions dont le test choisit les réponses. On vérifie ainsi, sans réseau, qu'un échec du serveur ne touche à rien sur le téléphone.
 
 Un autre test, `orbit/supabase/tests/delete-account-test.mjs`, parle au vrai serveur : il crée deux comptes jetables et vérifie que A ne peut pas supprimer B. Il se lance avec `node --env-file=.env supabase/tests/delete-account-test.mjs` (doc 17).
 
-Les trois vérifications faites à chaque étape :
+### 7.2 Les tests de composant
+
+Ils affichent un vrai composant d'Orbit dans un écran **en mémoire** (le *test renderer* : rien n'est dessiné, on obtient un arbre de boîtes et de textes), puis cherchent les éléments comme le ferait une personne. Outil : **React Native Testing Library**.
+
+```tsx
+// __tests__/load-failure-test.tsx
+const onRetry = jest.fn();
+const user = userEvent.setup();
+await render(<LoadFailure offline onRetry={onRetry} />, { wrapper: ThemeProvider });
+
+expect(screen.getByText('Pas de connexion')).toBeOnTheScreen();
+expect(screen.queryByText('Impossible de charger tes abonnements.')).not.toBeOnTheScreen();
+
+await user.press(screen.getByRole('button', { name: 'Réessayer' }));
+expect(onRetry).toHaveBeenCalledTimes(1);
+```
+
+- `jest.fn()` : une fonction espion, qui ne fait rien mais note chaque appel.
+- `userEvent.setup()` : un doigt simulé.
+- `await render(…, { wrapper: ThemeProvider })` : affiche le composant à l'intérieur du thème, comme dans l'app. `await` : l'affichage de React 19 se fait en plusieurs temps.
+- `getByText` cherche un texte et échoue s'il manque ; `queryByText` rend « rien » s'il manque, pour vérifier une absence avec `not`.
+- `getByRole('button', { name: 'Réessayer' })` : cherche un bouton par son nom, comme VoiceOver le voit.
+- `toHaveBeenCalledTimes(1)` : le rechargement a été demandé une fois.
+
+Le second fichier, `text-field-test.tsx`, vérifie que `TextField` affiche son aide, puis le message d'erreur à la place de l'aide. Les deux fichiers remplacent AsyncStorage par sa doublure, parce que le `ThemeProvider` y lit le thème.
+
+### 7.3 Le test de bout en bout
+
+**Maestro**, un programme du Mac, lit le scénario `orbit/.maestro/ajout-abonnement.yaml` et pilote l'app sur un simulateur : il touche, tape, et lit l'écran par les textes et les libellés d'accessibilité. Le scénario se déconnecte si besoin, se connecte avec un **compte de test dédié**, ajoute « Test Maestro » à 5 €, vérifie la ligne de la liste, puis le supprime.
+
+```yaml
+- tapOn:
+    id: "sign-in-email"
+- inputText: ${EMAIL}
+```
+
+- `tapOn` avec `id` : touche l'élément qui porte ce `testID`, une étiquette invisible posée dans le code.
+- `${EMAIL}` : un trou rempli au lancement (`maestro test -e EMAIL=…`). Aucun mot de passe n'est dans le dépôt.
+
+Cinq `testID` existent, là où le texte est ambigu : les champs E-mail, Mot de passe, Nom du service et Prix (le titre au-dessus porte le même texte que le champ), et le bouton de `ConfirmDialog` (le « Supprimer » de la fiche reste présent derrière la fenêtre). Lancement et pièges : doc 19, parties 7 et 8.
+
+Le scénario est passé en entier sur l'émulateur Android et sur le simulateur iOS. Sur iOS, il ferme d'abord la fenêtre système « Enregistrer le mot de passe ? » qui apparaît après la connexion.
+
+### 7.4 Les commandes
+
+Depuis `orbit/` :
 
 | Commande | Vérifie |
 | --- | --- |
 | `npx tsc --noEmit` | les types : pas de faute de champ ni de valeur du mauvais type |
 | `npx expo lint` | les règles de style de code et les erreurs fréquentes de React |
-| `npm test` | les calculs |
+| `npm test` | les calculs et les composants : 153 tests dans 13 fichiers |
+| `maestro test -e APP_ID=… -e EMAIL=… -e PASSWORD=… .maestro/ajout-abonnement.yaml` | le parcours complet, sur le simulateur ou l'émulateur, avec Metro lancé (doc 19, partie 8) |
+
+Les trois premières sont faites à chaque étape. La dernière demande un simulateur et le compte de test.
 
 ---
 
@@ -1268,6 +1334,7 @@ Les trois vérifications faites à chaque étape :
 | `flexShrink` | autorise un élément d'une rangée à rétrécir ; un texte passe alors à la ligne au lieu de déborder (ligne « Rappels » de la fiche) |
 | Fonction fléchée | fonction courte : `(x) => …` (1.3) |
 | Fil d'interface | partie de l'app qui dessine l'écran et suit le doigt, séparée du reste pour rester fluide (3.6) |
+| Fonction espion (`jest.fn()`) | fausse fonction qui ne fait rien mais note chaque appel (7.2) |
 | Fonction pure | fonction qui rend toujours le même résultat pour les mêmes ingrédients, sans rien toucher d'autre ; tous les calculs de `billing.ts` |
 | Groupe `( )` | dossier de routes qui n'apparaît pas dans l'adresse (3.4) |
 | Horodatage (`Date.now()`) | l'instant présent en millisecondes, pratique pour mesurer une durée (6.10) |
@@ -1277,6 +1344,7 @@ Les trois vérifications faites à chaque étape :
 | JSX | balises d'interface dans le code (2.2) |
 | `_layout.tsx` | cadre des écrans d'un dossier (3.4) |
 | Liste de diffusion (listeners) | écrans inscrits pour être prévenus d'une modification (6.5) |
+| Maestro | outil du Mac qui pilote l'app sur un simulateur en suivant un scénario (7.3) |
 | Modal | fenêtre posée par-dessus l'écran |
 | Module natif | code iOS ou Android appelé depuis JavaScript ; demande un build de développement (3.3) |
 | Opacité | à quel point un élément est visible : 1 entièrement, 0 invisible (mais il garde sa place) |
@@ -1288,7 +1356,9 @@ Les trois vérifications faites à chaque étape :
 | Promesse (`Promise`) | résultat qui arrivera plus tard (1.9) |
 | Props | réglages donnés à un composant (2.3) |
 | Redessiner (re-render) | React relance la fonction du composant quand son state change (2.5) |
-| Requête | question envoyée à la base (4.4) |
+| React Native Testing Library | bibliothèque des tests de composant : `render`, `screen`, `getByText`, `getByRole` (7.2) |
+| Requête | question envoyée à la base (4.4) ; dans un test de composant, recherche d'un élément (`getByText`, 7.2) |
+| Scénario (flow) | liste d'étapes que Maestro exécute dans l'app (7.3) |
 | RLS | règles de la base : chacune ne voit que ses lignes (4.3) |
 | Session | badge d'accès donné après la connexion (4.2) |
 | Stack / Tabs | pile d'écrans / onglets (3.4) |
@@ -1298,6 +1368,11 @@ Les trois vérifications faites à chaque étape :
 | `useAnimatedStyle` | style recalculé à chaque image à partir de valeurs partagées (3.6) |
 | Valeur partagée (`SharedValue`) | nombre lu et modifié à chaque image par le fil d'interface, pour les gestes et les animations (3.6) |
 | Type | description de la forme d'une valeur (1.4) |
+| Test unitaire / de composant / de bout en bout | vérifie une fonction seule / un morceau d'écran sans téléphone / l'app entière sur un simulateur (partie 7) |
+| `testID` | étiquette invisible posée sur un élément, pour que les outils de test le trouvent (7.3) |
+| Test renderer | moteur qui affiche les composants en mémoire, sans téléphone, pour les tests de composant (7.2) |
+| `userEvent` | doigt simulé des tests de composant : touche, tape (7.2) |
+| YAML | format de fichier texte en listes indentées ; celui des scénarios Maestro (7.3) |
 | `useEffectEvent` | fonction appelée depuis un effet, qui lit toujours les dernières valeurs (2.7, 6.10) |
 | `useRef` | mémoire qui ne redessine pas quand elle change ; lue avec `.current` (2.7) |
 | `user_metadata` | champ libre de la fiche du compte : prénom, nom, budget (4.2) |
@@ -1322,6 +1397,8 @@ Une présentation de l'architecture en deux minutes, dans cet ordre :
 
 11. **Le hors-ligne.** « Sans réseau, chaque écran de données affiche "Pas de connexion", distinct de l'erreur serveur. Une fonction pure testée, `loadView`, décide à partir de trois informations : a-t-on déjà des données, le chargement a-t-il échoué, a-t-on du réseau. Les données déjà affichées restent, avec un bandeau, et tout se recharge au retour du réseau grâce à `expo-network`. On ne garde rien sur le téléphone : la synchronisation est hors périmètre. » (6.12)
 
+12. **Les tests.** « Trois niveaux. 149 tests unitaires vérifient les calculs, comme l'échéance du 31 janvier qui tombe le 28 février puis le 31 mars. Deux tests de composant affichent un morceau d'écran sans téléphone : sans réseau, "Pas de connexion" s'affiche et "Réessayer" relance le chargement. Un test de bout en bout, avec Maestro, pilote la vraie app : connexion, ajout, liste, suppression, avec un compte de test dont le mot de passe n'est jamais dans le dépôt. » (partie 7, doc 19)
+
 Questions probables, et où trouver la réponse :
 
 - « Pourquoi ne pas stocker le total ? » → 2.5 et 6.4.
@@ -1333,6 +1410,7 @@ Questions probables, et où trouver la réponse :
 - « Orbit voit-elle mon visage ? Et si Face ID échoue ? » → 6.10.
 - « Où est la clé secrète ? Un compte peut-il supprimer celui d'un autre ? » → 4.5 et doc 17.
 - « Que se passe-t-il sans réseau ? Est-on déconnectée ? » → 4.2, 6.1 et 6.12.
+- « Quelle différence entre vos trois sortes de tests ? » → partie 7, et doc 19, partie 10.
 
 ---
 
@@ -1346,4 +1424,6 @@ Questions probables, et où trouver la réponse :
 - Face ID et empreinte (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/local-authentication/
 - Supabase, les Edge Functions sécurisées : https://supabase.com/docs/guides/functions/auth
 - Réseau, `expo-network` (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/network/
+- Tests de composant, React Native Testing Library : https://oss.callstack.com/react-native-testing-library/docs/start/quick-start
+- Tests de bout en bout, Maestro : https://docs.maestro.dev/get-started/supported-platform/react-native
 - TypeScript pour débuter (en anglais) : https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html

@@ -406,14 +406,16 @@ Le 27 nov. : `expo-network` choisi et validé (comparé à NetInfo), textes vali
 Exigence de la checklist : 3 tests unitaires (faits), 2 tests de composant, 1 test de bout en bout.
 Doc : `docs/19-tests.md`
 
-- [ ] Installer React Native Testing Library en `devDependencies`, d'après sa documentation et celle de `jest-expo`
-- [ ] Test de composant 1 : `TextField` affiche le message d'erreur reçu sous le champ
-- [ ] Test de composant 2 : le formulaire d'abonnement affiche « Indique un montant, par ex. 9,99. » quand on valide avec un prix vide (ou `Button` désactivé ne réagit pas au toucher, si le formulaire est trop lié à Supabase)
-- [ ] Installer Maestro (outil en ligne de commande, hors `package.json`) d'après sa documentation
-- [ ] Test de bout en bout `orbit/.maestro/ajout-abonnement.yaml` : ouvrir l'app, se connecter avec le compte de démo, ajouter un abonnement, le voir dans la liste
-- [ ] Commandes pour lancer chaque sorte de test notées dans la doc et le README
+- [x] Installer React Native Testing Library en `devDependencies`, d'après sa documentation et celle de `jest-expo`
+- [x] Test de composant 1 : `TextField` affiche le message d'erreur reçu sous le champ
+- [x] Test de composant 2 : `LoadFailure` affiche « Pas de connexion » sans réseau (l'erreur serveur sinon), et « Réessayer » relance le chargement (choisi à la place du formulaire, trop lié à Supabase)
+- [x] Installer Maestro (outil en ligne de commande, hors `package.json`) d'après sa documentation
+- [x] Test de bout en bout `orbit/.maestro/ajout-abonnement.yaml` : ouvrir l'app, se connecter avec un compte de test dédié (identifiants passés au lancement), ajouter un abonnement, le voir dans la liste, le supprimer ; passé sur le simulateur iOS et l'émulateur Android
+- [x] Commandes pour lancer chaque sorte de test notées dans la doc et le README
 
 Terminé quand : `npm test` passe avec les tests de composant, et le scénario Maestro passe sur un simulateur ou un émulateur.
+
+Le 30 nov. : `@testing-library/react-native` 14.1 et `test-renderer` 1.3 (la ligne de React 19.3) installés. Composants validés : `TextField` et `LoadFailure`. 4 cas de test ; celui de l’erreur de `TextField` échoue bien quand on casse le composant exprès ; `tsc`, lint et 153 tests passent. Scénario Maestro écrit, avec cinq `testID` (champs de connexion et du formulaire, bouton de `ConfirmDialog`) ; compte de test dédié validé à la place du compte de démo. Premier essai sur le simulateur iOS : connexion réussie, puis « Element not found » sur le champ Nom du service, touché pendant l’animation de la modale ; attentes ajoutées avant le formulaire et avant « Supprimer ». Scénario réussi ensuite sur le simulateur iOS. Émulateur Android : échec sur `sign-in-email`, l'app installée étant le build Release de l'étape 18, sans les `testID` ; build de développement réinstallé ; nouvel échec, cette fois sur « Profil » : Expo Go, ouvert en arrière-plan, a pris le premier plan pendant la relance et trompé la première attente. Condition de déconnexion rendue positive (« Profil » visible) ; Expo Go à fermer avant le test. Android réussi en entier. iOS : la fenêtre système « Enregistrer le mot de passe ? » recouvrait le formulaire ; le scénario la ferme avec « Plus tard », en cherchant son titre avec `.*` (espace insécable avant « ? »). iOS réussi en entier ensuite. Scénario passé sur l'émulateur Android et le simulateur iOS.
 
 ## 20 — F11 Présentation, F12 Lancement et animations
 

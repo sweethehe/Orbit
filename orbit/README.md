@@ -54,3 +54,16 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+## Tests
+
+Depuis `orbit/` :
+
+- Tests unitaires et de composant (Jest, React Native Testing Library) : `npm test`
+- Test de bout en bout (Maestro, à installer à part : `curl -fsSL "https://get.maestro.mobile.dev" | bash`), avec Metro lancé et l'app installée sur le simulateur ou l'émulateur, et un compte de test dédié :
+
+  ```bash
+  maestro test -e APP_ID=com.its-enoraaa.orbit -e EMAIL="$EMAIL" -e PASSWORD="$PASSWORD" .maestro/ajout-abonnement.yaml
+  ```
+
+  Sur Android : `APP_ID=com.itsenoraaa.orbit`. Détail et pièges : `docs/19-tests.md`.
