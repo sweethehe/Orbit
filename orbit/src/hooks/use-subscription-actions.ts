@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import { useToast } from '@/components/toast';
+import { checkOffline } from '@/hooks/use-network';
 import { reminder } from '@/lib/billing';
 import { buildExamples, EXAMPLE_TAGS } from '@/lib/examples';
 import {
@@ -11,16 +12,20 @@ import {
   setSubscriptionPaused,
 } from '@/lib/subscriptions';
 import { createTags } from '@/lib/tags';
-import { deletedMessage, ERROR_MESSAGE, pausedMessage, resumedMessage } from '@/lib/toast-messages';
+import { deletedMessage, failureMessage, pausedMessage, resumedMessage } from '@/lib/toast-messages';
 import type { Subscription, Tag } from '@/types/database';
 
 // Pause, reprise et suppression, chacune avec son toast et son « Annuler ».
-// En cas d'échec, l'écran ne change pas et un toast propose « Réessayer ».
+// En cas d'échec, l'écran ne change pas et un toast propose « Réessayer » ;
+// sans réseau, le toast le dit.
 export function useSubscriptionActions() {
   const { showToast } = useToast();
 
   const failed = useCallback(
-    (retry: () => void) => showToast({ message: ERROR_MESSAGE, error: true, action: { label: 'Réessayer', onPress: retry } }),
+    async (retry: () => void) => {
+      const offline = await checkOffline();
+      showToast({ message: failureMessage(offline), error: true, action: { label: 'Réessayer', onPress: retry } });
+    },
     [showToast],
   );
 

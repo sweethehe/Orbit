@@ -126,6 +126,8 @@ export const size = {
   field: 52,
   search: 48, // champ « Rechercher un abonnement »
   emptyBubble: 72, // rond des états « aucun résultat »
+  stateIcon: 56, // icône de l'état « Pas de connexion »
+  bannerIcon: 18, // icône du bandeau « Pas de connexion »
   toast: 60, // hauteur minimale d'un toast
   swipeAction: 96, // largeur des panneaux « Supprimer » et « Pause » d'une ligne glissée
   dialogAction: 48, // boutons Annuler / Supprimer d'une fenêtre de confirmation

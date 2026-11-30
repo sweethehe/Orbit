@@ -59,9 +59,10 @@ export function useToast(): ToastContextValue {
 }
 
 // Chaque écran place le toast où il ne cache rien : au-dessus de la barre d'onglets, ou des boutons de la fiche.
-export function ToastHost({ bottom }: { bottom: number }) {
+// errorsOnly : le formulaire ne montre que ses échecs ; le toast de réussite s'affiche sur l'accueil, où il revient.
+export function ToastHost({ bottom, errorsOnly = false }: { bottom: number; errorsOnly?: boolean }) {
   const { toast, hideToast } = useToast();
-  if (!toast) return null;
+  if (!toast || (errorsOnly && !toast.error)) return null;
   // key : un nouveau toast recrée la carte, ce qui relance la barre des 5 secondes depuis le début.
   return <ToastCard key={toast.id} toast={toast} bottom={bottom} onHide={hideToast} />;
 }

@@ -13,6 +13,7 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { HomeSkeleton } from '@/components/home-skeleton';
+import { LoadFailure, OfflineBanner } from '@/components/load-failure';
 import { OrbitIllustration } from '@/components/orbit-illustration';
 import { SearchField } from '@/components/search-field';
 import { SwipeableRow } from '@/components/swipeable-row';
@@ -37,7 +38,7 @@ type ListItem = { kind: 'row'; subscription: SubscriptionWithTag } | { kind: 'pa
 
 export default function HomeScreen() {
   const { colors } = useTheme();
-  const { subscriptions, tags, isLoading, error, refresh } = useSubscriptions();
+  const { subscriptions, tags, view, offlineBanner, refresh } = useSubscriptions();
   const [refreshing, setRefreshing] = useState(false);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -104,23 +105,15 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.surface }]}>
-      {isLoading ? (
+      {view === 'loading' ? (
         <View style={styles.padded}>
           {header}
           <HomeSkeleton />
         </View>
-      ) : error ? (
+      ) : view === 'offline' || view === 'error' ? (
         <View style={styles.padded}>
           {header}
-          <View role="alert" style={styles.centered}>
-            <AppText variant="titleMd" style={styles.centeredText}>
-              {error}
-            </AppText>
-            <AppText color={colors.inkMuted} style={styles.centeredText}>
-              Vérifie ta connexion internet, puis réessaie.
-            </AppText>
-            <Button label="Réessayer" onPress={refresh} />
-          </View>
+          <LoadFailure offline={view === 'offline'} onRetry={refresh} />
         </View>
       ) : (
         <FlatList
@@ -150,6 +143,7 @@ export default function HomeScreen() {
           ListHeaderComponent={
             <View style={styles.header}>
               {header}
+              {offlineBanner ? <OfflineBanner /> : null}
               <TotalCard subscriptions={subscriptions} budget={budget} onSetBudget={() => router.navigate('/profile')} />
               {savings > 0 ? (
                 <View style={[styles.savings, { backgroundColor: colors.limeSoft }]}>
@@ -321,14 +315,6 @@ const styles = StyleSheet.create({
   padded: {
     flex: 1,
     paddingHorizontal: space[5],
-  },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space[3],
-    paddingHorizontal: space[6],
-    paddingBottom: space[8],
   },
   centeredText: {
     textAlign: 'center',

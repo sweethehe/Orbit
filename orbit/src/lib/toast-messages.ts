@@ -6,6 +6,12 @@ type Sub = Pick<Subscription, 'name' | 'price' | 'billing_cycle' | 'start_date' 
 // Textes du tableau « Messages de confirmation » du cahier des charges.
 // Le « · » sépare le titre du toast de sa deuxième ligne.
 export const ERROR_MESSAGE = 'Ça n’a pas marché, réessaie.';
+export const OFFLINE_MESSAGE = 'Pas de connexion · Rien n’a été enregistré, réessaie une fois connecté.';
+
+// Un échec sans réseau le dit, pour que l'utilisatrice sache quoi faire avant de réessayer.
+export function failureMessage(offline: boolean): string {
+  return offline ? OFFLINE_MESSAGE : ERROR_MESSAGE;
+}
 
 const inTrial = (sub: Sub, today: Date) => reminder(sub, today).trial;
 const due = (sub: Sub, today: Date) => formatShortDate(nextBillingDate(sub, today));

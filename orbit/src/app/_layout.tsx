@@ -10,8 +10,10 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { LoadFailure } from '@/components/load-failure';
 import { SessionProvider, useSession } from '@/hooks/use-session';
 import { ThemeProvider, useTheme } from '@/hooks/use-theme';
 
@@ -31,7 +33,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session, isLoading } = useSession();
+  const { session, isLoading, waitingForNetwork, retrySession } = useSession();
   const { colors, scheme, isLoaded: themeLoaded } = useTheme();
   const [fontsLoaded, fontsError] = useFonts({
     SpaceGrotesk_600SemiBold,
@@ -53,9 +55,21 @@ function RootNavigator() {
     return null;
   }
 
+  const statusBar = <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
+
+  // Ouverte sans réseau, la session ne peut pas être vérifiée : ni Connexion, ni l'app, jusqu'au retour du réseau.
+  if (waitingForNetwork) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.surface }}>
+        {statusBar}
+        <LoadFailure offline onRetry={retrySession} />
+      </View>
+    );
+  }
+
   return (
     <>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {statusBar}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(app)" />

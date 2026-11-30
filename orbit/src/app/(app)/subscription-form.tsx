@@ -14,7 +14,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { SubscriptionIcon } from '@/components/subscription-icon';
 import { TagSheet } from '@/components/tag-sheet';
 import { TextField } from '@/components/text-field';
-import { useToast } from '@/components/toast';
+import { ToastHost, useToast } from '@/components/toast';
 import { firstFreeTagColor, fonts, radius, size, space, tagColor } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { useReminders } from '@/hooks/use-reminders';
@@ -55,7 +55,7 @@ export default function SubscriptionFormScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const editing = Boolean(id);
   const { showToast } = useToast();
-  const { undo } = useSubscriptionActions();
+  const { undo, failed } = useSubscriptionActions();
   const { budget } = useProfile();
   const { offerAfterFirstAdd } = useReminders();
 
@@ -134,7 +134,6 @@ export default function SubscriptionFormScreen() {
     if (nameError || priceError || websiteError || manageUrlError || price === null) return;
 
     setSubmitting(true);
-    setFormError(null);
     const input = {
       name: name.trim(),
       price,
@@ -158,9 +157,10 @@ export default function SubscriptionFormScreen() {
         if (subscriptions.length === 0) offerAfterFirstAdd();
       }
       router.back();
-    } catch (error) {
-      setFormError(error instanceof Error ? error.message : String(error));
+    } catch {
+      // Le formulaire reste ouvert avec ce qui a été saisi.
       setSubmitting(false);
+      failed(handleSubmit);
     }
   }
 
@@ -182,6 +182,7 @@ export default function SubscriptionFormScreen() {
         </Pressable>
       </View>
 
+      <View style={styles.body}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.group}>
           <TextField
@@ -347,6 +348,9 @@ export default function SubscriptionFormScreen() {
           </AppText>
         ) : null}
       </ScrollView>
+      {/* Juste au-dessus du bouton d'enregistrement, sans cacher le champ en cours. */}
+      <ToastHost bottom={space[3]} errorsOnly />
+      </View>
 
       <View
         style={[
@@ -393,6 +397,9 @@ export default function SubscriptionFormScreen() {
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+  },
+  body: {
     flex: 1,
   },
   handle: {

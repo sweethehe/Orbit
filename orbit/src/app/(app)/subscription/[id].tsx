@@ -10,9 +10,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { LoadFailure, OfflineBanner } from '@/components/load-failure';
 import { SubscriptionIcon } from '@/components/subscription-icon';
 import { ToastHost } from '@/components/toast';
 import { fonts, radius, size, space, tagColor } from '@/constants/theme';
+import { useOnReconnect } from '@/hooks/use-network';
 import { useProfile } from '@/hooks/use-profile';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
@@ -28,6 +30,7 @@ import {
   trialProgress,
   upcomingBillingDates,
 } from '@/lib/billing';
+import { loadView } from '@/lib/network';
 import { remindersLabel } from '@/lib/reminders';
 import { fetchSubscription, onSubscriptionsChange, type SubscriptionWithTag } from '@/lib/subscriptions';
 import { deleteConfirmation } from '@/lib/toast-messages';
@@ -43,11 +46,12 @@ export default function SubscriptionDetailScreen() {
   const { budget } = useProfile();
   const reminders = useReminders();
   const [subscription, setSubscription] = useState<SubscriptionWithTag | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { togglePause, remove } = useSubscriptionActions();
 
+  // Pas de vérification du réseau ici, pour la même raison que dans useSubscriptions.
   const load = useCallback(async () => {
     try {
       const found = await fetchSubscription(id);
@@ -57,9 +61,9 @@ export default function SubscriptionDetailScreen() {
         return;
       }
       setSubscription(found);
-      setError(null);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught));
+      setFailed(false);
+    } catch {
+      setFailed(true);
     }
   }, [id]);
 
@@ -72,6 +76,9 @@ export default function SubscriptionDetailScreen() {
 
   // Recharge aussi après une pause, une reprise ou un « Annuler » de toast.
   useEffect(() => onSubscriptionsChange(load), [load]);
+
+  const offline = useOnReconnect(load);
+  const { view, banner } = loadView({ loaded: subscription !== null, failed, offline });
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
@@ -109,14 +116,7 @@ export default function SubscriptionDetailScreen() {
     return (
       <SafeAreaView edges={['top']} style={[styles.screen, styles.padded, { backgroundColor: colors.surface }]}>
         {topBar}
-        {error ? (
-          <View role="alert" style={styles.centered}>
-            <AppText variant="titleMd" style={styles.centeredText}>
-              {error}
-            </AppText>
-            <Button label="Réessayer" onPress={load} />
-          </View>
-        ) : null}
+        {view === 'offline' || view === 'error' ? <LoadFailure offline={view === 'offline'} onRetry={load} /> : null}
       </SafeAreaView>
     );
   }
@@ -161,6 +161,7 @@ export default function SubscriptionDetailScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top, paddingBottom: size.listBottom + insets.bottom }]}
         showsVerticalScrollIndicator={false}>
         {topBar}
+        {banner ? <OfflineBanner /> : null}
 
         <View
           accessible
@@ -365,15 +366,6 @@ const styles = StyleSheet.create({
   },
   muted: {
     opacity: 0.7,
-  },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space[3],
-  },
-  centeredText: {
-    textAlign: 'center',
   },
   topBar: {
     height: 60,

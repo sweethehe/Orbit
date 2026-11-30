@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
+import { useOnReconnect } from '@/hooks/use-network';
+import { loadView } from '@/lib/network';
 import { fetchSubscriptions, onSubscriptionsChange, type SubscriptionWithTag } from '@/lib/subscriptions';
 import { fetchTags } from '@/lib/tags';
 import type { Tag } from '@/types/database';
@@ -10,19 +12,21 @@ import type { Tag } from '@/types/database';
 export function useSubscriptions() {
   const [subscriptions, setSubscriptions] = useState<SubscriptionWithTag[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
+  // Pas de vérification du réseau ici : loadView affiche « Pas de connexion » dès que useOnReconnect
+  // le sait, sans attendre la fin des nouvelles tentatives de supabase-js. Une seconde vérification
+  // pourrait contredire la première pendant que le réseau revient, et faire croire à une erreur serveur.
   const refresh = useCallback(async () => {
     try {
       const [nextSubscriptions, nextTags] = await Promise.all([fetchSubscriptions(), fetchTags()]);
       setSubscriptions(nextSubscriptions);
       setTags(nextTags);
-      setError(null);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught));
-    } finally {
-      setIsLoading(false);
+      setLoaded(true);
+      setFailed(false);
+    } catch {
+      setFailed(true);
     }
   }, []);
 
@@ -35,5 +39,8 @@ export function useSubscriptions() {
   // Recharge aussi après une modification faite ailleurs (un « Annuler » de toast, la fiche détail…).
   useEffect(() => onSubscriptionsChange(refresh), [refresh]);
 
-  return { subscriptions, tags, isLoading, error, refresh };
+  const offline = useOnReconnect(refresh);
+  const { view, banner } = loadView({ loaded, failed, offline });
+
+  return { subscriptions, tags, view, offlineBanner: banner, refresh };
 }

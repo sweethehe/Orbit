@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { LoadFailure, OfflineBanner } from '@/components/load-failure';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TagRing } from '@/components/tag-ring';
 import { fonts, radius, space, tagColor } from '@/constants/theme';
@@ -30,7 +31,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count >
 
 export default function StatisticsScreen() {
   const { colors } = useTheme();
-  const { subscriptions, isLoading, error, refresh } = useSubscriptions();
+  const { subscriptions, view, offlineBanner, refresh } = useSubscriptions();
   const [period, setPeriod] = useState<Period>('month');
   // Mois ou Année : tous les montants sont multipliés par 12 en Année, les pourcentages ne changent pas.
   const factor = period === 'year' ? 12 : 1;
@@ -67,7 +68,7 @@ export default function StatisticsScreen() {
   );
 
   let body;
-  if (isLoading) {
+  if (view === 'loading') {
     body = (
       <View aria-busy style={styles.content}>
         {[160, 300, 64].map((height) => (
@@ -75,18 +76,8 @@ export default function StatisticsScreen() {
         ))}
       </View>
     );
-  } else if (error) {
-    body = (
-      <View role="alert" style={styles.centered}>
-        <AppText variant="titleMd" style={styles.centeredText}>
-          {error}
-        </AppText>
-        <AppText color={colors.inkMuted} style={styles.centeredText}>
-          Vérifie ta connexion internet, puis réessaie.
-        </AppText>
-        <Button label="Réessayer" onPress={refresh} />
-      </View>
-    );
+  } else if (view === 'offline' || view === 'error') {
+    body = <LoadFailure offline={view === 'offline'} onRetry={refresh} />;
   } else if (breakdown.length === 0) {
     // Aucun abonnement qui coûte quelque chose ce mois-ci (aucun, ou tous en pause ou en essai).
     body = (
@@ -219,6 +210,11 @@ export default function StatisticsScreen() {
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.surface }]}>
       {header}
+      {offlineBanner ? (
+        <View style={styles.banner}>
+          <OfflineBanner />
+        </View>
+      ) : null}
       {body}
     </SafeAreaView>
   );
@@ -244,6 +240,9 @@ const styles = StyleSheet.create({
   },
   period: {
     width: 168,
+  },
+  banner: {
+    paddingHorizontal: space[5],
   },
   content: {
     gap: space[3],

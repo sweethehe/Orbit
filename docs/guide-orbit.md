@@ -2,13 +2,13 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 17b (corrections après les tests sur appareil, 27 nov.).
+Dernière mise à jour : après l'étape 18 (état hors-ligne, 27 nov.).
 
 ---
 
 ## Comment lire ce guide
 
-Les docs numérotées (`00-mise-en-place` à `17b-corrections-appareil`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
+Les docs numérotées (`00-mise-en-place` à `18-hors-ligne`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
 
 Ce guide montre l'**état actuel**. Il est mis à jour à chaque étape. Quand le code change, ce guide change avec lui.
 
@@ -334,12 +334,12 @@ Les fonctions qui commencent par `use` (`useState`, `useEffect`, `useTheme`…) 
 
 Deux règles : on ne les appelle qu'à l'intérieur d'un composant ou d'un autre hook, et toujours tout en haut, jamais dans un `if`.
 
-On peut fabriquer ses propres hooks en regroupant d'autres hooks. Orbit en a sept, dans `src/hooks/`. Par exemple `useSubscriptions()` charge les abonnements et les tags, et rend `{ subscriptions, tags, isLoading, error, refresh }`. Trois écrans l'utilisent sans réécrire le chargement.
+On peut fabriquer ses propres hooks en regroupant d'autres hooks. Orbit en a huit, dans `src/hooks/`. Par exemple `useSubscriptions()` charge les abonnements et les tags, et rend `{ subscriptions, tags, view, offlineBanner, refresh }`. Trois écrans l'utilisent sans réécrire le chargement.
 
 Deux autres hooks de React apparaissent dans le code :
 
 - `useCallback(fonction, [liste])` : garde la même fonction d'un dessin à l'autre, au lieu d'en recréer une. Utile quand un effet dépend de cette fonction, sinon l'effet se relancerait à chaque dessin.
-- `useRef(valeur)` : une mémoire qui **ne redessine pas** quand elle change. Orbit s'en sert pour retenir la ligne glissée ouverte (`openRow`), le minuteur d'un toast, ou l'heure du départ en arrière-plan (`backgroundAt`, 6.10). On lit et on change la valeur avec `.current`.
+- `useRef(valeur)` : une mémoire qui **ne redessine pas** quand elle change. Orbit s'en sert pour retenir la ligne glissée ouverte (`openRow`), le minuteur d'un toast, l'heure du départ en arrière-plan (`backgroundAt`, 6.10), ou l'état du réseau d'avant (`wasOffline`, 6.12). On lit et on change la valeur avec `.current`.
 - `useEffectEvent(fonction)` : fabrique une fonction qu'on appelle seulement depuis un effet, ou depuis un écouteur installé par un effet. Elle lit toujours les dernières valeurs du composant, sans être mise dans la liste `[…]` de l'effet. Orbit s'en sert pour lancer Face ID tout seul (`promptOnce`, 6.10).
 
 ### 2.8 Le contexte : partager une valeur avec toute l'app
@@ -497,6 +497,19 @@ Analogie : un tableau d'affichage mis à jour 60 fois par seconde, que les style
 
 ---
 
+### 3.7 Savoir si le téléphone a du réseau : `expo-network`
+
+Le module `expo-network` (installé à l'étape 18) répond à deux questions : le téléphone est-il **branché** à un réseau (`isConnected`), et ce réseau mène-t-il à **internet** (`isInternetReachable`) ? Sur iPhone, la documentation précise que la deuxième réponse est toujours la même que la première.
+
+Orbit l'utilise de deux façons :
+
+- `getNetworkStateAsync()` : une question ponctuelle, « là, maintenant ? ». Enveloppée dans `checkOffline()` (`hooks/use-network.ts`).
+- `addNetworkStateListener()` : installe un **écouteur**. Analogie : s'inscrire pour recevoir un SMS quand un colis arrive, au lieu d'aller voir la boîte aux lettres. Chaque changement du réseau est signalé.
+
+Sur le simulateur iOS, l'écouteur a signalé la coupure mais pas le retour du réseau (test du 30 nov., doc 18). Tant qu'on est hors-ligne, Orbit repose donc la question toutes les 3 secondes. Les deux façons sont réunies dans le hook `useOnReconnect` (`hooks/use-network.ts`).
+
+C'est un module natif : il a fallu refaire le build de développement (3.3). Expo Go le contient déjà.
+
 ## Partie 4 — Supabase
 
 Orbit ne garde pas les abonnements sur le téléphone. Ils sont sur un serveur, chez **Supabase**. C'est ce qui permet de retrouver ses données sur un autre téléphone.
@@ -524,6 +537,8 @@ Le fichier `src/types/database.ts` recopie la forme de ces tables en TypeScript.
 Supabase gère aussi les **comptes** (Auth) : inscription, connexion, mot de passe.
 
 Après la connexion, Supabase donne une **session** : un badge d'accès qui prouve qui on est. L'app le garde sur le téléphone (dans AsyncStorage), donc on reste connectée en rouvrant l'app.
+
+**Sans réseau, la session reste.** Supabase renouvelle le badge environ toutes les heures. S'il n'y arrive pas faute de réseau, il garde la session et réessaiera plus tard. Un seul cas demandait de l'aide : l'app ouverte sans réseau avec un badge déjà expiré. Supabase répond alors « pas de session », alors qu'elle est toujours gardée. Orbit affiche « Pas de connexion » au lieu de Connexion, et redemande la session au retour du réseau (6.1, doc 18).
 
 Le prénom, le nom et le budget ne sont pas dans une table. Ils sont rangés dans la fiche du compte, dans un champ libre nommé **`user_metadata`**. On les lit avec `useProfile()` et on les change avec `updateProfile()` (partie 6.8).
 
@@ -559,6 +574,8 @@ const { data, error } = await supabase
 ```
 
 La réponse contient toujours deux champs : `data` (le résultat) et `error` (le problème, ou `null`). Chaque fonction de `lib/` vérifie `error` et lance une alarme avec un message en français si besoin.
+
+**Sans réseau**, une lecture (`select`) n'échoue pas tout de suite : `supabase-js` réessaie 3 fois, après 1 s, 2 s, puis 4 s. Une écriture (`insert`, `update`, `delete`) n'est pas réessayée. L'écran n'attend pas ces 7 secondes : il affiche « Pas de connexion » dès que le téléphone signale la coupure (6.12).
 
 `SELECT_WITH_TAG` vaut `'*, tag:tags(id, name, color)'` : « toutes les colonnes, plus le tag relié, rangé dans un champ `tag` ». En une seule requête, chaque abonnement arrive avec le nom et la couleur de son tag.
 
@@ -620,16 +637,16 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 
 | Fichier | Rôle |
 | --- | --- |
-| `_layout.tsx` | cadre racine : polices, écran de démarrage, thème, session, garde connecté / pas connecté |
+| `_layout.tsx` | cadre racine : polices, écran de démarrage, thème, session, garde connecté / pas connecté ; « Pas de connexion » quand la session ne peut pas être vérifiée sans réseau |
 | `sign-in.tsx` | écran Connexion ; après une suppression du compte, l'encadré « Ton compte a été supprimé. » |
 | `sign-up.tsx` | écran Inscription (prénom, nom, e-mail, mot de passe) |
 | `(app)/_layout.tsx` | pile des écrans connectés, `LockProvider`, `ToastProvider` et `RemindersProvider` |
 | `(app)/(tabs)/_layout.tsx` | les trois onglets, avec la barre `TabBar` |
-| `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste, gestes, « + » |
-| `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies |
+| `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste, gestes, « + » ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
+| `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies ; état hors-ligne ou erreur, bandeau |
 | `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID », texte d'aide propre à iOS ou à Android sans biométrie), données, déconnexion, « Supprimer mon compte » et sa fenêtre de confirmation |
-| `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels |
-| `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, ligne « Rappels », actions |
+| `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels ; un échec d'enregistrement affiche un toast et garde la saisie |
+| `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, ligne « Rappels », actions ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
 
 **Composants (`components/`)**
 
@@ -651,7 +668,8 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `permission-sheet.tsx` | feuilles « expliquer avant de demander » : « Ne rate plus aucun prélèvement » (rappels) et « Garde tes abonnements pour toi » (verrouillage) |
 | `lock-screen.tsx` | écran « Orbit est verrouillé », avec « Déverrouiller » |
 | `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? ») |
-| `toast.tsx` | le contexte des toasts et leur affichage animé |
+| `toast.tsx` | le contexte des toasts et leur affichage animé ; `errorsOnly` pour n'afficher que les erreurs (formulaire) |
+| `load-failure.tsx` | `LoadFailure` (« Pas de connexion » ou « Impossible de charger tes abonnements. », avec « Réessayer ») et `OfflineBanner` (le bandeau), lus par VoiceOver et TalkBack dès qu'ils apparaissent |
 | `tab-bar.tsx` | la barre d'onglets du bas |
 | `home-skeleton.tsx` | formes grises pendant le chargement |
 | `orbit-illustration.tsx` | dessin de l'état vide |
@@ -661,10 +679,11 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | Fichier | Rend |
 | --- | --- |
 | `use-theme.tsx` | les couleurs du thème courant, et la préférence Auto / Clair / Sombre (remise sur Auto après une suppression du compte) |
-| `use-session.tsx` | la session (qui est connecté) |
+| `use-session.tsx` | la session (qui est connecté) ; attend le réseau si elle ne peut pas être vérifiée à l'ouverture |
 | `use-profile.ts` | prénom, nom, e-mail, date d'inscription, budget |
-| `use-subscriptions.ts` | abonnements et tags, rechargés quand il le faut |
-| `use-subscription-actions.ts` | pause, reprise, suppression, exemples, vider la liste, chacun avec son toast |
+| `use-subscriptions.ts` | abonnements et tags, rechargés quand il le faut (et au retour du réseau) ; ce que l'écran doit afficher (`view`, `offlineBanner`) |
+| `use-network.ts` | `checkOffline` (est-on hors-ligne maintenant ?) et `useOnReconnect` (prévenir au retour du réseau) |
+| `use-subscription-actions.ts` | pause, reprise, suppression, exemples, vider la liste, chacun avec son toast ; `failed`, le toast d'échec, qui dit s'il manquait le réseau |
 | `use-reminders.tsx` | réglages des rappels, permission, reprogrammation des notifications, feuille d'explication, ouverture d'un écran quand on touche une notification |
 | `use-lock.tsx` | verrouillage : préférence, biométrie disponible, verrouillage au lancement et après 30 s en arrière-plan, Face ID lancé tout seul une fois par verrouillage, écran verrouillé |
 
@@ -680,7 +699,8 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `statistics.ts` | calculs de l'écran Statistiques |
 | `search.ts` | recherche sans tenir compte des accents ni des majuscules, et filtre par tag |
 | `validation.ts` | vérification de chaque champ, avec le message d'erreur |
-| `toast-messages.ts` | les textes des toasts et des confirmations |
+| `toast-messages.ts` | les textes des toasts et des confirmations ; `failureMessage` choisit le toast d'échec avec ou sans réseau |
+| `network.ts` | `isOffline` (lire l'état du réseau) et `loadView` (ce que montre un écran de données : chargement, contenu, hors-ligne ou erreur, et le bandeau) |
 | `examples.ts` | les 7 abonnements d'exemple et leurs 5 tags |
 | `reminders.ts` | calcul des notifications (dates, regroupement, textes, limite de 64), ligne « Rappels » de la fiche, moment de proposer la feuille |
 | `notifications.ts` | dialogue avec le téléphone : canal Android, permission, programmation dans une file d'attente |
@@ -699,7 +719,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 
 | Fichier | Rôle |
 | --- | --- |
-| `orbit/app.json` | réglages de l'app : nom, icônes, plugins ; identifiants `ios.bundleIdentifier` (`com.its-enoraaa.orbit`) et `android.package` (`com.itsenoraaa.orbit`, sans tiret, interdit sur Android), autorisations d'empreinte Android |
+| `orbit/app.json` | réglages de l'app : nom, icônes, plugins ; pas de `web.output` (la valeur `server` du modèle faisait échouer les builds Release, doc 18) ; identifiants `ios.bundleIdentifier` (`com.its-enoraaa.orbit`) et `android.package` (`com.itsenoraaa.orbit`, sans tiret, interdit sur Android), autorisations d'empreinte Android |
 | `orbit/.gitignore` | fichiers que git ignore dans `orbit/` : `node_modules/`, `.env`, dossiers `ios/` et `android/` régénérés |
 | `.gitignore` (racine) | ignore `.idea/`, les réglages personnels d'Android Studio |
 
@@ -762,6 +782,22 @@ if (!ready) {
 
    `!!session` transforme la session en vrai / faux : « quelqu'un est connecté ». Connectée, tu arrives sur `(app)`, donc sur l'onglet Abonnements. Sinon, sur Connexion.
 
+   Juste avant, un cas particulier : l'app ouverte **sans réseau** avec un badge de session expiré. Supabase ne peut pas le renouveler et annonce « pas de session ». `SessionProvider` vérifie alors le réseau, et met `waitingForNetwork` à vrai. Le cadre montre l'état hors-ligne au lieu de Connexion :
+
+```tsx
+// app/_layout.tsx
+if (waitingForNetwork) {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      {statusBar}
+      <LoadFailure offline onRetry={retrySession} />
+    </View>
+  );
+}
+```
+
+   Au retour du réseau (ou au toucher de « Réessayer »), `retrySession` redemande la session à Supabase : si elle revient, l'Accueil ; sinon, Connexion (doc 18, partie 4.7).
+
 6. Côté connecté, `(app)/_layout.tsx` pose d'abord `LockProvider`. Il lit la préférence du verrouillage avant de dessiner quoi que ce soit : s'il est activé, l'écran « Orbit est verrouillé » s'affiche avant l'accueil (6.10).
 
 ### 6.2 … on se connecte
@@ -803,7 +839,25 @@ const [nextSubscriptions, nextTags] = await Promise.all([fetchSubscriptions(), f
 
    `Promise.all` lance les deux requêtes ensemble et attend les deux réponses. C'est plus rapide que l'une après l'autre.
 
-3. Pendant l'attente, `isLoading` est vrai : l'écran montre `HomeSkeleton`, des formes grises. En cas d'erreur, il montre le message et « Réessayer ».
+3. Le hook dit à l'écran quoi montrer, avec `view` :
+
+```tsx
+// app/(app)/(tabs)/index.tsx
+{view === 'loading' ? (
+  <View style={styles.padded}>
+    {header}
+    <HomeSkeleton />
+  </View>
+) : view === 'offline' || view === 'error' ? (
+  <View style={styles.padded}>
+    {header}
+    <LoadFailure offline={view === 'offline'} onRetry={refresh} />
+  </View>
+) : (
+  <FlatList ...
+```
+
+   `'loading'` : les formes grises de `HomeSkeleton`. `'offline'` : « Pas de connexion ». `'error'` : « Impossible de charger tes abonnements. ». Sinon, la liste. Le choix est fait par `loadView` (6.12).
 4. Les données arrivent. L'écran calcule, à chaque dessin :
 
 ```tsx
@@ -817,7 +871,7 @@ const visible = filterSubscriptions(sortSubscriptions(subscriptions), activeTag?
 
 5. L'écran fabrique la liste à afficher, avec l'intertitre « Abonnements en pause (2) » glissé avant le premier en pause.
 6. La `FlatList` dessine :
-   - en haut (`ListHeaderComponent`) : la date, le titre, `TotalCard`, le bandeau d'économies, la recherche, les puces de tags ;
+   - en haut (`ListHeaderComponent`) : la date, le titre, le bandeau « Pas de connexion » s'il le faut (`offlineBanner`), `TotalCard`, le bandeau d'économies, la recherche, les puces de tags ;
    - chaque ligne avec `SwipeableRow`, qui contient `SubscriptionRow` ;
    - si la liste est vide (`ListEmptyComponent`) : selon le cas, « Aucun abonnement pour … », « Aucun abonnement dans Musique », ou l'état vide « Rien en orbite pour l'instant » avec « Essayer avec des exemples ».
 
@@ -832,6 +886,7 @@ useEffect(() => onSubscriptionsChange(refresh), [refresh]);
 
 - `useFocusEffect` : chaque fois que l'écran redevient visible (retour du formulaire, changement d'onglet).
 - `onSubscriptionsChange` : chaque fois qu'une modification est faite, où que ce soit (partie 6.5).
+- `useOnReconnect(refresh)` : quand le réseau revient après une coupure (6.12).
 
 ### 6.4 … on calcule une échéance et un total
 
@@ -910,6 +965,7 @@ router.back();
    - `createSubscription` (`lib/subscriptions.ts`) envoie la ligne à Supabase et rend la ligne créée, avec son `id`.
    - `showToast` affiche « Netflix ajouté · prochain prélèvement le 30 nov. ». Le bouton « Annuler » supprimera cette ligne précise.
    - `router.back()` ferme le formulaire.
+   - En cas d'échec, `catch` remet le bouton en service et appelle `failed(handleSubmit)` : un toast « Ça n'a pas marché, réessaie. » (ou « Pas de connexion… » sans réseau), au-dessus du bouton, avec « Réessayer ». Le formulaire reste ouvert avec la saisie.
 
 5. Comment l'accueil se met-il à jour ? `createSubscription` appelle `notifyChange()` :
 
@@ -1103,6 +1159,45 @@ export function shouldLockOnReturn(backgroundAt: number | null, now: number): bo
    Une liste vide de rappels annule tous les rappels programmés. `clearPreferences` efface toutes les préférences dont le nom commence par `orbit.` (thème, rappels, verrouillage, aide au geste). `signInNotice` laisse un mot pour Connexion.
 5. La déconnexion change la session, et le garde de navigation affiche Connexion (6.2). Connexion lit le mot avec `useState(getSignInNotice)` et affiche « Ton compte a été supprimé. ». Le Profil remet le thème sur Auto (`resetPreference`).
 
+### 6.12 … le réseau coupe
+
+**Un écran se charge sans réseau.** `refresh` (`hooks/use-subscriptions.ts`) envoie la lecture sans vérifier le réseau. Sans réseau, elle échoue après environ 7 secondes de nouvelles tentatives (4.4), mais l'écran n'attend pas : il suit l'avis de `useOnReconnect`, la seule source d'avis sur le réseau. Une seconde vérification, faite par `refresh` lui-même, a contredit la première au retour du Wi-Fi et fait apparaître l'erreur serveur une seconde (doc 18, 4.3).
+
+**Ce que l'écran montre** est décidé par une fonction pure, `loadView` (`lib/network.ts`) :
+
+```ts
+export function loadView({ loaded, failed, offline }: LoadStatus): { view: LoadView; banner: boolean } {
+  if (loaded) return { view: 'content', banner: offline };
+  if (offline) return { view: 'offline', banner: false };
+  if (failed) return { view: 'error', banner: false };
+  return { view: 'loading', banner: false };
+}
+```
+
+1. Des données ont déjà été chargées (`loaded`) : on les garde, quoi qu'il arrive. Hors-ligne, on ajoute le bandeau.
+2. Pas de données, pas de réseau : « Pas de connexion ».
+3. Pas de données, du réseau, mais un échec : c'est le serveur.
+4. Sinon : on attend, formes grises.
+
+Exemple : l'Accueil montre 7 abonnements. Le réseau coupe, tu changes d'onglet et reviens. Le rechargement échoue, mais `loaded` est vrai : les 7 abonnements restent, avec le bandeau « Pas de connexion · Tu vois tes dernières données chargées. ».
+
+**Le réseau revient.** `useOnReconnect` (`hooks/use-network.ts`) suit le réseau avec l'écouteur, repose la question toutes les 3 secondes tant qu'on est hors-ligne (3.7), et garde l'état d'avant dans un `useRef` :
+
+```ts
+useEffect(() => {
+  if (wasOffline.current && !offline) onReconnect();
+  wasOffline.current = offline;
+}, [offline, onReconnect]);
+```
+
+« On était hors-ligne, on ne l'est plus » : il appelle le rechargement de l'écran. Le bandeau disparaît.
+
+**Une action échoue.** Pause, suppression, ajout… : `failed` (`hooks/use-subscription-actions.ts`) demande au téléphone s'il a du réseau, et `failureMessage` choisit le texte : « Pas de connexion · Rien n'a été enregistré, réessaie une fois connecté. » ou « Ça n'a pas marché, réessaie. ». L'écran ne change pas.
+
+**Les lecteurs d'écran.** `LoadFailure` et `OfflineBanner` portent `role="alert"` et appellent `AccessibilityInfo.announceForAccessibility` à leur apparition : `role="alert"` seul ne fait rien lire tout de suite (doc 18).
+
+La fiche détail suit le même chemin, avec sa propre fonction `load`. L'app ne garde aucune donnée sur le téléphone : fermée sans réseau, elle rouvre sur « Pas de connexion ».
+
 ---
 
 ## Partie 7 — Les tests
@@ -1121,7 +1216,7 @@ it('repart du jour d’origine après un mois court (31 janvier → 31 mars)', (
 - `day(2026, 3, 1)` : la date du jour imposée, le 1er mars 2026. Elle est fixe, donc le test donne le même résultat demain.
 - `expect(A).toEqual(B)` : « je m'attends à ce que A soit égal à B ». Sinon, le test échoue et dit pourquoi.
 
-Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 138 tests, dans 10 fichiers (`reminders-test.ts` vérifie les dates, les textes et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage, `delete-account-test.ts` la suppression du compte).
+Commande : `npm test` depuis `orbit/`. Il y a aujourd'hui 149 tests, dans 11 fichiers (`reminders-test.ts` vérifie les dates, les textes et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage, `delete-account-test.ts` la suppression du compte, `network-test.ts` la différence entre hors-ligne et erreur serveur).
 
 `delete-account-test.ts` remplace Supabase, les notifications et le carnet du téléphone par des **doublures** (`jest.mock`) : de fausses versions dont le test choisit les réponses. On vérifie ainsi, sans réseau, qu'un échec du serveur ne touche à rien sur le téléphone.
 
@@ -1143,10 +1238,12 @@ Les trois vérifications faites à chaque étape :
 | --- | --- |
 | Arrière-plan / premier plan | l'app est cachée mais encore en mémoire / l'app est à l'écran (6.10) |
 | AsyncStorage | petite mémoire sur le téléphone, qui survit à la fermeture de l'app (thème, session, aide au geste vue, rappels, verrouillage) |
+| Annonce (`announceForAccessibility`) | phrase lue tout de suite par VoiceOver ou TalkBack ; utilisée par les toasts et l'état hors-ligne (6.12) |
 | `async` / `await` | une fonction qui attend une réponse ; `await` marque l'attente (1.9) |
 | `AppState` | dit si l'app est au premier plan ou en arrière-plan ; sert à reprogrammer au retour (6.9) et à verrouiller après 30 s (6.10) |
 | Authentification locale | vérification faite par le téléphone lui-même (Face ID, empreinte, code), sans serveur (6.10) |
 | Biométrie | reconnaître quelqu'un à son visage ou à son empreinte ; l'app ne reçoit que oui ou non (6.10) |
+| Bandeau hors-ligne | bande orangée sous le titre, quand le réseau coupe alors que des données sont affichées (6.12) |
 | Bibliothèque | code écrit par d'autres, installé dans `node_modules/` |
 | Cascade (`on delete cascade`) | quand une ligne disparaît, la base supprime d'elle-même les lignes qui pointent vers elle ; les tags et abonnements partent avec le compte (4.5) |
 | Clé publique / clé secrète | la clé de l'app, limitée par la RLS / la clé du serveur, qui passe au-dessus de la RLS et ne quitte jamais Supabase (4.5) |
@@ -1161,8 +1258,11 @@ Les trois vérifications faites à chaque étape :
 | Déstructuration | sortir des champs d'un objet : `const { colors } = …` (1.7) |
 | Drapeau | petite mémoire oui/non qui dit si quelque chose reste à faire ; ici, lancer Face ID une seule fois (6.10) |
 | Doublure (`jest.mock`) | fausse version d'un fichier ou d'un service, utilisée par un test à la place du vrai (partie 7) |
+| Écouteur (listener) | code confié au système pour être prévenu d'un changement (réseau, session, notification) (3.7) |
 | Edge Function | petit programme qui tourne sur les serveurs de Supabase et peut utiliser la clé secrète ; Orbit en a une, `delete-account` (4.5) |
 | Effet (`useEffect`) | action lancée après l'affichage (2.6) |
+| État hors-ligne | « Pas de connexion » à la place des données, distinct de l'erreur serveur (6.12) |
+| `expo-network` | module qui dit si le téléphone a du réseau et prévient quand ça change (3.7) |
 | Expo Router | navigation fabriquée à partir des fichiers de `app/` (3.4) |
 | Flexbox | façon de ranger les éléments en ligne ou en colonne (3.2) |
 | `flexShrink` | autorise un élément d'une rangée à rétrécir ; un texte passe alors à la ligne au lieu de déborder (ligne « Rappels » de la fiche) |
@@ -1180,6 +1280,7 @@ Les trois vérifications faites à chaque étape :
 | Modal | fenêtre posée par-dessus l'écran |
 | Module natif | code iOS ou Android appelé depuis JavaScript ; demande un build de développement (3.3) |
 | Opacité | à quel point un élément est visible : 1 entièrement, 0 invisible (mais il garde sa place) |
+| Nouvelle tentative (retry) | `supabase-js` relance seul une lecture ratée, 3 fois en 7 s environ (4.4) |
 | Notification locale | message programmé par l'app elle-même sur le téléphone, sans serveur (6.9) |
 | Permission | accord du téléphone pour une fonction sensible ; le système ne la demande qu'une fois (6.9) |
 | `Platform.OS` | dit sur quel système tourne l'app : `'ios'` ou `'android'` (3.5) |
@@ -1219,6 +1320,8 @@ Une présentation de l'architecture en deux minutes, dans cet ordre :
 
 10. **La suppression du compte.** « Supprimer un compte demande la clé secrète, qui ne doit jamais être dans l'app. On passe par une Edge Function chez Supabase, qui reçoit la clé d'office. Elle lit l'identifiant dans le jeton de session, jamais dans la demande, donc on ne peut supprimer que soi-même ; on l'a vérifié avec deux comptes. Les données partent en cascade. L'app ne vide le téléphone qu'après la réponse du serveur : en cas d'échec, rien n'est supprimé. » (4.5, 6.11)
 
+11. **Le hors-ligne.** « Sans réseau, chaque écran de données affiche "Pas de connexion", distinct de l'erreur serveur. Une fonction pure testée, `loadView`, décide à partir de trois informations : a-t-on déjà des données, le chargement a-t-il échoué, a-t-on du réseau. Les données déjà affichées restent, avec un bandeau, et tout se recharge au retour du réseau grâce à `expo-network`. On ne garde rien sur le téléphone : la synchronisation est hors périmètre. » (6.12)
+
 Questions probables, et où trouver la réponse :
 
 - « Pourquoi ne pas stocker le total ? » → 2.5 et 6.4.
@@ -1229,6 +1332,7 @@ Questions probables, et où trouver la réponse :
 - « Que se passe-t-il si on refuse les notifications ? » → 6.9.
 - « Orbit voit-elle mon visage ? Et si Face ID échoue ? » → 6.10.
 - « Où est la clé secrète ? Un compte peut-il supprimer celui d'un autre ? » → 4.5 et doc 17.
+- « Que se passe-t-il sans réseau ? Est-on déconnectée ? » → 4.2, 6.1 et 6.12.
 
 ---
 
@@ -1241,4 +1345,5 @@ Questions probables, et où trouver la réponse :
 - Notifications (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/notifications/
 - Face ID et empreinte (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/local-authentication/
 - Supabase, les Edge Functions sécurisées : https://supabase.com/docs/guides/functions/auth
+- Réseau, `expo-network` (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/network/
 - TypeScript pour débuter (en anglais) : https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html

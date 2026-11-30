@@ -391,13 +391,15 @@ Doc : `docs/17b-corrections-appareil.md`
 Exigence de la checklist (« 5 états des écrans de données »). Écart avec le cahier des charges, qui prévoit pour « Hors connexion » un simple message d'erreur et « Réessayer » : la checklist demande un état hors-ligne distinct. La synchronisation hors-ligne reste hors périmètre (bonus de la checklist, non retenu).
 Doc : `docs/18-hors-ligne.md`
 
-- [ ] Choisir le module de détection du réseau dans la documentation Expo et le faire valider avant de l'installer (dépendance hors stack)
-- [ ] Accueil, Statistiques et Détail : sans réseau, un état « pas de connexion » distinct de l'erreur serveur, avec « Réessayer » (libellés à faire valider)
-- [ ] Retour du réseau : rechargement automatique ou au toucher de « Réessayer »
-- [ ] Action tentée sans réseau (ajout, pause, suppression) : écran inchangé, toast d'erreur
-- [ ] Vérifié en mode avion sur iPhone et sur Android
+- [x] Choisir le module de détection du réseau dans la documentation Expo et le faire valider avant de l'installer (dépendance hors stack)
+- [x] Accueil, Statistiques et Détail : sans réseau, un état « pas de connexion » distinct de l'erreur serveur, avec « Réessayer » (libellés à faire valider)
+- [x] Retour du réseau : rechargement automatique ou au toucher de « Réessayer »
+- [x] Action tentée sans réseau (ajout, pause, suppression) : écran inchangé, toast d'erreur
+- [x] Vérifié en mode avion sur iPhone et sur Android
 
 Terminé quand : en mode avion, chaque écran de données affiche l'état hors-ligne, et tout revient quand le réseau revient.
+
+Le 27 nov. : `expo-network` choisi et validé (comparé à NetInfo), textes validés et ajoutés au cahier des charges. Code écrit : décision dans la fonction pure `loadView` (`src/lib/network.ts`), données gardées sous un bandeau quand le réseau coupe, rechargement au retour du réseau, toast « Pas de connexion » pour les actions, formulaire gardé en cas d'échec. Lecture du code de `@supabase/auth-js` : une coupure ne déconnecte pas ; l'ouverture sans réseau avec un jeton expiré affiche maintenant « Pas de connexion » au lieu de Connexion. `tsc`, lint et 149 tests passent (11 nouveaux) ; l'app démarre dans Expo Go sur le simulateur. Le 30 nov., simulateur iOS (build de développement) : tests 1 à 5 réussis ; au retour du réseau, l'écouteur d'`expo-network` ne signalait rien (tests 6 et 7). Corrigé : hors-ligne, l'app redemande l'état du réseau toutes les 3 secondes. Tests 6 et 7 alors réussis, mais avec l'erreur serveur affichée une seconde au retour du réseau : deux vérifications du réseau se contredisaient ; les chargements ne vérifient plus le réseau eux-mêmes. Test 6 réussi ensuite sur le simulateur, sans l'erreur. Émulateur Android : tests 1 à 6 réussis ; test 7 impossible en build de développement (Metro injoignable en mode avion). Le build Release Android échouait (`window is not defined`) à cause de `web.output: "server"` dans `app.json`, retiré ; il est maintenant installé. Test 7 (build Release) et TalkBack réussis sur l'émulateur. iPhone 13 (build Release) : les 8 tests réussis, VoiceOver compris. Étape validée sur iPhone, Android et simulateur iOS.
 
 ## 19 — Tests de composant et de bout en bout
 

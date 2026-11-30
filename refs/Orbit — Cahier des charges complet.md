@@ -35,7 +35,7 @@ Ces choix valent pour toute l'app ; ceux marqués « nouveau » changent par rap
 | Présentation (nouveau) | Quelques écrans à faire glisser après l'inscription ou la première connexion, qui présentent l'app, ses gestes et ses autorisations. |
 | Suppression (nouveau) | Double confirmation : la fenêtre « Supprimer Netflix ? », puis un toast « Annuler » de 5 secondes ; « Vider la liste » demande aussi une confirmation. |
 | Exemples (nouveau) | Un bouton « Essayer avec des exemples » dans l'état vide et le profil, comme dans la maquette. |
-| Hors connexion | Non géré : un message d'erreur et un bouton « Réessayer ». |
+| Hors connexion (nouveau) | Un état « Pas de connexion », distinct de l'erreur serveur, avec « Réessayer » ; rechargement automatique au retour du réseau. Rien n'est gardé ni synchronisé hors ligne. |
 
 ## Suivi
 
@@ -155,6 +155,7 @@ Chaque action affiche un toast en bas de l'écran pendant 5 secondes, lu par Voi
 | Suppression | « Netflix supprimé d'Orbit » | « Essai Disney+ supprimé · pense à le résilier chez le service » | Annuler |
 | Fin d'essai atteinte | — | « Ton essai Disney+ est devenu payant » (à l'ouverture de l'app, une fois) | Voir |
 | Erreur | « Ça n'a pas marché, réessaie. » | idem | Réessayer |
+| Erreur sans réseau | « Pas de connexion · Rien n'a été enregistré, réessaie une fois connecté. » | idem | Réessayer |
 
 Un nouveau toast remplace le précédent. Supprimer dans Orbit ne résilie pas chez le service : le toast d'un essai le rappelle, parce que c'est là que l'oubli coûte.
 
@@ -403,9 +404,9 @@ L'écran de verrouillage (N2) s'affiche par-dessus n'importe quel écran au lanc
 | Présentation | Titre de chaque écran (F11) | 5 écrans à faire glisser, points, « Passer » |
 | Lancement | Aucun (logo seul) | Logo Orbit et planète en orbite (F12) |
 
-## Les cinq états des listes
+## Les états des écrans de données
 
-La liste de l'accueil et l'écran Statistiques gèrent chacun ces cinq états, en clair comme en sombre.
+La liste de l'accueil et l'écran Statistiques gèrent chacun ces états, en clair comme en sombre. La fiche détail gère le chargement, l'erreur et le hors-ligne.
 
 | État | Quand | Ce que voit l'utilisateur |
 | --- | --- | --- |
@@ -413,9 +414,14 @@ La liste de l'accueil et l'écran Statistiques gèrent chacun ces cinq états, e
 | Contenu | Au moins un abonnement | La liste triée (F3) ou les statistiques (F8) |
 | Vide | Aucun abonnement | L'état vide de F10, ou celui de F8, avec l'action à faire |
 | Aucun résultat | Tag sélectionné sans abonnement | « Aucun abonnement dans Streaming » et « Voir tous » (F4) |
-| Erreur | Pas de réseau ou erreur Supabase | « Impossible de charger tes abonnements. » et un bouton « Réessayer » |
+| Erreur | Le réseau fonctionne, mais Supabase ne répond pas ou renvoie une erreur | « Impossible de charger tes abonnements. », « Le serveur ne répond pas. Réessaie dans un instant. » et un bouton « Réessayer » |
+| Hors-ligne | Le téléphone n'a pas de réseau | Une icône de Wi-Fi barré, « Pas de connexion », « Vérifie ton Wi-Fi ou tes données mobiles. Orbit se met à jour dès que le réseau revient. » et un bouton « Réessayer » |
 
-Une erreur pendant un ajout, une modification ou une suppression laisse l'écran tel quel et affiche un toast « Ça n'a pas marché, réessaie. »
+Le réseau coupe alors que des données sont déjà à l'écran : elles restent affichées, et un bandeau sous le titre indique « Pas de connexion · Tu vois tes dernières données chargées. ». Au retour du réseau, les écrans ouverts se rechargent seuls et le bandeau disparaît. L'app ne garde aucune donnée sur le téléphone : fermée sans réseau, elle rouvre sur l'état hors-ligne.
+
+Ouverte sans réseau avec une session expirée, l'app affiche l'état hors-ligne au lieu de Connexion, puis reprend la session au retour du réseau.
+
+Une erreur pendant un ajout, une modification, une pause ou une suppression laisse l'écran tel quel (le formulaire garde ce qui a été saisi) et affiche un toast « Ça n'a pas marché, réessaie. », ou, sans réseau, « Pas de connexion · Rien n'a été enregistré, réessaie une fois connecté. »
 
 ## Exigences UI/UX et accessibilité
 
@@ -545,7 +551,7 @@ Ces idées ne font pas partie de l'app finale du TP ; elles pourront venir ensui
 - Plusieurs tags par abonnement, plusieurs devises.
 - Date de reprise programmée pour une pause.
 - Historique des paiements passés.
-- Mode hors connexion.
+- Mode hors connexion : garder les données sur le téléphone, les modifier sans réseau et les synchroniser ensuite.
 - Connexion avec Google ou Apple, réinitialisation du mot de passe, changement d'e-mail.
 - Notifications push envoyées par un serveur.
 - Ajout des prélèvements au calendrier du téléphone (`expo-calendar`) : reporté, les notifications suffisent pour l'instant.

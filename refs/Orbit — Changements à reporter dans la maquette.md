@@ -161,6 +161,18 @@ export const motion = {
 } as const;
 ```
 
+## 7. État hors-ligne et bandeau « Pas de connexion »
+
+Planches « 04 · Les cinq états de la liste », « 07 · Détail d'un abonnement » et Statistiques. Ajouté le 27 nov. (étape 18), exigé par la checklist du projet final.
+
+**À faire** :
+
+- **État hors-ligne**, à la place de l'état « Erreur », quand le téléphone n'a pas de réseau : icône de Wi-Fi barré (56 px, `ink-muted`), titre **« Pas de connexion »** (style des titres d'état), texte **« Vérifie ton Wi-Fi ou tes données mobiles. Orbit se met à jour dès que le réseau revient. »** (`ink-muted`, centré), bouton **« Réessayer »**. Accueil, Statistiques et fiche détail.
+- **État « Erreur »** (serveur) : le texte sous le titre devient **« Le serveur ne répond pas. Réessaie dans un instant. »**. Pas d'icône.
+- **Bandeau** sous le titre de l'Accueil, des Statistiques et de la fiche, quand des données sont déjà affichées et que le réseau coupe : fond `warningSoft`, rayon `md`, icône de Wi-Fi barré (18 px) et textes en `warning`, **« Pas de connexion »** (Plus Jakarta Sans 700, 13 px) puis **« Tu vois tes dernières données chargées. »** (12 px). Hauteur minimale 44 px.
+- **Toast** d'échec sans réseau : **« Pas de connexion »** / **« Rien n'a été enregistré, réessaie une fois connecté. »**, avec « Réessayer », au style du toast d'erreur.
+- `theme.ts` : `size.stateIcon: 56` et `size.bannerIcon: 18`.
+
 ---
 
 ## Ce qui ne change pas

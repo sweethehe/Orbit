@@ -20,7 +20,6 @@ import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
 import { DELETE_ACCOUNT_ERROR, deleteAccount, signOut, updateProfile } from '@/lib/auth';
 import { budgetStatus, monthlyTotal } from '@/lib/billing';
-import { ERROR_MESSAGE } from '@/lib/toast-messages';
 import { parsePrice, validateBudget } from '@/lib/validation';
 
 const APPEARANCE: { value: ThemePreference; label: string; icon: SymbolViewProps['name'] }[] = [
@@ -39,7 +38,7 @@ export default function ProfileScreen() {
   const { colors, preference, setPreference, resetPreference } = useTheme();
   const profile = useProfile();
   const { subscriptions, tags } = useSubscriptions();
-  const { loadExamples, clearList } = useSubscriptionActions();
+  const { loadExamples, clearList, failed } = useSubscriptionActions();
   const { showToast } = useToast();
   const reminders = useReminders();
   const lock = useLock();
@@ -67,7 +66,7 @@ export default function ProfileScreen() {
     try {
       await updateProfile({ firstName: firstName.trim(), lastName: lastName.trim(), monthlyBudget });
     } catch {
-      showToast({ message: ERROR_MESSAGE, error: true, action: { label: 'Réessayer', onPress: save } });
+      failed(save);
     }
   }
 
