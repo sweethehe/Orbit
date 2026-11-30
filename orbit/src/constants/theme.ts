@@ -135,6 +135,7 @@ export const size = {
   detailTile: 56, // icône de l'abonnement dans la fiche détail
   tabBar: 56, // + insets.bottom
   listBottom: 108, // paddingBottom de la FlatList (+ insets.bottom) : le + ne cache rien
+  busyOrbit: 28, // planète d'attente dans un bouton
   sheetBounce: 32, // feuille prolongée sous l'écran : son rebond ne découvre pas le bas
   splashLogo: 128, // logo du lancement, même largeur que l'image du splash natif (app.json)
   splashSatellite: 8,
@@ -191,6 +192,7 @@ export const motion = {
   toggle: 200, tagSlide: 200, toastIn: 200, toastLife: 5000,
   row: 250, rowStagger: 40, rowStaggerMax: 8,
   badgePop: 300, badgeFrom: 0.8, badgeOvershoot: 1.12, splashFade: 300, themeFade: 300, dialogIn: 200, dialogFrom: 0.94,
+  shake: 360, shakeDistance: 6, fabTurn: 250,
   periodSwitch: 400, saveCheck: 400, sheetSpring: 500, sheetDamping: 0.8, sheetClose: 250,
   counter: 600, budgetBar: 600, rings: 700, lockClose: 600,
   busyOrbit: 1200, skeletonShimmer: 1200, emptyOrbit: 8000,

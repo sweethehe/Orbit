@@ -76,7 +76,7 @@ export default function SignInScreen() {
             </AppText>
           ) : null}
 
-          <Button label="Se connecter" onPress={handleSubmit} disabled={submitting} />
+          <Button label="Se connecter" onPress={handleSubmit} status={submitting ? 'busy' : undefined} />
 
           <View style={styles.switch}>
             <AppText color={colors.inkMuted}>Pas encore de compte ?</AppText>

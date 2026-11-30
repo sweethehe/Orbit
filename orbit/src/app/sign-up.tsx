@@ -123,7 +123,7 @@ export default function SignUpScreen() {
             </AppText>
           ) : null}
 
-          <Button label="Créer mon compte" onPress={handleSubmit} disabled={submitting} />
+          <Button label="Créer mon compte" onPress={handleSubmit} status={submitting ? 'busy' : undefined} />
 
           <View style={styles.switch}>
             <AppText color={colors.inkMuted}>Déjà un compte ?</AppText>

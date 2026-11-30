@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
-import { hitSlop, radius, size, space, type } from '@/constants/theme';
+import { hitSlop, motion, radius, size, space, type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { fadeIn } from '@/lib/animations';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -19,6 +21,25 @@ export function TextField({ label, error, help, leading, trailing, secureTextEnt
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const reduced = useReducedMotion();
+  // Une erreur apparaît (ou change) : le champ tremble de gauche à droite, 3 oscillations en 360 ms.
+  // Avec « Réduire les animations », il ne bouge pas ; le message apparaît en fondu dans les deux cas.
+  const shake = useSharedValue(0);
+  useEffect(() => {
+    if (!error || reduced) return;
+    const step = { duration: motion.shake / 6 };
+    shake.set(
+      withSequence(
+        withTiming(-motion.shakeDistance, step),
+        withTiming(motion.shakeDistance, step),
+        withTiming(-motion.shakeDistance, step),
+        withTiming(motion.shakeDistance, step),
+        withTiming(-motion.shakeDistance, step),
+        withTiming(0, step),
+      ),
+    );
+  }, [error, reduced, shake]);
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
   // Un champ mot de passe reçoit l'œil de la maquette pour afficher ou masquer la saisie.
   const eye = secureTextEntry ? (
     <Pressable
@@ -42,7 +63,7 @@ export function TextField({ label, error, help, leading, trailing, secureTextEnt
       <AppText variant="label" color={colors.inkMuted}>
         {label}
       </AppText>
-      <View>
+      <Animated.View style={shakeStyle}>
         <TextInput
           aria-label={label}
           placeholderTextColor={colors.inkMuted}
@@ -70,11 +91,13 @@ export function TextField({ label, error, help, leading, trailing, secureTextEnt
         />
         {leading ? <View style={styles.leading}>{leading}</View> : null}
         {right ? <View style={styles.trailing}>{right}</View> : null}
-      </View>
+      </Animated.View>
       {error ? (
-        <AppText variant="caption" color={colors.danger}>
-          {error}
-        </AppText>
+        <Animated.View key={error} entering={fadeIn(motion.toggle)}>
+          <AppText variant="caption" color={colors.danger}>
+            {error}
+          </AppText>
+        </Animated.View>
       ) : help ? (
         <AppText variant="caption" color={colors.inkMuted}>
           {help}

@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -73,7 +73,19 @@ export default function HomeScreen() {
   // Calculées sur tous les abonnements, comme le total : le filtre ne les change pas.
   const savings = monthlySavings(subscriptions);
   const today = format(new Date(), 'EEEE d MMMM', { locale: fr });
-  const openForm = () => router.push('/subscription-form');
+  // Le « + » tourne de 45° pendant que le formulaire monte, et revient au retour sur l'accueil.
+  // Avec « Réduire les animations », il ne tourne pas.
+  const fabTurn = useSharedValue(0);
+  useFocusEffect(
+    useCallback(() => {
+      fabTurn.set(withTiming(0, { duration: motion.fabTurn }));
+    }, [fabTurn]),
+  );
+  const fabIconStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${fabTurn.get()}deg` }] }));
+  function openForm() {
+    if (!reduced) fabTurn.set(withTiming(45, { duration: motion.fabTurn }));
+    router.push('/subscription-form');
+  }
 
   // Un tag supprimé entre-temps ne filtre plus rien : on revient à « Tous ».
   const activeTag = tags.find((tag) => tag.id === tagFilter) ?? null;
@@ -259,7 +271,9 @@ export default function HomeScreen() {
           { backgroundColor: pressed ? colors.limePressed : colors.lime },
           pressed && styles.fabPressed,
         ]}>
-        <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor={colors.onLime} size={26} />
+        <Animated.View style={fabIconStyle}>
+          <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor={colors.onLime} size={26} />
+        </Animated.View>
       </Pressable>
 
       <ToastHost bottom={space[3]} />

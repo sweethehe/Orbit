@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -15,7 +16,7 @@ import { SubscriptionIcon } from '@/components/subscription-icon';
 import { TagSheet } from '@/components/tag-sheet';
 import { TextField } from '@/components/text-field';
 import { ToastHost, useToast } from '@/components/toast';
-import { firstFreeTagColor, fonts, radius, size, space, tagColor } from '@/constants/theme';
+import { firstFreeTagColor, fonts, motion, radius, size, space, tagColor } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
@@ -73,6 +74,9 @@ export default function SubscriptionFormScreen() {
   const [tried, setTried] = useState(false);
   const [touched, setTouched] = useState({ price: false, website: false, manageUrl: false });
   const [submitting, setSubmitting] = useState(false);
+  // Enregistrement réussi : le bouton montre une coche 400 ms avant que la feuille se ferme.
+  const [saved, setSaved] = useState(false);
+  const reduced = useReducedMotion();
   const [formError, setFormError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(!id);
 
@@ -155,6 +159,11 @@ export default function SubscriptionFormScreen() {
           action: { label: 'Annuler', onPress: () => undo(() => deleteSubscription(created.id)) },
         });
         if (subscriptions.length === 0) offerAfterFirstAdd();
+      }
+      // Avec « Réduire les animations », pas de coche : la feuille se ferme tout de suite.
+      if (!reduced) {
+        setSaved(true);
+        await new Promise((resolve) => setTimeout(resolve, motion.saveCheck));
       }
       router.back();
     } catch {
@@ -372,7 +381,8 @@ export default function SubscriptionFormScreen() {
         <Button
           label={editing ? 'Enregistrer' : 'Ajouter l’abonnement'}
           onPress={handleSubmit}
-          disabled={submitting || !loaded}
+          disabled={!loaded}
+          status={saved ? 'done' : submitting ? 'busy' : undefined}
         />
       </View>
 
