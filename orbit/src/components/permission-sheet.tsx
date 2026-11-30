@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
@@ -73,10 +74,12 @@ type PermissionSheetProps = SheetActions & {
 // « Plus tard » la ferme sans déclencher la fenêtre, qui ne peut s'afficher qu'une fois.
 function PermissionSheet({ title, message, notice, acceptLabel, illustration, onAccept, onLater }: PermissionSheetProps) {
   const { colors } = useTheme();
+  // Avec « Réduire les animations », la feuille apparaît en fondu au lieu de monter.
+  const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onLater} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible transparent animationType={reduced ? 'fade' : 'slide'} onRequestClose={onLater} statusBarTranslucent navigationBarTranslucent>
       <View style={styles.root}>
         <Pressable aria-label="Plus tard" onPress={onLater} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
         <View

@@ -1,6 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -44,6 +45,8 @@ export function TagSheet({
   samplePrice,
 }: TagSheetProps) {
   const { colors } = useTheme();
+  // Avec « Réduire les animations », la feuille apparaît en fondu au lieu de monter.
+  const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
   const [name, setName] = useState(tag?.name ?? '');
   const [color, setColor] = useState<TagColorId>((tag?.color as TagColorId | undefined) ?? initialColor);
@@ -93,7 +96,7 @@ export function TagSheet({
   }
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible transparent animationType={reduced ? 'fade' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={styles.root}>
         <Pressable aria-label="Fermer" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
         <View

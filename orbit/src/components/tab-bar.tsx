@@ -1,15 +1,27 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
-import { fonts, size } from '@/constants/theme';
+import { fonts, motion, size } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-const icons: Record<string, SymbolViewProps['name']> = {
-  index: { ios: 'rectangle.grid.1x2', android: 'view_agenda', web: 'view_agenda' },
-  statistics: { ios: 'chart.pie', android: 'pie_chart', web: 'pie_chart' },
-  profile: { ios: 'person', android: 'person', web: 'person' },
+// Onglet actif : icône pleine sur iOS. Les symboles Material d'Android n'ont pas de variante pleine nommée.
+const icons: Record<string, { outline: SymbolViewProps['name']; filled: SymbolViewProps['name'] }> = {
+  index: {
+    outline: { ios: 'rectangle.grid.1x2', android: 'view_agenda', web: 'view_agenda' },
+    filled: { ios: 'rectangle.grid.1x2.fill', android: 'view_agenda', web: 'view_agenda' },
+  },
+  statistics: {
+    outline: { ios: 'chart.pie', android: 'pie_chart', web: 'pie_chart' },
+    filled: { ios: 'chart.pie.fill', android: 'pie_chart', web: 'pie_chart' },
+  },
+  profile: {
+    outline: { ios: 'person', android: 'person', web: 'person' },
+    filled: { ios: 'person.fill', android: 'person', web: 'person' },
+  },
 };
 
 // Barre d'onglets de la maquette, donnée aux onglets d'Expo Router par la prop `tabBar`.
@@ -39,7 +51,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 
         return (
           <Pressable key={route.key} role="tab" aria-label={label} aria-selected={focused} onPress={onPress} style={styles.tab}>
-            <SymbolView name={icons[route.name]} tintColor={color} size={22} />
+            <TabIcon focused={focused} name={focused ? icons[route.name].filled : icons[route.name].outline} color={color} />
             <AppText variant="caption" color={color} style={{ fontFamily: focused ? fonts.sansBold : fonts.sansMedium }}>
               {label}
             </AppText>
@@ -47,6 +59,26 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         );
       })}
     </View>
+  );
+}
+
+// L'icône qui devient active rebondit légèrement (300 ms). Avec « Réduire les animations »,
+// Reanimated ne joue pas la séquence : l'icône change seulement de forme.
+function TabIcon({ focused, name, color }: { focused: boolean; name: SymbolViewProps['name']; color: string }) {
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (!focused) return;
+    scale.value = withSequence(
+      withTiming(motion.tabPopScale, { duration: motion.tabPop / 2 }),
+      withTiming(1, { duration: motion.tabPop / 2 }),
+    );
+  }, [focused, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  return (
+    <Animated.View style={style}>
+      <SymbolView name={name} tintColor={color} size={22} />
+    </Animated.View>
   );
 }
 

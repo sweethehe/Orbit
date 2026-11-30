@@ -423,16 +423,20 @@ Doc : `docs/20-presentation-animations.md`
 
 Non exigée par la checklist, mais l'app doit être soignée et animée pour la soutenance. Placée avant l'audit et la recette, pour que ceux-ci testent l'app finale, animations comprises, et que la démo et la vidéo les montrent.
 
-- [ ] Présentation : 5 écrans à faire glisser, points, « Suivant », « Passer », « C'est parti » ; écrans 4 et 5 = feuilles d'autorisation ; écran 5 sauté sans biométrie
-- [ ] Vue une fois par téléphone ; « Revoir la présentation » dans le profil
-- [ ] Splash natif clair et sombre (`app.json`), puis splash animé : logo et planète en SVG, anneau 4 s par tour, satellite du logo en ellipse (1,6 s), sortie en fondu à 3,4 s (ou dès que l'app est prête si c'est plus tard), 8 s au plus
-- [ ] Catalogue d'animations du cahier des charges (total, anneaux, barre de budget, liste en cascade, ajout/suppression/pause, rangée de tags, feuilles, toast, badges, onglets, état vide)
-- [ ] Micro-animations écran par écran (champ qui tremble, planète dans le bouton, bouton « + » à 45°, coche d'enregistrement, etc.)
-- [ ] Animations des illustrations de la présentation (carte qui flotte, cascade, démonstration du glissement, anneau sur la puce de tag, notifications qui tombent, barre qui se remplit)
-- [ ] Verrouillage : ligne de scan et anneau pulsé autour de Face ID ; fenêtres de confirmation en fondu et zoom
-- [ ] « Réduire les animations » respecté partout (`useReducedMotion`)
+- [x] Présentation : 5 écrans à faire glisser, points, « Suivant », « Passer », « C'est parti » ; écrans 4 et 5 = feuilles d'autorisation ; écran 5 sauté sans biométrie
+- [x] Vue une fois par téléphone ; « Revoir la présentation » dans le profil
+- [ ] Splash natif clair et sombre (`app.json`), puis splash animé : logo et planète en SVG, anneau 4 s par tour, satellite du logo en ellipse (1,6 s), sortie en fondu à 3,4 s (ou dès que l'app est prête si c'est plus tard), 8 s au plus — non fait, hors checklist
+- [ ] Catalogue d'animations, partie vue en démo : liste en cascade, ajout / suppression / pause d'une ligne, toast, barre de budget, onglets, présentation (parallaxe, point actif, cascade de l'écran 1) — code fait ; à vérifier au toucher dans le simulateur (doc 20, partie 8.2)
+- [ ] Catalogue d'animations, le reste : total et montants Mois / Année qui défilent, anneaux qui se dessinent, fond du tag actif qui glisse, feuilles en ressort, badges qui rebondissent, état vide, fenêtres de confirmation en fondu et zoom — non fait, hors checklist
+- [ ] Micro-animations écran par écran (champ qui tremble, planète dans le bouton, bouton « + » à 45°, coche d'enregistrement, etc.) — non fait, hors checklist (seule la flèche de « Suivant » qui avance de 3 pt est faite)
+- [x] Animations des illustrations de la présentation (carte qui flotte, démonstration du glissement, anneau sur la puce de tag, notifications qui tombent, barre qui se remplit, ligne de scan)
+- [ ] Verrouillage : ligne de scan et anneau pulsé autour de Face ID ; fenêtres de confirmation en fondu et zoom — non fait, hors checklist
+- [ ] « Réduire les animations » respecté partout (`useReducedMotion`) : fondus au lieu des mouvements, boucles arrêtées, écran 3 en image fixe, feuilles en fondu, pas d'aide au geste — code fait ; à vérifier dans le simulateur (doc 20, partie 8.2, test 12)
+- [ ] Vérifier sur vrai téléphone (iPhone et Android) : écran 5 avec Face ID et empreinte, « Réduire les animations », fluidité sur Android — à vérifier à l'étape 22
 
 Terminé quand : chaque animation du catalogue est en place et se réduit à un fondu avec l'option système.
+
+Le 30 nov. : priorités suivies dans l'ordre (présentation, animations vues en démo, « Réduire les animations ») ; le reste est marqué « non fait, hors checklist ». Présentation dans une `Modal` (`use-onboarding.tsx`, `onboarding.tsx`), choix des écrans dans une fonction pure testée (`lib/onboarding.ts`, 6 tests) ; écrans 4 et 5 branchés sur `enable` des rappels et du verrouillage. Textes des notifications de l'écran 4 pris dans N1 plutôt que dans la maquette. Animations d'entrée et de déplacement dans `lib/animations.ts`, en fondu avec « Réduire les animations » (Reanimated, sinon, saute à la fin). `tsc`, lint et 159 tests passent. Simulateur iOS (build de développement, pas de nouveau build nécessaire) : présentation à 4 points sans Face ID, 5 avec Face ID enregistré ; écrans 1 à 5 conformes à la maquette ; deux défauts corrigés (illustration qui débordait sur l'écran voisin, ombre qui provoquait un avertissement) ; accueil animé affiché (icône pleine de l'onglet actif). Les animations qui demandent de toucher l'écran, et « Réduire les animations », restent à vérifier par moi (doc 20, partie 8.2) avant de cocher.
 
 ## 21 — Audit UI/UX et accessibilité
 

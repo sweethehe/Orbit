@@ -13,6 +13,7 @@ import { TextField } from '@/components/text-field';
 import { ToastHost, useToast } from '@/components/toast';
 import { fonts, radius, size, space, type ThemePreference } from '@/constants/theme';
 import { useLock } from '@/hooks/use-lock';
+import { useOnboarding } from '@/hooks/use-onboarding';
 import { useProfile } from '@/hooks/use-profile';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
@@ -42,6 +43,7 @@ export default function ProfileScreen() {
   const { showToast } = useToast();
   const reminders = useReminders();
   const lock = useLock();
+  const onboarding = useOnboarding();
   const [firstName, setFirstName] = useState(profile.firstName);
   const [lastName, setLastName] = useState(profile.lastName);
   // « 150 » ou « 150,50 » : le budget tel qu'il s'écrit dans le champ.
@@ -265,8 +267,11 @@ export default function ProfileScreen() {
               }}
             />
             <View style={[styles.separator, styles.separatorIndented, { backgroundColor: colors.line }]} />
-            {/* La présentation arrive à l'étape 20. */}
-            <ActionRow icon={{ ios: 'play.rectangle', android: 'slideshow', web: 'slideshow' }} label="Revoir la présentation" />
+            <ActionRow
+              icon={{ ios: 'play.rectangle', android: 'slideshow', web: 'slideshow' }}
+              label="Revoir la présentation"
+              onPress={onboarding.replay}
+            />
           </View>
 
           <View style={styles.logout}>

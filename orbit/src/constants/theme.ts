@@ -135,6 +135,11 @@ export const size = {
   detailTile: 56, // icône de l'abonnement dans la fiche détail
   tabBar: 56, // + insets.bottom
   listBottom: 108, // paddingBottom de la FlatList (+ insets.bottom) : le + ne cache rien
+  onboardingArt: 344, // zone des illustrations de la présentation
+  onboardingButton: 60, // « Suivant » : libellé à gauche, flèche dans un rond à droite
+  dot: 6, // hauteur des points de la présentation
+  dotWidth: 8,
+  dotActive: 24, // largeur du point de l'écran courant
 } as const;
 
 /** hitSlop pour les puces plus petites que 44. */
@@ -157,6 +162,7 @@ const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export const type = {
   amountHero: { fontFamily: fonts.display, fontSize: 52, lineHeight: 56, letterSpacing: -1.56, ...tabular },
+  titleXl: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.75 },
   titleLg: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.56 },
   titleMd: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   amount: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, ...tabular },
@@ -187,8 +193,8 @@ export const motion = {
   // Lancement (maquette) : anneau 4 s par tour, satellite du logo 1,6 s, sortie à 3,4 s.
   splashOrbit: 4000, splashSatellite: 1600, splashExitAt: 3400, splashMax: 8000,
   // Présentation et verrouillage (maquette).
-  onboardingEnter: 500, onboardingFloat: 5000, onboardingDrop: 700, onboardingFill: 1200,
-  demoSwipe: 4200, pressRing: 1600, faceScan: 1800, facePulse: 2400,
+  onboardingEnter: 500, onboardingStagger: 120, onboardingDelay: 80, onboardingFloat: 5000, onboardingDrop: 700, onboardingFill: 1200,
+  demoSwipe: 4200, demoSwipeDistance: 96, floatDistance: 6, nextNudge: 3, tabPop: 300, tabPopScale: 1.15, riseDistance: 8, pressRing: 1600, faceScan: 1800, facePulse: 2400,
   // Feuille des rappels après le premier ajout : laisse le temps de lire le toast (maquette).
   reminderOffer: 1600,
 } as const;

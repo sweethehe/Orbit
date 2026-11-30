@@ -13,6 +13,8 @@ type LockValue = {
   available: boolean;
   locked: boolean;
   toggle: () => void;
+  // « Activer Face ID » sans passer par la feuille : écran 5 de la présentation.
+  enable: () => Promise<boolean>;
 };
 
 const LockContext = createContext<LockValue | null>(null);
@@ -115,9 +117,15 @@ export function LockProvider({ children }: { children: ReactNode }) {
   }
 
   // L'activation demande une première authentification réussie.
-  async function accept() {
+  async function enable(): Promise<boolean> {
+    const success = await authenticate();
+    if (success) save(true);
+    return success;
+  }
+
+  function accept() {
     setSheetVisible(false);
-    if (await authenticate()) save(true);
+    enable();
   }
 
   async function unlock() {
@@ -128,7 +136,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
   if (!isLoaded) return null;
 
   return (
-    <LockContext value={{ enabled, available, locked, toggle }}>
+    <LockContext value={{ enabled, available, locked, toggle, enable }}>
       {children}
       {sheetVisible ? <LockSheet onAccept={accept} onLater={() => setSheetVisible(false)} /> : null}
       {/* Une Modal passe aussi par-dessus le formulaire, lui-même présenté en modal. */}

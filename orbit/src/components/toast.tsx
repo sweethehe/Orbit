@@ -1,11 +1,12 @@
 import { SymbolView } from 'expo-symbols';
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
 import { fonts, motion, radius, shadow, size, space } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { fadeOut, riseIn } from '@/lib/animations';
 
 export type ToastData = {
   // « Netflix ajouté · prochain prélèvement le 12 nov. » : avant le « · », le titre ; après, la 2ᵉ ligne.
@@ -69,17 +70,23 @@ export function ToastHost({ bottom, errorsOnly = false }: { bottom: number; erro
 
 function ToastCard({ toast, bottom, onHide }: { toast: ShownToast; bottom: number; onHide: () => void }) {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   const remaining = useSharedValue(1);
   const [title, ...rest] = toast.message.split(' · ');
 
-  // La fine barre du bas se vide en 5 secondes, au même rythme que le minuteur.
+  // La fine barre du bas se vide en 5 secondes, au même rythme que le minuteur. Elle donne le temps
+  // qui reste pour « Annuler » : elle continue de se vider avec « Réduire les animations ».
   useEffect(() => {
-    remaining.value = withTiming(0, { duration: motion.toastLife, easing: Easing.linear });
+    remaining.value = withTiming(0, { duration: motion.toastLife, easing: Easing.linear, reduceMotion: ReduceMotion.Never });
   }, [remaining]);
   const barStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: remaining.value }] }));
 
   return (
-    <View style={[styles.toast, shadow.fab, { bottom, backgroundColor: colors.night }]}>
+    // Monte de 16 points depuis le bas en 200 ms ; s'efface en fondu.
+    <Animated.View
+      entering={riseIn(reduced, motion.toastIn, 0, 16)}
+      exiting={fadeOut(motion.toastIn)}
+      style={[styles.toast, shadow.fab, { bottom, backgroundColor: colors.night }]}>
       <View style={styles.row}>
         <View style={[styles.icon, { backgroundColor: toast.error ? colors.warningOnNight : colors.lime }]}>
           <SymbolView
@@ -121,7 +128,7 @@ function ToastCard({ toast, bottom, onHide }: { toast: ShownToast; bottom: numbe
         ) : null}
       </View>
       <Animated.View style={[styles.bar, { backgroundColor: colors.lime }, barStyle]} />
-    </View>
+    </Animated.View>
   );
 }
 

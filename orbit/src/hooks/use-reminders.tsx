@@ -38,6 +38,8 @@ type RemindersValue = {
   toggleMoment: (moment: Moment) => void;
   // Appelé par le formulaire après l'ajout du premier abonnement.
   offerAfterFirstAdd: () => void;
+  // « Activer les rappels » sans passer par la feuille : écran 4 de la présentation.
+  enable: () => Promise<void>;
 };
 
 const RemindersContext = createContext<RemindersValue | null>(null);
@@ -164,8 +166,7 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
     setTimeout(() => offer(offers), motion.reminderOffer);
   }
 
-  async function accept() {
-    setSheetVisible(false);
+  async function enable() {
     if (permission.blocked) {
       Linking.openSettings();
       return;
@@ -175,13 +176,18 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
     if (next.granted) saveSettings({ ...settings, enabled: true });
   }
 
+  function accept() {
+    setSheetVisible(false);
+    enable();
+  }
+
   function later() {
     setSheetVisible(false);
     saveOffers({ ...offers, laterAt: new Date().toISOString() });
   }
 
   return (
-    <RemindersContext value={{ settings, active, blocked: permission.blocked, toggleEnabled, toggleMoment, offerAfterFirstAdd }}>
+    <RemindersContext value={{ settings, active, blocked: permission.blocked, toggleEnabled, toggleMoment, offerAfterFirstAdd, enable }}>
       {children}
       {/* Proposée à l'ouverture : attend que l'app soit déverrouillée. */}
       {sheetVisible && !locked ? <ReminderSheet blocked={permission.blocked} onAccept={accept} onLater={later} /> : null}

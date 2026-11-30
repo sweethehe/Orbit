@@ -2,13 +2,13 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 19 (tests de composant et de bout en bout, 30 nov.).
+Dernière mise à jour : après l'étape 20 (présentation et animations, 30 nov.).
 
 ---
 
 ## Comment lire ce guide
 
-Les docs numérotées (`00-mise-en-place` à `19-tests`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
+Les docs numérotées (`00-mise-en-place` à `20-presentation-animations`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
 
 Ce guide montre l'**état actuel**. Il est mis à jour à chaque étape. Quand le code change, ce guide change avec lui.
 
@@ -495,6 +495,21 @@ Les gestes (glisser une ligne) et les animations (barre du toast) tournent sur u
 
 Analogie : un tableau d'affichage mis à jour 60 fois par seconde, que les styles animés consultent à chaque fois.
 
+Pour faire bouger une valeur dans le temps :
+
+- `withTiming(1, { duration: 600 })` : va jusqu'à 1 en 600 ms ;
+- `withRepeat(…, -1)` : recommence sans fin (les illustrations de la présentation) ;
+- `withSequence(a, b)` : joue `a` puis `b` (le rebond de l'icône d'onglet) ;
+- `interpolate` et `interpolateColor` : une règle de trois automatique, qui transforme une valeur en une autre (une position de défilement en largeur de point, 0 → 1 en vert → orange).
+
+Pour faire apparaître et disparaître un élément, sans compter soi-même :
+
+- `entering={FadeIn}` sur un `Animated.View` : comment il arrive la première fois qu'il est affiché ;
+- `exiting={FadeOut}` : comment il part quand on le retire ;
+- `LinearTransition` : quand il change de place, il glisse au lieu de sauter. Sur une liste, on le donne à `Animated.FlatList` par `itemLayoutAnimation`.
+
+**« Réduire les animations »**, le réglage d'accessibilité du téléphone, se lit avec `useReducedMotion()`, au lancement de l'app. Activé, Reanimated saute d'office à la fin de chaque animation. Orbit veut des fondus à la place : `lib/animations.ts` choisit un fondu et le marque « à jouer quand même » (`ReduceMotion.Never`) (doc 20).
+
 ---
 
 ### 3.7 Savoir si le téléphone a du réseau : `expo-network`
@@ -640,11 +655,11 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `_layout.tsx` | cadre racine : polices, écran de démarrage, thème, session, garde connecté / pas connecté ; « Pas de connexion » quand la session ne peut pas être vérifiée sans réseau |
 | `sign-in.tsx` | écran Connexion ; après une suppression du compte, l'encadré « Ton compte a été supprimé. » ; `testID` sur les deux champs pour le test Maestro (7.3) |
 | `sign-up.tsx` | écran Inscription (prénom, nom, e-mail, mot de passe) |
-| `(app)/_layout.tsx` | pile des écrans connectés, `LockProvider`, `ToastProvider` et `RemindersProvider` |
+| `(app)/_layout.tsx` | pile des écrans connectés, `LockProvider`, `ToastProvider`, `RemindersProvider` et `OnboardingProvider` (la présentation) |
 | `(app)/(tabs)/_layout.tsx` | les trois onglets, avec la barre `TabBar` |
-| `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste, gestes, « + » ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
+| `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste animée (cascade, ajout, suppression, pause), gestes, « + » ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
 | `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies ; état hors-ligne ou erreur, bandeau |
-| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID », texte d'aide propre à iOS ou à Android sans biométrie), données, déconnexion, « Supprimer mon compte » et sa fenêtre de confirmation |
+| `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID », texte d'aide propre à iOS ou à Android sans biométrie), données (dont « Revoir la présentation »), déconnexion, « Supprimer mon compte » et sa fenêtre de confirmation |
 | `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels ; un échec d'enregistrement affiche un toast et garde la saisie ; `testID` sur Nom du service et Prix (7.3) |
 | `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, ligne « Rappels », actions ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
 
@@ -661,16 +676,17 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `segmented-control.tsx` | choix entre deux ou trois options (Mensuel / Annuel, Auto / Clair / Sombre) |
 | `subscription-icon.tsx` | rond avec le logo du site ou l'initiale |
 | `subscription-row.tsx` | une ligne d'abonnement (nom, rappel, prix) |
-| `swipeable-row.tsx` | la ligne qu'on peut glisser : Pause à gauche, Supprimer à droite ; chaque panneau reste invisible tant que la ligne ne s'écarte pas de son côté (doc 17b) |
-| `total-card.tsx` | carte du total mensuel avec l'anneau et la barre de budget |
+| `swipeable-row.tsx` | la ligne qu'on peut glisser : Pause à gauche, Supprimer à droite ; chaque panneau reste invisible tant que la ligne ne s'écarte pas de son côté (doc 17b) ; pas d'aide au geste avec « Réduire les animations » |
+| `total-card.tsx` | carte du total mensuel avec l'anneau et la barre de budget, qui se remplit et passe à l'orange en fondu |
 | `tag-ring.tsx` | l'anneau coloré par tag (dessiné avec react-native-svg) |
-| `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag » |
-| `permission-sheet.tsx` | feuilles « expliquer avant de demander » : « Ne rate plus aucun prélèvement » (rappels) et « Garde tes abonnements pour toi » (verrouillage) |
+| `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag » (en fondu avec « Réduire les animations ») |
+| `permission-sheet.tsx` | feuilles « expliquer avant de demander » : « Ne rate plus aucun prélèvement » (rappels) et « Garde tes abonnements pour toi » (verrouillage) ; en fondu avec « Réduire les animations » |
 | `lock-screen.tsx` | écran « Orbit est verrouillé », avec « Déverrouiller » |
 | `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? ») ; `testID` `confirm-dialog-confirm` sur le bouton qui confirme (7.3) |
-| `toast.tsx` | le contexte des toasts et leur affichage animé ; `errorsOnly` pour n'afficher que les erreurs (formulaire) |
+| `toast.tsx` | le contexte des toasts et leur affichage : monte du bas, s'efface en fondu, barre des 5 secondes ; `errorsOnly` pour n'afficher que les erreurs (formulaire) |
+| `onboarding.tsx` | la présentation : écrans à faire glisser, points, parallaxe, boutons, illustrations animées (doc 20) |
 | `load-failure.tsx` | `LoadFailure` (« Pas de connexion » ou « Impossible de charger tes abonnements. », avec « Réessayer ») et `OfflineBanner` (le bandeau), lus par VoiceOver et TalkBack dès qu'ils apparaissent |
-| `tab-bar.tsx` | la barre d'onglets du bas |
+| `tab-bar.tsx` | la barre d'onglets du bas ; l'icône de l'onglet choisi rebondit et devient pleine sur iOS |
 | `home-skeleton.tsx` | formes grises pendant le chargement |
 | `orbit-illustration.tsx` | dessin de l'état vide |
 
@@ -684,8 +700,9 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `use-subscriptions.ts` | abonnements et tags, rechargés quand il le faut (et au retour du réseau) ; ce que l'écran doit afficher (`view`, `offlineBanner`) |
 | `use-network.ts` | `checkOffline` (est-on hors-ligne maintenant ?) et `useOnReconnect` (prévenir au retour du réseau) |
 | `use-subscription-actions.ts` | pause, reprise, suppression, exemples, vider la liste, chacun avec son toast ; `failed`, le toast d'échec, qui dit s'il manquait le réseau |
-| `use-reminders.tsx` | réglages des rappels, permission, reprogrammation des notifications, feuille d'explication, ouverture d'un écran quand on touche une notification |
-| `use-lock.tsx` | verrouillage : préférence, biométrie disponible, verrouillage au lancement et après 30 s en arrière-plan, Face ID lancé tout seul une fois par verrouillage, écran verrouillé |
+| `use-reminders.tsx` | réglages des rappels, permission, reprogrammation des notifications, feuille d'explication, ouverture d'un écran quand on touche une notification ; `enable`, l'activation appelée aussi par la présentation |
+| `use-lock.tsx` | verrouillage : préférence, biométrie disponible, verrouillage au lancement et après 30 s en arrière-plan, Face ID lancé tout seul une fois par verrouillage, écran verrouillé ; `enable`, l'activation appelée aussi par la présentation |
+| `use-onboarding.tsx` | la présentation : montrée une fois par téléphone, relancée par `replay` depuis le profil ; mène à l'accueil à la fin |
 
 **Logique (`lib/`)**
 
@@ -705,6 +722,8 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `reminders.ts` | calcul des notifications (dates, regroupement, textes, limite de 64), ligne « Rappels » de la fiche, moment de proposer la feuille |
 | `notifications.ts` | dialogue avec le téléphone : canal Android, permission, programmation dans une file d'attente |
 | `lock.ts` | règle des 30 secondes (`shouldLockOnReturn`) et nom de la préférence du verrouillage |
+| `onboarding.ts` | quels écrans de présentation montrer (`onboardingSteps`), jusqu'où on peut glisser (`lastSwipeableIndex`), nom de la préférence « déjà vue » |
+| `animations.ts` | les animations d'entrée, de sortie et de déplacement, en fondu avec « Réduire les animations » |
 
 **Hors de `src/` : `orbit/supabase/`**
 
@@ -719,7 +738,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 
 | Fichier | Rôle |
 | --- | --- |
-| `orbit/__tests__/*-test.ts` | tests unitaires des calculs de `lib/` (7.1) |
+| `orbit/__tests__/*-test.ts` | tests unitaires des calculs de `lib/`, dont le choix des écrans de la présentation (7.1) |
 | `orbit/__tests__/text-field-test.tsx`, `load-failure-test.tsx` | tests de composant : un champ affiche son erreur ; l'état hors-ligne et « Réessayer » (7.2) |
 | `orbit/.maestro/ajout-abonnement.yaml` | test de bout en bout : connexion, ajout, liste, suppression, piloté par Maestro (7.3) |
 
@@ -807,6 +826,7 @@ if (waitingForNetwork) {
    Au retour du réseau (ou au toucher de « Réessayer »), `retrySession` redemande la session à Supabase : si elle revient, l'Accueil ; sinon, Connexion (doc 18, partie 4.7).
 
 6. Côté connecté, `(app)/_layout.tsx` pose d'abord `LockProvider`. Il lit la préférence du verrouillage avant de dessiner quoi que ce soit : s'il est activé, l'écran « Orbit est verrouillé » s'affiche avant l'accueil (6.10).
+7. Plus bas, `OnboardingProvider` lit si la présentation a déjà été vue sur ce téléphone. Sinon, elle s'affiche par-dessus l'accueil (6.13).
 
 ### 6.2 … on se connecte
 
@@ -1206,6 +1226,29 @@ useEffect(() => {
 
 La fiche détail suit le même chemin, avec sa propre fonction `load`. L'app ne garde aucune donnée sur le téléphone : fermée sans réseau, elle rouvre sur « Pas de connexion ».
 
+### 6.13 … on découvre l'app : la présentation
+
+1. Après l'inscription (ou à la première connexion sur un téléphone), l'app connectée se dessine. `OnboardingProvider` (`hooks/use-onboarding.tsx`) lit la case `orbit.onboardingSeen` dans AsyncStorage. Elle est vide : il ouvre la présentation.
+2. Il calcule d'abord la liste des écrans avec une fonction pure, `onboardingSteps` (`lib/onboarding.ts`) :
+
+```ts
+const steps: OnboardingStep[] = ['overview', 'savings', 'gestures'];
+if (!state.remindersActive) steps.push('reminders');
+if (state.lockAvailable && !state.lockEnabled) steps.push('lock');
+return steps;
+```
+
+   Sans Face ID ni empreinte, pas d'écran 5. Pour « Revoir la présentation », pas d'écran pour une autorisation déjà accordée. La liste est figée à l'ouverture : activer les rappels à l'écran 4 ne la change plus.
+
+3. La présentation est une `Modal` posée par-dessus l'accueil, comme l'écran verrouillé. Dedans, `Onboarding` (`components/onboarding.tsx`) range les écrans dans une `ScrollView` horizontale qui s'arrête page par page (`pagingEnabled`). Une valeur partagée suit le défilement : les points s'allongent et l'illustration glisse moins vite que le texte (parallaxe), en suivant le doigt.
+4. On peut glisser jusqu'à l'écran des rappels, pas plus loin : `lastSwipeableIndex` limite les écrans présents dans le défilement. Il faut répondre par un bouton.
+5. « Activer les rappels » appelle `enable` de `use-reminders.tsx` : la même fonction que la feuille du profil. La fenêtre du système s'affiche ; quelle que soit la réponse, on passe à la suite. « Plus tard » passe sans rien demander : le système ne demande qu'une fois.
+6. « Activer Face ID » appelle `enable` de `use-lock.tsx`, qui rend oui ou non. L'écran affiche « Face ID activé » ou « Tu pourras l'activer depuis le profil », et le bouton devient « C'est parti ».
+7. « Passer » ou « C'est parti » appellent `finish` : la `Modal` se ferme, la case reçoit `'true'`, et `router.navigate('/')` ramène à l'onglet Abonnements.
+8. Dans le profil, « Revoir la présentation » appelle `replay`, qui refait l'étape 2 et rouvre la `Modal`.
+
+Avec « Réduire les animations », l'écran 3 devient une image fixe, la parallaxe et les boucles s'arrêtent, et « Suivant » change d'écran sans défilement (doc 20).
+
 ---
 
 ## Partie 7 — Les tests
@@ -1234,7 +1277,7 @@ it('repart du jour d’origine après un mois court (31 janvier → 31 mars)', (
 - `day(2026, 3, 1)` : la date du jour imposée, le 1er mars 2026. Elle est fixe, donc le test donne le même résultat demain.
 - `expect(A).toEqual(B)` : « je m'attends à ce que A soit égal à B ». Sinon, le test échoue et dit pourquoi.
 
-Il y en a 149, dans 11 fichiers (`reminders-test.ts` vérifie les dates, les textes et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage, `delete-account-test.ts` la suppression du compte, `network-test.ts` la différence entre hors-ligne et erreur serveur).
+Il y en a 155, dans 12 fichiers (`onboarding-test.ts` vérifie le choix des écrans de la présentation, `reminders-test.ts` les dates, les textes et le regroupement des notifications, `lock-test.ts` la règle des 30 secondes du verrouillage, `delete-account-test.ts` la suppression du compte, `network-test.ts` la différence entre hors-ligne et erreur serveur).
 
 `delete-account-test.ts` remplace Supabase, les notifications et le carnet du téléphone par des **doublures** (`jest.mock`) : de fausses versions dont le test choisit les réponses. On vérifie ainsi, sans réseau, qu'un échec du serveur ne touche à rien sur le téléphone.
 
@@ -1368,6 +1411,13 @@ Les trois premières sont faites à chaque étape. La dernière demande un simul
 | `useAnimatedStyle` | style recalculé à chaque image à partir de valeurs partagées (3.6) |
 | Valeur partagée (`SharedValue`) | nombre lu et modifié à chaque image par le fil d'interface, pour les gestes et les animations (3.6) |
 | Type | description de la forme d'une valeur (1.4) |
+| Onboarding (présentation) | les écrans qui expliquent l'app à sa première ouverture (6.13) |
+| Parallaxe | deux couches qui glissent à des vitesses différentes, pour donner de la profondeur (6.13) |
+| `entering` / `exiting` | comment un `Animated.View` apparaît la première fois / disparaît quand on le retire (3.6) |
+| `LinearTransition` | un élément qui change de place glisse jusqu'à la nouvelle au lieu d'y sauter (3.6) |
+| `interpolate` | règle de trois automatique entre une valeur et une autre (3.6) |
+| `withRepeat` / `withSequence` | rejouer une animation sans fin / en enchaîner plusieurs (3.6) |
+| « Réduire les animations » (`useReducedMotion`) | réglage d'accessibilité du téléphone ; Orbit remplace alors les mouvements par des fondus (3.6) |
 | Test unitaire / de composant / de bout en bout | vérifie une fonction seule / un morceau d'écran sans téléphone / l'app entière sur un simulateur (partie 7) |
 | `testID` | étiquette invisible posée sur un élément, pour que les outils de test le trouvent (7.3) |
 | Test renderer | moteur qui affiche les composants en mémoire, sans téléphone, pour les tests de composant (7.2) |
@@ -1397,7 +1447,9 @@ Une présentation de l'architecture en deux minutes, dans cet ordre :
 
 11. **Le hors-ligne.** « Sans réseau, chaque écran de données affiche "Pas de connexion", distinct de l'erreur serveur. Une fonction pure testée, `loadView`, décide à partir de trois informations : a-t-on déjà des données, le chargement a-t-il échoué, a-t-on du réseau. Les données déjà affichées restent, avec un bandeau, et tout se recharge au retour du réseau grâce à `expo-network`. On ne garde rien sur le téléphone : la synchronisation est hors périmètre. » (6.12)
 
-12. **Les tests.** « Trois niveaux. 149 tests unitaires vérifient les calculs, comme l'échéance du 31 janvier qui tombe le 28 février puis le 31 mars. Deux tests de composant affichent un morceau d'écran sans téléphone : sans réseau, "Pas de connexion" s'affiche et "Réessayer" relance le chargement. Un test de bout en bout, avec Maestro, pilote la vraie app : connexion, ajout, liste, suppression, avec un compte de test dont le mot de passe n'est jamais dans le dépôt. » (partie 7, doc 19)
+12. **Les tests.** « Trois niveaux. 155 tests unitaires vérifient les calculs, comme l'échéance du 31 janvier qui tombe le 28 février puis le 31 mars. Deux tests de composant affichent un morceau d'écran sans téléphone : sans réseau, "Pas de connexion" s'affiche et "Réessayer" relance le chargement. Un test de bout en bout, avec Maestro, pilote la vraie app : connexion, ajout, liste, suppression, avec un compte de test dont le mot de passe n'est jamais dans le dépôt. » (partie 7, doc 19)
+
+13. **La présentation et les animations.** « La présentation est une `Modal` par-dessus l'app. Une fonction pure testée choisit les écrans : pas d'écran Face ID sans biométrie, pas d'autorisation déjà accordée au "Revoir". Les écrans 4 et 5 appellent les mêmes fonctions d'activation que le profil. Les animations utilisent Reanimated et tournent sur le fil d'interface. Avec "Réduire les animations", on garde des fondus au lieu des mouvements, comme le demande le cahier des charges. » (6.13, doc 20)
 
 Questions probables, et où trouver la réponse :
 
@@ -1411,6 +1463,7 @@ Questions probables, et où trouver la réponse :
 - « Où est la clé secrète ? Un compte peut-il supprimer celui d'un autre ? » → 4.5 et doc 17.
 - « Que se passe-t-il sans réseau ? Est-on déconnectée ? » → 4.2, 6.1 et 6.12.
 - « Quelle différence entre vos trois sortes de tests ? » → partie 7, et doc 19, partie 10.
+- « Et pour les personnes que les animations gênent ? » → 3.6 et doc 20, partie 4.5.
 
 ---
 
@@ -1426,4 +1479,5 @@ Questions probables, et où trouver la réponse :
 - Réseau, `expo-network` (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/network/
 - Tests de composant, React Native Testing Library : https://oss.callstack.com/react-native-testing-library/docs/start/quick-start
 - Tests de bout en bout, Maestro : https://docs.maestro.dev/get-started/supported-platform/react-native
+- Animations, Reanimated (accessibilité) : https://docs.swmansion.com/react-native-reanimated/docs/guides/accessibility/
 - TypeScript pour débuter (en anglais) : https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html

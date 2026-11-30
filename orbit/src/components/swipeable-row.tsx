@@ -2,7 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import ReanimatedSwipeable, { SwipeDirection, type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { useAnimatedReaction, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AppText } from '@/components/app-text';
@@ -33,12 +33,15 @@ export function SwipeableRow({ subscription, onPress, onTogglePause, onDelete, o
   const swipeable = useRef<SwipeableMethods>(null);
   const isOpen = useRef(false);
   const [pastFull, setPastFull] = useState(false);
+  const reduced = useReducedMotion();
   const paused = subscription.is_paused;
   // Un essai ne se met pas en pause : pas de panneau à droite pour lui.
   const canPause = paused || !reminder(subscription).trial;
 
+  // Avec « Réduire les animations », la ligne ne bouge pas toute seule : le geste reste expliqué
+  // par l'écran 3 de la présentation, et les actions passent aussi par VoiceOver et TalkBack.
   useEffect(() => {
-    if (!hint) return;
+    if (!hint || reduced) return;
     const open = setTimeout(() => swipeable.current?.openRight(), 600);
     const close = setTimeout(() => {
       swipeable.current?.close();
@@ -48,7 +51,7 @@ export function SwipeableRow({ subscription, onPress, onTogglePause, onDelete, o
       clearTimeout(open);
       clearTimeout(close);
     };
-  }, [hint, onHintDone]);
+  }, [hint, reduced, onHintDone]);
 
   function close() {
     swipeable.current?.close();

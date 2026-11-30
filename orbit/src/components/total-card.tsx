@@ -1,9 +1,11 @@
 import { SymbolView } from 'expo-symbols';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { Easing, interpolateColor, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
 import { TagRing } from '@/components/tag-ring';
-import { fonts, radius, size, space } from '@/constants/theme';
+import { fonts, motion, radius, size, space } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { budgetStatus, costByTag, formatAmount, formatBudget, formatEuro, monthlyTotal, upcomingWeek } from '@/lib/billing';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
@@ -27,6 +29,22 @@ export function TotalCard({ subscriptions, budget, onSetBudget }: TotalCardProps
   // Au-delà de 100 %, la barre reste pleine et passe en orange ; le texte dit de combien on dépasse.
   const over = status !== null && status.over > 0;
   const budgetColor = over ? colors.warningOnNight : colors.lime;
+  const fillTarget = status?.fill ?? 0;
+
+  // La barre se remplit jusqu'à sa valeur (600 ms) ; avec « Réduire les animations », Reanimated
+  // l'affiche directement remplie. Le passage à l'orange, lui, reste un fondu.
+  const fill = useSharedValue(0);
+  const overProgress = useSharedValue(over ? 1 : 0);
+  useEffect(() => {
+    fill.value = withTiming(fillTarget, { duration: motion.budgetBar, easing: Easing.out(Easing.cubic) });
+  }, [fill, fillTarget]);
+  useEffect(() => {
+    overProgress.value = withTiming(over ? 1 : 0, { duration: motion.budgetBar, reduceMotion: ReduceMotion.Never });
+  }, [overProgress, over]);
+  const fillStyle = useAnimatedStyle(() => ({
+    width: `${fill.value}%`,
+    backgroundColor: interpolateColor(overProgress.value, [0, 1], [colors.lime, colors.warningOnNight]),
+  }));
   const weekLabel =
     week.count === 0
       ? 'Rien de prélevé dans les 7 jours'
@@ -75,7 +93,7 @@ export function TotalCard({ subscriptions, budget, onSetBudget }: TotalCardProps
       {status && budget ? (
         <View style={styles.budget}>
           <View style={[styles.track, { backgroundColor: colors.nightLine }]}>
-            <View style={[styles.fill, { width: `${status.fill}%`, backgroundColor: budgetColor }]} />
+            <Animated.View style={[styles.fill, fillStyle]} />
           </View>
           <View style={styles.budgetTextRow}>
             {over ? (

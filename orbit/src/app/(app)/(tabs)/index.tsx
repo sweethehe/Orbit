@@ -4,8 +4,9 @@ import { fr } from 'date-fns/locale';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -25,6 +26,7 @@ import { useProfile } from '@/hooks/use-profile';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
+import { fadeOut, riseIn, rowLayout } from '@/lib/animations';
 import { formatEuro, monthlySavings, sortSubscriptions } from '@/lib/billing';
 import { filterSubscriptions } from '@/lib/search';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
@@ -38,6 +40,7 @@ type ListItem = { kind: 'row'; subscription: SubscriptionWithTag } | { kind: 'pa
 
 export default function HomeScreen() {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   const { subscriptions, tags, view, offlineBanner, refresh } = useSubscriptions();
   const [refreshing, setRefreshing] = useState(false);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
@@ -116,27 +119,36 @@ export default function HomeScreen() {
           <LoadFailure offline={view === 'offline'} onRetry={refresh} />
         </View>
       ) : (
-        <FlatList
+        <Animated.FlatList
           data={items}
           keyExtractor={(item) => (item.kind === 'row' ? item.subscription.id : 'paused-header')}
-          renderItem={({ item }) =>
-            item.kind === 'row' ? (
-              <SwipeableRow
-                subscription={item.subscription}
-                onPress={() => router.navigate({ pathname: '/subscription/[id]', params: { id: item.subscription.id } })}
-                onTogglePause={() => togglePause(item.subscription)}
-                onDelete={() => setPendingDelete(item.subscription)}
-                onOpen={handleRowOpen}
-                // Au premier abonnement ajouté, la ligne montre une fois le geste de glissement.
-                hint={hintSeen === false && subscriptions.length === 1}
-                onHintDone={finishHint}
-              />
-            ) : (
-              <AppText variant="label" color={colors.inkMuted} role="heading" style={styles.pausedHeader}>
-                {`Abonnements en pause (${item.count})`}
-              </AppText>
-            )
-          }
+          // Une ligne mise en pause glisse vers « Abonnements en pause » ; les voisines d'une ligne
+          // ajoutée ou supprimée se décalent en glissant.
+          itemLayoutAnimation={rowLayout(reduced)}
+          renderItem={({ item, index }) => (
+            // Cascade : fondu et montée de 8 points, 40 ms d'écart, sur les 8 premières lignes. Une ligne
+            // ajoutée (ou rendue par « Annuler ») entre de la même façon ; une ligne supprimée s'efface.
+            <Animated.View
+              entering={riseIn(reduced, motion.row, index < motion.rowStaggerMax ? index * motion.rowStagger : 0)}
+              exiting={fadeOut(motion.row)}>
+              {item.kind === 'row' ? (
+                <SwipeableRow
+                  subscription={item.subscription}
+                  onPress={() => router.navigate({ pathname: '/subscription/[id]', params: { id: item.subscription.id } })}
+                  onTogglePause={() => togglePause(item.subscription)}
+                  onDelete={() => setPendingDelete(item.subscription)}
+                  onOpen={handleRowOpen}
+                  // Au premier abonnement ajouté, la ligne montre une fois le geste de glissement.
+                  hint={hintSeen === false && subscriptions.length === 1}
+                  onHintDone={finishHint}
+                />
+              ) : (
+                <AppText variant="label" color={colors.inkMuted} role="heading" style={styles.pausedHeader}>
+                  {`Abonnements en pause (${item.count})`}
+                </AppText>
+              )}
+            </Animated.View>
+          )}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.inkMuted} />}
