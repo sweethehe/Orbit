@@ -2,7 +2,7 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 20 (présentation et animations, 30 nov.).
+Dernière mise à jour : après l'étape 20, deuxième partie (écran de lancement, reste des animations, 30 nov.).
 
 ---
 
@@ -270,18 +270,26 @@ Le composant les reçoit dans ses parenthèses :
 // components/button.tsx
 type ButtonProps = {
   label: string;
+  // Absent pour un bouton affiché avant que son écran existe (il ne fait alors rien).
   onPress?: () => void;
   variant?: ButtonVariant;
   disabled?: boolean;
   icon?: SymbolViewProps['name'];
+  // Bouton qui partage une rangée à parts égales (pied de la fiche détail). Sans marge intérieure,
+  // comme la maquette : avec 24 points de chaque côté, « Mettre en pause » passait sur deux lignes.
+  inRow?: boolean;
+  // « busy » : envoi en cours, une petite planète tourne à la place du texte (Connexion, Inscription).
+  // « done » : enregistré, une coche s'affiche (formulaire). Le bouton ignore alors les appuis.
+  status?: 'busy' | 'done';
 };
 
-export function Button({ label, onPress, variant = 'primary', disabled = false, icon }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', disabled = false, icon, inRow = false, status }: ButtonProps) {
 ```
 
 - `ButtonProps` liste les réglages possibles. Le `?` les rend facultatifs.
 - `onPress?: () => void` : une **fonction** que le bouton appellera quand on le touche. Le bouton ne sait pas ce qu'elle fait. C'est l'écran qui décide.
 - `variant = 'primary'` : une valeur par défaut, si l'écran n'en donne pas.
+- `status?: 'busy' | 'done'` : soit l'un, soit l'autre de ces deux mots, soit rien.
 
 Cette idée est essentielle : **un composant reçoit des fonctions et les appelle au bon moment**. Les noms `onPress`, `onDelete`, `onClose` se lisent « quand on appuie », « quand on supprime », « quand on ferme ».
 
@@ -508,6 +516,13 @@ Pour faire apparaître et disparaître un élément, sans compter soi-même :
 - `exiting={FadeOut}` : comment il part quand on le retire ;
 - `LinearTransition` : quand il change de place, il glisse au lieu de sauter. Sur une liste, on le donne à `Animated.FlatList` par `itemLayoutAnimation`.
 
+Autres outils utilisés :
+
+- `withSpring` : un mouvement de ressort, qui dépasse un peu sa cible puis revient (les feuilles qui montent) ;
+- `useAnimatedProps` : anime une propriété d'un dessin SVG, par exemple la longueur visible d'un arc (les anneaux qui se dessinent) ;
+- `sv.set(…)` et `sv.get()` : écrire et lire une valeur partagée, comme `.value`, sous la forme que le React Compiler accepte hors d'un effet ;
+- pour un **nombre qui défile** (le total), Reanimated n'a pas d'outil : on utilise `requestAnimationFrame`, une fonction de base de React Native appelée avant chaque image de l'écran (`hooks/use-count-up.ts`).
+
 **« Réduire les animations »**, le réglage d'accessibilité du téléphone, se lit avec `useReducedMotion()`, au lancement de l'app. Activé, Reanimated saute d'office à la fin de chaque animation. Orbit veut des fondus à la place : `lib/animations.ts` choisit un fondu et le marque « à jouer quand même » (`ReduceMotion.Never`) (doc 20).
 
 ---
@@ -652,15 +667,15 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 
 | Fichier | Rôle |
 | --- | --- |
-| `_layout.tsx` | cadre racine : polices, écran de démarrage, thème, session, garde connecté / pas connecté ; « Pas de connexion » quand la session ne peut pas être vérifiée sans réseau |
+| `_layout.tsx` | cadre racine : polices, thème, session, splash animé par-dessus (`SplashProvider`), garde connecté / pas connecté ; « Pas de connexion » quand la session ne peut pas être vérifiée sans réseau |
 | `sign-in.tsx` | écran Connexion ; après une suppression du compte, l'encadré « Ton compte a été supprimé. » ; `testID` sur les deux champs pour le test Maestro (7.3) |
 | `sign-up.tsx` | écran Inscription (prénom, nom, e-mail, mot de passe) |
 | `(app)/_layout.tsx` | pile des écrans connectés, `LockProvider`, `ToastProvider`, `RemindersProvider` et `OnboardingProvider` (la présentation) |
 | `(app)/(tabs)/_layout.tsx` | les trois onglets, avec la barre `TabBar` |
-| `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste animée (cascade, ajout, suppression, pause), gestes, « + » ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
+| `(app)/(tabs)/index.tsx` | Accueil : total, budget, recherche, tags, liste animée (cascade, ajout, suppression, pause), rangée de tags (`TagFilterRow`), gestes, « + » qui tourne de 45° ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
 | `(app)/(tabs)/statistics.tsx` | Statistiques : anneau par tag, plus cher, calendrier du mois, économies ; état hors-ligne ou erreur, bandeau |
 | `(app)/(tabs)/profile.tsx` | Profil : apparence, infos, budget, rappels (interrupteur et trois moments), sécurité (interrupteur « Verrouiller avec Face ID », texte d'aide propre à iOS ou à Android sans biométrie), données (dont « Revoir la présentation »), déconnexion, « Supprimer mon compte » et sa fenêtre de confirmation |
-| `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; après le premier ajout, propose les rappels ; un échec d'enregistrement affiche un toast et garde la saisie ; `testID` sur Nom du service et Prix (7.3) |
+| `(app)/subscription-form.tsx` | formulaire d'ajout et de modification ; planète dans le bouton pendant l'envoi, coche 400 ms après l'enregistrement ; après le premier ajout, propose les rappels ; un échec d'enregistrement affiche un toast et garde la saisie ; `testID` sur Nom du service et Prix (7.3) |
 | `(app)/subscription/[id].tsx` | fiche détail : bandeau, essai, coûts, échéances, ligne « Rappels », actions ; état hors-ligne ou erreur, bandeau « Pas de connexion » |
 
 **Composants (`components/`)**
@@ -669,26 +684,28 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | --- | --- |
 | `app-text.tsx` | texte avec la police et la couleur du thème |
 | `screen.tsx` | fond d'écran et marges de sécurité |
-| `button.tsx` | bouton (principal lime, secondaire, danger) ; option `inRow` pour partager une rangée à parts égales, sans marge (pied de la fiche) |
-| `text-field.tsx` | champ de saisie avec titre, erreur, aide, œil pour le mot de passe |
+| `button.tsx` | bouton (principal lime, secondaire, danger) ; option `inRow` pour partager une rangée à parts égales, sans marge (pied de la fiche) ; `status` : planète qui tourne pendant un envoi, coche après un enregistrement |
+| `text-field.tsx` | champ de saisie avec titre, erreur, aide, œil pour le mot de passe ; le champ tremble quand une erreur apparaît |
 | `search-field.tsx` | barre de recherche de l'accueil |
-| `chip.tsx` | puce (filtre de tag, suggestion, choix de tag) |
+| `chip.tsx` | puce (filtre de tag, suggestion, choix de tag) ; `backgroundFromRow` quand la rangée dessine son fond |
 | `segmented-control.tsx` | choix entre deux ou trois options (Mensuel / Annuel, Auto / Clair / Sombre) |
 | `subscription-icon.tsx` | rond avec le logo du site ou l'initiale |
-| `subscription-row.tsx` | une ligne d'abonnement (nom, rappel, prix) |
+| `subscription-row.tsx` | une ligne d'abonnement (nom, rappel, prix) ; les badges « Aujourd'hui », « Demain » rebondissent à leur première apparition du jour |
 | `swipeable-row.tsx` | la ligne qu'on peut glisser : Pause à gauche, Supprimer à droite ; chaque panneau reste invisible tant que la ligne ne s'écarte pas de son côté (doc 17b) ; pas d'aide au geste avec « Réduire les animations » |
-| `total-card.tsx` | carte du total mensuel avec l'anneau et la barre de budget, qui se remplit et passe à l'orange en fondu |
-| `tag-ring.tsx` | l'anneau coloré par tag (dessiné avec react-native-svg) |
-| `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag » (en fondu avec « Réduire les animations ») |
-| `permission-sheet.tsx` | feuilles « expliquer avant de demander » : « Ne rate plus aucun prélèvement » (rappels) et « Garde tes abonnements pour toi » (verrouillage) ; en fondu avec « Réduire les animations » |
-| `lock-screen.tsx` | écran « Orbit est verrouillé », avec « Déverrouiller » |
-| `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? ») ; `testID` `confirm-dialog-confirm` sur le bouton qui confirme (7.3) |
+| `total-card.tsx` | carte du total mensuel (montant qui défile) avec l'anneau et la barre de budget, qui se remplit et passe à l'orange en fondu |
+| `tag-ring.tsx` | l'anneau coloré par tag (dessiné avec react-native-svg), qui se dessine segment après segment à sa première apparition |
+| `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag », qui monte en ressort et redescend à la fermeture |
+| `permission-sheet.tsx` | feuilles « expliquer avant de demander » : « Ne rate plus aucun prélèvement » (rappels) et « Garde tes abonnements pour toi » (verrouillage) ; montent en ressort, redescendent à la fermeture |
+| `lock-screen.tsx` | écran « Orbit est verrouillé », avec « Déverrouiller » ; anneau pulsé et ligne de scan autour du cadenas |
+| `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? »), qui apparaît avec un léger zoom ; `testID` `confirm-dialog-confirm` sur le bouton qui confirme (7.3) |
 | `toast.tsx` | le contexte des toasts et leur affichage : monte du bas, s'efface en fondu, barre des 5 secondes ; `errorsOnly` pour n'afficher que les erreurs (formulaire) |
 | `onboarding.tsx` | la présentation : écrans à faire glisser, points, parallaxe, boutons, illustrations animées (doc 20) |
 | `load-failure.tsx` | `LoadFailure` (« Pas de connexion » ou « Impossible de charger tes abonnements. », avec « Réessayer ») et `OfflineBanner` (le bandeau), lus par VoiceOver et TalkBack dès qu'ils apparaissent |
 | `tab-bar.tsx` | la barre d'onglets du bas ; l'icône de l'onglet choisi rebondit et devient pleine sur iOS |
 | `home-skeleton.tsx` | formes grises pendant le chargement |
-| `orbit-illustration.tsx` | dessin de l'état vide |
+| `orbit-illustration.tsx` | dessin de l'état vide ; la planète en fait le tour en 8 s |
+| `animated-splash.tsx` | le splash animé : logo, planète qui tourne sur l'anneau, satellite en ellipse, sortie en fondu (F12) |
+| `tag-filter-row.tsx` | la rangée des filtres de l'accueil ; le fond foncé du tag actif glisse d'une puce à l'autre |
 
 **Hooks (`hooks/`)**
 
@@ -701,8 +718,12 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `use-network.ts` | `checkOffline` (est-on hors-ligne maintenant ?) et `useOnReconnect` (prévenir au retour du réseau) |
 | `use-subscription-actions.ts` | pause, reprise, suppression, exemples, vider la liste, chacun avec son toast ; `failed`, le toast d'échec, qui dit s'il manquait le réseau |
 | `use-reminders.tsx` | réglages des rappels, permission, reprogrammation des notifications, feuille d'explication, ouverture d'un écran quand on touche une notification ; `enable`, l'activation appelée aussi par la présentation |
-| `use-lock.tsx` | verrouillage : préférence, biométrie disponible, verrouillage au lancement et après 30 s en arrière-plan, Face ID lancé tout seul une fois par verrouillage, écran verrouillé ; `enable`, l'activation appelée aussi par la présentation |
-| `use-onboarding.tsx` | la présentation : montrée une fois par téléphone, relancée par `replay` depuis le profil ; mène à l'accueil à la fin |
+| `use-lock.tsx` | verrouillage : préférence, biométrie disponible, verrouillage au lancement et après 30 s en arrière-plan, Face ID lancé tout seul une fois par verrouillage (après le splash), écran verrouillé ; `enable`, l'activation appelée aussi par la présentation |
+| `use-onboarding.tsx` | la présentation : montrée une fois par téléphone, relancée par `replay` depuis le profil ; attend la fin du splash et le déverrouillage ; mène à l'accueil à la fin |
+| `use-splash.tsx` | le relais entre le splash natif et le splash animé : sortie à 3,4 s ou dès que l'app est prête, 8 s au plus ; `useSplashPlaying` fait attendre les fenêtres posées par-dessus tout |
+| `use-count-up.ts` | un montant qui défile jusqu'à sa valeur (total, statistiques) |
+| `use-sheet-motion.ts` | une feuille qui monte en ressort et redescend avant de se fermer |
+| `use-loop.ts` | une valeur qui va de 0 à 1 en boucle (illustrations, écran verrouillé, planète d'attente) |
 
 **Logique (`lib/`)**
 
@@ -739,6 +760,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | Fichier | Rôle |
 | --- | --- |
 | `orbit/__tests__/*-test.ts` | tests unitaires des calculs de `lib/`, dont le choix des écrans de la présentation (7.1) |
+| `orbit/jest-setup.js` et la clé `jest` de `orbit/package.json` | préparent Reanimated pour Jest, d'après sa doc (7.2) |
 | `orbit/__tests__/text-field-test.tsx`, `load-failure-test.tsx` | tests de composant : un champ affiche son erreur ; l'état hors-ligne et « Réessayer » (7.2) |
 | `orbit/.maestro/ajout-abonnement.yaml` | test de bout en bout : connexion, ajout, liste, suppression, piloté par Maestro (7.3) |
 
@@ -746,7 +768,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 
 | Fichier | Rôle |
 | --- | --- |
-| `orbit/app.json` | réglages de l'app : nom, icônes, plugins ; pas de `web.output` (la valeur `server` du modèle faisait échouer les builds Release, doc 18) ; identifiants `ios.bundleIdentifier` (`com.its-enoraaa.orbit`) et `android.package` (`com.itsenoraaa.orbit`, sans tiret, interdit sur Android), autorisations d'empreinte Android |
+| `orbit/app.json` | réglages de l'app : nom, icônes, plugins, splash natif clair et sombre (`expo-splash-screen`, images `assets/images/splash-icon-light.png` et `-dark.png`) ; pas de `web.output` (la valeur `server` du modèle faisait échouer les builds Release, doc 18) ; identifiants `ios.bundleIdentifier` (`com.its-enoraaa.orbit`) et `android.package` (`com.itsenoraaa.orbit`, sans tiret, interdit sur Android), autorisations d'empreinte Android |
 | `orbit/.gitignore` | fichiers que git ignore dans `orbit/` : `node_modules/`, `.env`, dossiers `ios/` et `android/` régénérés |
 | `.gitignore` (racine) | ignore `.idea/`, les réglages personnels d'Android Studio |
 
@@ -759,7 +781,7 @@ Cette partie suit le chemin du code, fichier après fichier. C'est ce qu'il faut
 ### 6.1 … on ouvre l'app
 
 1. Le téléphone lance l'app. Expo Router ouvre `app/_layout.tsx`, le cadre racine.
-2. `SplashScreen.preventAutoHideAsync()` garde l'écran de démarrage affiché tant que l'app n'est pas prête.
+2. Pendant ce temps, le téléphone affiche le **splash natif** : le logo d'Orbit sur le fond du thème du téléphone, réglé dans `app.json`. `SplashScreen.preventAutoHideAsync()` lui demande de rester affiché jusqu'à nouvel ordre.
 3. Le cadre empile les contextes, du plus général au plus précis :
 
 ```tsx
@@ -777,25 +799,25 @@ Cette partie suit le chemin du code, fichier après fichier. C'est ce qu'il faut
    - `ThemeProvider` : lit la préférence de thème gardée sur le téléphone.
    - `SessionProvider` : demande à Supabase s'il reste une session gardée sur le téléphone.
 
-4. `RootNavigator` attend trois choses : les polices, la session et le thème.
+4. `RootNavigator` attend trois choses : les polices, la session et le thème. Pendant ce temps, le **splash animé** est à l'écran :
 
 ```tsx
-const ready = (fontsLoaded || fontsError) && !isLoading && themeLoaded;
+const fontsReady = fontsLoaded || !!fontsError;
+const ready = fontsReady && !isLoading && themeLoaded;
 
-useEffect(() => {
-  if (ready) {
-    SplashScreen.hideAsync();
-  }
-}, [ready]);
-
-if (!ready) {
-  return null;
-}
+return (
+  <SplashProvider ready={ready} fontsLoaded={fontsReady}>
+    {ready ? <Screens /> : null}
+  </SplashProvider>
+);
 ```
 
-   Tant que `ready` est faux, il ne dessine rien (`return null`), et l'écran de démarrage reste. Dès que `ready` devient vrai, l'effet cache l'écran de démarrage. `fontsError` est accepté pour ne jamais bloquer l'app si une police ne charge pas.
+   - `SplashProvider` (`hooks/use-splash.tsx`) dessine le splash animé, identique au splash natif, puis retire ce dernier : on ne voit pas le passage. La planète fait le tour du logo et un satellite tourne en ellipse.
+   - Dès que `ready` est vrai, `Screens` dessine les écrans **sous** le splash : la session reprend, les abonnements se chargent.
+   - Le splash s'efface à 3,4 s après le démarrage du code, ou plus tard si l'app n'était pas prête, et à 8 s au plus. Les fenêtres posées par-dessus tout (écran verrouillé, présentation, feuille des rappels) attendent sa fin (doc 20, partie 10.3).
+   - `fontsError` est accepté pour ne jamais bloquer l'app si une police ne charge pas.
 
-5. Il choisit les écrans permis :
+5. `Screens` choisit les écrans permis :
 
 ```tsx
 <Stack.Protected guard={!!session}>
@@ -882,7 +904,7 @@ const [nextSubscriptions, nextTags] = await Promise.all([fetchSubscriptions(), f
     <LoadFailure offline={view === 'offline'} onRetry={refresh} />
   </View>
 ) : (
-  <FlatList ...
+  <Animated.FlatList ...
 ```
 
    `'loading'` : les formes grises de `HomeSkeleton`. `'offline'` : « Pas de connexion ». `'error'` : « Impossible de charger tes abonnements. ». Sinon, la liste. Le choix est fait par `loadView` (6.12).
@@ -1228,7 +1250,7 @@ La fiche détail suit le même chemin, avec sa propre fonction `load`. L'app ne 
 
 ### 6.13 … on découvre l'app : la présentation
 
-1. Après l'inscription (ou à la première connexion sur un téléphone), l'app connectée se dessine. `OnboardingProvider` (`hooks/use-onboarding.tsx`) lit la case `orbit.onboardingSeen` dans AsyncStorage. Elle est vide : il ouvre la présentation.
+1. Après l'inscription (ou à la première connexion sur un téléphone), l'app connectée se dessine. La présentation attend la fin du splash et, si le verrouillage est activé, le déverrouillage. `OnboardingProvider` (`hooks/use-onboarding.tsx`) lit la case `orbit.onboardingSeen` dans AsyncStorage. Elle est vide : il ouvre la présentation.
 2. Il calcule d'abord la liste des écrans avec une fonction pure, `onboardingSteps` (`lib/onboarding.ts`) :
 
 ```ts
@@ -1309,6 +1331,8 @@ expect(onRetry).toHaveBeenCalledTimes(1);
 
 Le second fichier, `text-field-test.tsx`, vérifie que `TextField` affiche son aide, puis le message d'erreur à la place de l'aide. Les deux fichiers remplacent AsyncStorage par sa doublure, parce que le `ThemeProvider` y lit le thème.
 
+Le champ et le bouton utilisent Reanimated, qui est surtout du code natif, absent de Jest. D'après la doc « Testing with Jest » de Reanimated, `package.json` donne à Jest un *resolver* qui charge la version web de Reanimated, et `jest-setup.js` appelle `setUpTests()` pour préparer son horloge simulée (doc 20, partie 10.8).
+
 ### 7.3 Le test de bout en bout
 
 **Maestro**, un programme du Mac, lit le scénario `orbit/.maestro/ajout-abonnement.yaml` et pilote l'app sur un simulateur : il touche, tape, et lit l'écran par les textes et les libellés d'accessibilité. Le scénario se déconnecte si besoin, se connecte avec un **compte de test dédié**, ajoute « Test Maestro » à 5 €, vérifie la ligne de la liste, puis le supprime.
@@ -1334,7 +1358,7 @@ Depuis `orbit/` :
 | --- | --- |
 | `npx tsc --noEmit` | les types : pas de faute de champ ni de valeur du mauvais type |
 | `npx expo lint` | les règles de style de code et les erreurs fréquentes de React |
-| `npm test` | les calculs et les composants : 153 tests dans 13 fichiers |
+| `npm test` | les calculs et les composants : 159 tests dans 14 fichiers |
 | `maestro test -e APP_ID=… -e EMAIL=… -e PASSWORD=… .maestro/ajout-abonnement.yaml` | le parcours complet, sur le simulateur ou l'émulateur, avec Metro lancé (doc 19, partie 8) |
 
 Les trois premières sont faites à chaque étape. La dernière demande un simulateur et le compte de test.
@@ -1412,6 +1436,9 @@ Les trois premières sont faites à chaque étape. La dernière demande un simul
 | Valeur partagée (`SharedValue`) | nombre lu et modifié à chaque image par le fil d'interface, pour les gestes et les animations (3.6) |
 | Type | description de la forme d'une valeur (1.4) |
 | Onboarding (présentation) | les écrans qui expliquent l'app à sa première ouverture (6.13) |
+| Splash natif / splash animé | image fixe affichée par le téléphone pendant le démarrage, réglée dans `app.json` / écran identique de notre code, qui prend le relais et s'anime (6.1) |
+| Ressort (`withSpring`) | mouvement qui dépasse un peu sa cible puis revient (3.6) |
+| `requestAnimationFrame` | appelle une fonction juste avant la prochaine image de l'écran ; sert à faire défiler un nombre (3.6) |
 | Parallaxe | deux couches qui glissent à des vitesses différentes, pour donner de la profondeur (6.13) |
 | `entering` / `exiting` | comment un `Animated.View` apparaît la première fois / disparaît quand on le retire (3.6) |
 | `LinearTransition` | un élément qui change de place glisse jusqu'à la nouvelle au lieu d'y sauter (3.6) |
@@ -1449,7 +1476,7 @@ Une présentation de l'architecture en deux minutes, dans cet ordre :
 
 12. **Les tests.** « Trois niveaux. 155 tests unitaires vérifient les calculs, comme l'échéance du 31 janvier qui tombe le 28 février puis le 31 mars. Deux tests de composant affichent un morceau d'écran sans téléphone : sans réseau, "Pas de connexion" s'affiche et "Réessayer" relance le chargement. Un test de bout en bout, avec Maestro, pilote la vraie app : connexion, ajout, liste, suppression, avec un compte de test dont le mot de passe n'est jamais dans le dépôt. » (partie 7, doc 19)
 
-13. **La présentation et les animations.** « La présentation est une `Modal` par-dessus l'app. Une fonction pure testée choisit les écrans : pas d'écran Face ID sans biométrie, pas d'autorisation déjà accordée au "Revoir". Les écrans 4 et 5 appellent les mêmes fonctions d'activation que le profil. Les animations utilisent Reanimated et tournent sur le fil d'interface. Avec "Réduire les animations", on garde des fondus au lieu des mouvements, comme le demande le cahier des charges. » (6.13, doc 20)
+13. **La présentation et les animations.** « La présentation est une `Modal` par-dessus l'app. Une fonction pure testée choisit les écrans : pas d'écran Face ID sans biométrie, pas d'autorisation déjà accordée au "Revoir". Les écrans 4 et 5 appellent les mêmes fonctions d'activation que le profil. Les animations utilisent Reanimated et tournent sur le fil d'interface. Avec "Réduire les animations", on garde des fondus au lieu des mouvements, comme le demande le cahier des charges. Au lancement, un écran identique au splash natif prend le relais et s'anime pendant que l'app se prépare dessous ; l'écran verrouillé et la présentation attendent sa fin. » (6.1, 6.13, doc 20)
 
 Questions probables, et où trouver la réponse :
 
@@ -1480,4 +1507,5 @@ Questions probables, et où trouver la réponse :
 - Tests de composant, React Native Testing Library : https://oss.callstack.com/react-native-testing-library/docs/start/quick-start
 - Tests de bout en bout, Maestro : https://docs.maestro.dev/get-started/supported-platform/react-native
 - Animations, Reanimated (accessibilité) : https://docs.swmansion.com/react-native-reanimated/docs/guides/accessibility/
+- Expo, écran de lancement (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/splash-screen/
 - TypeScript pour débuter (en anglais) : https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html

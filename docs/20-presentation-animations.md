@@ -4,7 +4,12 @@
 
 À la première ouverture d'Orbit sur un téléphone, cinq écrans à faire glisser présentent l'app avant l'accueil (**F11**). « Revoir la présentation », dans le profil, la relance. En plus, les éléments les plus visibles pendant une démo bougent : la liste entre en cascade, une ligne ajoutée apparaît en fondu, une ligne supprimée s'efface, une ligne mise en pause glisse vers « Abonnements en pause », le toast monte du bas, la barre de budget se remplit, et l'icône de l'onglet choisi rebondit. Avec « Réduire les animations » activé dans le téléphone, ces mouvements deviennent des fondus ou disparaissent.
 
-Cette étape n'est pas exigée par la checklist du projet final. Elle a été faite par ordre de priorité : la présentation, puis les animations vues en démo, puis « Réduire les animations ». Le reste (écran de lancement animé, micro-animations écran par écran) n'est **pas fait** ; la liste exacte est en partie 9.
+Cette étape n'est pas exigée par la checklist du projet final. Elle a été faite en deux temps, le 30 novembre :
+
+- **Première partie** (parties 1 à 9 et 11, commit `b1df304`) : la présentation, les animations vues en démo, « Réduire les animations ».
+- **Deuxième partie** (partie 10) : l'écran de lancement (**F12**), natif puis animé ; le reste du catalogue (total et montants qui défilent, anneaux qui se dessinent, fond du tag actif qui glisse, feuilles en ressort, badges qui rebondissent, état vide qui tourne, fenêtres de confirmation qui zooment) ; l'écran verrouillé animé ; quatre micro-animations (champ qui tremble, planète dans le bouton, « + » à 45°, coche d'enregistrement).
+
+Ce qui reste non fait est listé en partie 9.
 
 ---
 
@@ -440,7 +445,7 @@ const fillStyle = useAnimatedStyle(() => ({
 
 ### 4.8 « Réduire les animations » sur ce qui existait déjà
 
-- **Feuilles** des rappels, du verrouillage et des tags (`permission-sheet.tsx`, `tag-sheet.tsx`) : `animationType={reduced ? 'fade' : 'slide'}`. Elles apparaissent en fondu au lieu de monter.
+- **Feuilles** des rappels, du verrouillage et des tags (`permission-sheet.tsx`, `tag-sheet.tsx`) : elles apparaissent en fondu au lieu de monter. Depuis la deuxième partie, c'est `useSheetMotion` qui s'en charge (10.5).
 - **Aide au geste** (`swipeable-row.tsx`) : la ligne qui s'entrouvre seule au premier abonnement ne bouge pas. Le geste reste expliqué par l'écran 3 de la présentation (une image fixe dans ce cas), et les actions passent aussi par VoiceOver et TalkBack.
 - **Le formulaire** monte avec la présentation `modal` d'iOS et d'Android : c'est le système qui le dessine, et il respecte lui-même le réglage.
 
@@ -484,14 +489,28 @@ Les animations elles-mêmes ne se testent pas avec `npm test` (pas d'écran) : e
 
 ### 7.1 Faut-il un nouveau build ?
 
-**Non.** Aucune bibliothèque n'a été ajoutée : Reanimated, `react-native-svg` et `expo-symbols` sont déjà dans le build de développement. `app.json` n'a pas changé. Il suffit de relancer Metro :
+**Oui, depuis la deuxième partie.** Le splash natif est réglé dans `app.json`, et ce réglage n'est lu qu'à la fabrication de l'app (le « build ») : relancer Metro ne suffit pas. Aucune bibliothèque n'a été ajoutée.
+
+Le build iOS de développement du simulateur a été refait le 30 novembre. Pour Android, et pour le refaire toi-même :
+
+1. Depuis `Orbit/orbit/`, régénère les dossiers natifs à partir de `app.json` (ils sont ignorés par git, on peut les refaire sans risque) :
 
 ```bash
-cd orbit
-npx expo start --port 8082 --dev-client
+npx expo prebuild --platform ios
+npx expo prebuild --platform android
 ```
 
-Le build Release Android de l'étape 18 et celui de l'iPhone 13, eux, contiennent l'ancien code JavaScript : pour y voir la présentation, il faudra les refaire à l'étape 22.
+2. Compile et installe, Metro restant lancé à côté sur le port 8082 :
+
+```bash
+npx expo start --port 8082 --dev-client
+npx expo run:ios --no-bundler
+npx expo run:android --no-bundler
+```
+
+**Piège** : la doc d'Expo prévient que les builds de développement ne reproduisent pas tout le splash, et qu'iOS garde parfois l'ancien en mémoire. Si tu vois encore l'ancien rond bleu, supprime l'app du simulateur (appui long sur l'icône > Supprimer l'app) puis relance `npx expo run:ios --no-bundler`. Le rendu qui compte se juge sur un build Release (étape 22).
+
+Les builds Release (Android de l'étape 18, iPhone 13) contiennent l'ancien code : ils seront refaits à l'étape 22.
 
 ### 7.2 Revoir la présentation sur un téléphone qui l'a déjà vue
 
@@ -554,16 +573,287 @@ Ce qui **n'a pas** été vérifié par moi, parce qu'il faut toucher l'écran : 
 
 **Non fait, hors checklist** (non coché dans la roadmap)
 
-- Écran de lancement : splash natif clair et sombre dans `app.json` (demande un nouveau build) et splash animé (logo, planète, satellite, sortie en fondu).
-- Catalogue, le reste : total qui défile, anneaux qui se dessinent, fond du tag actif qui glisse, feuilles en ressort, badges « Demain » qui rebondissent, montants Mois / Année qui défilent, orbite de l'état vide qui tourne, fenêtres de confirmation en fondu et zoom.
-- Micro-animations écran par écran (champ qui tremble, planète dans le bouton, « + » à 45°, coche d'enregistrement, etc.), sauf la flèche de « Suivant » qui avance de 3 points.
-- Verrouillage : ligne de scan et anneau pulsé autour de Face ID sur l'écran verrouillé (seule l'illustration de l'écran 5 de la présentation en a une).
+Micro-animations écran par écran, sauf les cinq faites (flèche de « Suivant », champ qui tremble, planète dans le bouton, « + » à 45°, coche d'enregistrement) :
+
+- Connexion : l'œil du mot de passe en fondu croisé.
+- Verrouillage : le cadenas qui s'ouvre au déverrouillage, et qui tremble en cas d'échec.
+- Accueil : planète comme indicateur de « tirer pour recharger », reflet sur les lignes squelettes, nouvelle ligne surlignée 1 s, grand titre qui se réduit au défilement, champ de recherche qui s'élargit, ligne d'économies qui défile et se teinte de vert.
+- Formulaire : initiale → logo en fondu croisé, puce « Populaires » qui grossit, libellé de la date en fondu croisé, « Ton total passera à… » qui défile.
+- Tag : rond de couleur qui grossit, puce supprimée qui rétrécit.
+- Détail : icône de 90 à 100 %, bandeau « En pause » qui se déplie, icône pause / lecture en fondu croisé.
+- Statistiques : points du calendrier en cascade. Profil : couleurs du thème en fondu, part du budget qui défile.
+- Feuilles d'autorisation : cloche qui se balance, cadenas qui se ferme.
+
+**Limites de la deuxième partie**
+
+- Le splash animé suit le thème du **téléphone**, comme le splash natif, et non le choix fait dans le profil. Sinon le fond changerait de couleur d'un coup entre les deux.
+- Le badge ne rebondit qu'une fois par jour **tant que l'app reste ouverte** : le jour du dernier rebond est gardé en mémoire, pas sur le téléphone. Fermée puis rouverte le même jour, l'app le refait rebondir.
+- Un anneau ne se dessine qu'à sa première apparition. S'il change ensuite (un abonnement ajouté), ses segments prennent directement leur nouvelle taille.
+- Le satellite en ellipse n'existe que dans les styles de la maquette (`orb-x`, `orb-y`), pas dans ses écrans. Il a été placé d'après le cahier des charges : un petit point foncé qui tourne autour du logo, ±42 de large et ±17 de haut, sur un logo de 100.
 
 ---
 
-## 10. Pour l'expliquer à l'oral
+## 10. Deuxième partie : le lancement, le reste du catalogue, le verrouillage et les micro-animations
 
-« La présentation est une `Modal` posée par-dessus l'app, comme l'écran verrouillé. Une fonction pure testée choisit les écrans : sans biométrie, pas d'écran Face ID ; au "Revoir", pas les autorisations déjà données. Les écrans 4 et 5 appellent les mêmes fonctions d'activation que le profil, donc il n'y a qu'un seul chemin pour demander une permission. Les animations utilisent Reanimated : elles tournent sur le fil d'interface. Avec "Réduire les animations", Reanimated coupe tout par défaut ; nous, on garde des fondus, comme le demande le cahier des charges. »
+### 10.1 Les notions en plus
+
+**Splash natif et splash animé**
+Le **splash natif** est une image fixe que le téléphone affiche tout seul pendant que l'app démarre, avant même que notre code tourne. Il est fabriqué à partir d'`app.json`, au moment du build. Le **splash animé** est un écran de notre code, dessiné exactement pareil, qui prend le relais et bouge. Analogie : le rideau de théâtre peint (natif), puis le même rideau qui s'ouvre (animé).
+
+**`requestAnimationFrame`**
+Une fonction de base de React Native : « appelle cette fonction juste avant la prochaine image de l'écran ». En la rappelant à chaque image, on fait défiler un nombre 60 fois par seconde.
+
+**Ressort (`withSpring`)**
+Une animation qui imite un ressort : elle dépasse un peu sa cible puis revient. `dampingRatio` règle l'amortissement : 1 = pas de dépassement, 0,8 = un léger rebond.
+
+**`set` et `get`**
+Deux façons d'écrire et de lire une valeur partagée, équivalentes à `.value = …` et `.value`. Le React Compiler du projet refuse qu'une fonction modifie `.value` d'une valeur déjà utilisée par un effet ; il accepte `set` (c'est la forme prévue par les types de Reanimated 4).
+
+### 10.2 Le splash natif : `orbit/app.json`
+
+```json
+[
+  "expo-splash-screen",
+  {
+    "backgroundColor": "#f5f3ee",
+    "image": "./assets/images/splash-icon-light.png",
+    "imageWidth": 128,
+    "dark": {
+      "backgroundColor": "#0f1014",
+      "image": "./assets/images/splash-icon-dark.png"
+    }
+  }
+]
+```
+
+- `backgroundColor` : le fond, la couleur `surface` du thème clair. `dark` : la même chose quand le téléphone est en mode sombre. Avant, c'était le bleu `#208AEF` du modèle Expo.
+- `image` : le logo d'Orbit, en PNG de 1024 × 1024 à fond transparent (recommandation de la doc d'Expo). Les deux images ont été dessinées à partir du SVG de la maquette ; en sombre, l'anneau est clair.
+- `imageWidth: 128` : la taille du logo de la maquette, en points.
+- `app.json` ne peut pas lire `theme.ts` : c'est le seul endroit où ces deux couleurs sont recopiées.
+
+L'ancienne image `splash-icon.png` du modèle Expo est supprimée.
+
+### 10.3 Le relais : `orbit/src/hooks/use-splash.tsx`
+
+`SplashProvider` entoure toute l'app, dans le cadre racine (`app/_layout.tsx`). Il suit trois phases : `'playing'` (le splash tourne), `'exiting'` (il s'efface), `'done'` (il a disparu).
+
+```tsx
+// Heure du démarrage du code de l'app : les 3,4 s du splash se comptent à partir d'elle.
+const launchedAt = Date.now();
+```
+
+Cette ligne est hors de toute fonction : elle s'exécute une seule fois, quand le fichier est chargé, donc au démarrage du code.
+
+```tsx
+useEffect(() => {
+  const timeout = setTimeout(() => setPhase((current) => (current === 'playing' ? 'exiting' : current)), motion.splashMax);
+  return () => clearTimeout(timeout);
+}, []);
+
+useEffect(() => {
+  if (!ready) return;
+  const wait = Math.max(0, motion.splashExitAt - (Date.now() - launchedAt));
+  const timeout = setTimeout(() => setPhase((current) => (current === 'playing' ? 'exiting' : current)), wait);
+  return () => clearTimeout(timeout);
+}, [ready]);
+```
+
+- Premier effet : quoi qu'il arrive, sortie à 8 s (`splashMax`).
+- Second effet : quand l'app est prête (`ready` : session, thème, polices), on attend ce qui manque pour atteindre 3,4 s. Exemple : prête à 1,2 s → on attend 3 400 − 1 200 = 2 200 ms. Prête à 5 s → `Math.max(0, …)` donne 0, sortie tout de suite.
+- `current === 'playing' ? 'exiting' : current` : on ne passe à la sortie qu'une fois, même si les deux minuteurs sonnent.
+
+```tsx
+<SplashContext value={playing}>
+  {/* Cachée aux lecteurs d'écran (et aux tests Maestro) tant que le splash la recouvre. */}
+  <View style={styles.app} aria-hidden={playing}>
+    {children}
+  </View>
+  {phase !== 'done' ? (
+    <AnimatedSplash showTexts={fontsLoaded} exiting={phase === 'exiting'} onLayout={hideNative} onExited={finish} />
+  ) : null}
+</SplashContext>
+```
+
+- L'app se dessine **dessous** pendant le splash : la session est reprise, les abonnements se chargent, les rappels se reprogramment (F12, point 3).
+- `aria-hidden={playing}` : VoiceOver ne lit pas l'app cachée. Le test Maestro, qui voit l'écran comme VoiceOver, attend donc la fin du splash pour trouver « Se connecter ».
+- `onLayout={hideNative}` : dès que le splash animé est dessiné, on retire le splash natif (`SplashScreen.hide()`). Comme ils sont identiques, on ne voit pas de saut.
+
+**Les fenêtres qui attendent.** L'écran verrouillé, la présentation et la feuille des rappels sont des `Modal`, qui passent au-dessus de tout, splash compris. Elles lisent `useSplashPlaying()` et ne s'affichent qu'après :
+
+```tsx
+<Modal visible={locked && !splashPlaying} animationType="none" …>
+```
+
+Face ID, qui se lance tout seul, attend aussi (`promptOnce` ne fait rien tant que `splashPlaying` est vrai). Et la présentation attend en plus le déverrouillage :
+
+```tsx
+<Modal visible={steps !== null && !splashPlaying && !lock.locked} animationType="fade" …>
+```
+
+Sans ça, les deux fenêtres s'ouvraient ensemble à la fin du splash, et la présentation passait **par-dessus** l'écran verrouillé, en montrant l'app sans Face ID. Trouvé dans le simulateur, corrigé.
+
+### 10.4 Le splash animé : `orbit/src/components/animated-splash.tsx`
+
+Le logo est le seul élément centré : il tombe pile à la place de celui du splash natif. « Orbit » et « Tous tes abonnements, en un coup d'œil. » (textes de la maquette) sont posés en dessous, à partir du centre de l'écran, sans le décaler. Ils apparaissent en fondu dès que les polices sont chargées : le splash natif n'a que le logo.
+
+**La planète** : une vue de la taille du logo, qui contient la planète posée sur l'anneau, tourne tout entière autour de son centre.
+
+```tsx
+const planetStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 360}deg` }] }));
+```
+
+`turn` va de 0 à 1 en 4 s, en boucle : 0,25 → 90°, un quart de tour.
+
+**Le satellite** décrit une ellipse :
+
+```tsx
+const angle = satellite.value * 2 * Math.PI;
+return {
+  transform: [
+    { translateX: Math.cos(angle) * motion.splashSatelliteX * SCALE },
+    { translateY: Math.sin(angle) * motion.splashSatelliteY * SCALE },
+  ],
+};
+```
+
+Un cercle se trace avec le cosinus (gauche-droite) et le sinus (haut-bas) d'un angle qui tourne. Avec la même amplitude, on obtient un cercle ; avec 42 de large et 17 de haut, une ellipse aplatie, comme une orbite vue de biais. Un tour en 1,6 s.
+
+**La sortie** : en 300 ms, l'opacité passe de 1 à 0 et le logo rétrécit à 92 % (maquette). Le fondu est marqué `ReduceMotion.Never` : avec « Réduire les animations », la planète et le satellite restent immobiles, mais le fondu de sortie est joué (F12).
+
+Le splash suit le thème du **téléphone** (`useColorScheme`), comme le splash natif.
+
+### 10.5 Le reste du catalogue
+
+**Les montants qui défilent** (`hooks/use-count-up.ts`) :
+
+```ts
+let frame = requestAnimationFrame(function step() {
+  const progress = Math.min(1, (Date.now() - startedAt) / duration);
+  const eased = 1 - (1 - progress) ** 3;
+  current.current = from + (target - from) * eased;
+  setShown(current.current);
+  if (progress < 1) frame = requestAnimationFrame(step);
+});
+```
+
+- `progress` : la part du temps écoulé, de 0 à 1.
+- `1 - (1 - progress) ** 3` : une courbe qui va vite au début et ralentit à la fin (`**` veut dire « puissance »).
+- Exemple, total de 67,58 € sur 600 ms : à 300 ms, `progress` = 0,5, `eased` = 1 − 0,5³ = 0,875, on affiche 59,13 €.
+- Utilisé pour le total de l'accueil (600 ms, part de 0 au premier affichage) et les trois montants des Statistiques au passage Mois / Année (400 ms). VoiceOver lit le montant final grâce à un `aria-label`, pas les valeurs de passage. Avec « Réduire les animations », la valeur s'affiche directement.
+
+**Les anneaux qui se dessinent** (`components/tag-ring.tsx`) : chaque segment est un arc dont on anime la longueur visible avec `useAnimatedProps`, la méthode de la doc de Reanimated pour les dessins SVG.
+
+```tsx
+const visible = Math.min(segment.length, Math.max(0, drawn.value * circumference - segment.start));
+return { strokeDasharray: [visible, circumference] };
+```
+
+Un trait imaginaire parcourt le cercle (`drawn` de 0 à 1 en 700 ms). Chaque segment ne montre que la part déjà parcourue depuis son début : les segments se suivent. Exemple : cercle de 251 points, segment de 50 qui commence à 100. À mi-parcours, le trait est à 125,5 : on montre 25,5 points du segment.
+
+**Le fond du tag actif qui glisse** (`components/tag-filter-row.tsx`, nouveau) : trois couches dans la rangée. D'abord les fonds blancs de chaque puce, puis le fond foncé qui glisse (200 ms), puis les puces elles-mêmes, sans fond (`backgroundFromRow`). Le fond foncé passe ainsi sous le texte et au-dessus des fonds blancs. Chaque puce mesure sa place avec `onLayout`, pour que le fond sache où aller. Avec « Réduire les animations », il se pose sur la nouvelle puce et apparaît en fondu.
+
+**Les feuilles en ressort** (`hooks/use-sheet-motion.ts`, nouveau, pour la feuille du tag et les feuilles d'autorisation) :
+
+```ts
+offset.set(withSpring(0, { duration: motion.sheetSpring, dampingRatio: motion.sheetDamping }));
+```
+
+La feuille part d'une hauteur d'écran plus bas et remonte avec un léger rebond. Pour se fermer, elle descend (250 ms), puis seulement la fenêtre est retirée. La feuille est prolongée de 32 points sous l'écran (`size.sheetBounce`) : quand elle rebondit vers le haut, on ne voit pas de trou en dessous. Le fond assombri apparaît en fondu. Avec « Réduire les animations », il ne reste que le fondu.
+
+**Les badges qui rebondissent** (`components/subscription-row.tsx`) : « Aujourd'hui », « Demain », « Fin demain » passent de 80 % à 112 % puis 100 % en 300 ms, à leur première apparition du jour (voir les limites en partie 9).
+
+**L'état vide** (`components/orbit-illustration.tsx`) : la planète fait le tour de l'orbite en 8 s, en boucle.
+
+**Les fenêtres de confirmation** (`components/confirm-dialog.tsx`) : la `Modal` joue déjà le fondu ; la carte grossit en plus de 94 % à 100 % en 200 ms (`ZoomIn`).
+
+### 10.6 L'écran verrouillé : `orbit/src/components/lock-screen.tsx`
+
+En attendant Face ID, un anneau lime pulse autour de la pastille (2,4 s) et une ligne de scan la parcourt de haut en bas (1,8 s), en boucle ; le cadenas descend de 5 points et revient une fois à l'apparition, comme s'il se fermait (600 ms). La pastille contient un cadenas et non une icône Face ID : c'est la maquette. Les boucles utilisent `useLoop`, sorti de la présentation dans son propre fichier (`hooks/use-loop.ts`) pour être partagé.
+
+### 10.7 Les micro-animations
+
+- **Champ qui tremble** (`components/text-field.tsx`) : quand un message d'erreur apparaît ou change, le champ fait 3 allers-retours de 6 points en 360 ms ; le message apparaît en fondu. Tous les champs de l'app en profitent : c'est le même composant.
+- **Planète dans le bouton** (`components/button.tsx`) : `status="busy"` remplace le texte par une petite planète qui tourne autour d'un anneau en pointillés (1,2 s par tour). Connexion, Inscription, et l'envoi du formulaire.
+- **Coche d'enregistrement** : `status="done"` montre une coche. Le formulaire l'affiche 400 ms après un enregistrement réussi, puis se ferme.
+
+```tsx
+// Avec « Réduire les animations », pas de coche : la feuille se ferme tout de suite.
+if (!reduced) {
+  setSaved(true);
+  await new Promise((resolve) => setTimeout(resolve, motion.saveCheck));
+}
+router.back();
+```
+
+  `new Promise((resolve) => setTimeout(resolve, 400))` : une attente de 400 ms qu'on peut `await`.
+- **« + » à 45°** (accueil) : il tourne pendant que le formulaire monte, et revient quand l'accueil reprend la main (`useFocusEffect`).
+
+Dans ces états, le bouton ignore les appuis mais ne se grise pas, comme dans la maquette ; VoiceOver annonce toujours son libellé (`aria-label`) et « occupé » (`aria-busy`).
+
+### 10.8 Les tests et Jest
+
+Le bouton et le champ utilisent maintenant Reanimated, et les deux tests de composant de l'étape 19 ne démarraient plus (« Cannot read properties of undefined »). Reanimated est surtout du code natif, absent de Jest. La doc « Testing with Jest » de Reanimated 4 demande deux réglages, ajoutés dans `orbit/package.json` :
+
+```json
+"jest": {
+  "preset": "jest-expo",
+  "resolver": "react-native-reanimated/jest/resolver",
+  "setupFilesAfterEnv": ["./jest-setup.js"]
+}
+```
+
+et un fichier `orbit/jest-setup.js` :
+
+```js
+require('react-native-reanimated').setUpTests();
+```
+
+Le « resolver » fait charger à Jest la version web de Reanimated, qui marche sans téléphone ; `setUpTests` prépare son horloge simulée. Les 159 tests passent.
+
+Le scénario Maestro (`orbit/.maestro/ajout-abonnement.yaml`) touche « Passer » si la présentation s'ouvre après la connexion.
+
+### 10.9 Les valeurs ajoutées à `theme.ts`
+
+`size.splashLogo` (128), `size.splashSatellite` (8), `size.sheetBounce` (32), `size.busyOrbit` (28), `type.splash` (34 points) ; dans `motion` : `splashExitScale` (0,92), `splashSatelliteX` et `splashSatelliteY` (42 et 17), `sheetSpring`, `sheetDamping`, `sheetClose`, `badgeFrom` et `badgeOvershoot` (0,8 et 1,12), `dialogFrom` (0,94), `scanRange`, `lockShackle`, `shake` et `shakeDistance`, `fabTurn`.
+
+### 10.10 Ce qui a été vérifié dans le simulateur iOS (30 nov.)
+
+- Build de développement refait après `npx expo prebuild --platform ios`.
+- **Splash, en clair** : captures toutes les 0,65 s. Splash natif (logo d'Orbit sur fond beige), puis splash animé au même endroit, sans saut ; la planète et le satellite changent de place d'une capture à l'autre ; « Orbit » et la phrase apparaissent ; environ 3,4 s plus tard, la présentation entre en fondu.
+- **Splash, en sombre** (apparence du simulateur passée en sombre, puis remise en clair) : natif et animé sur fond sombre, anneau clair.
+- **Accueil** : anneau complet avec ses segments, rangée de tags identique à avant (puces blanches, « Tous » foncé), total exact.
+- **Écran verrouillé** (forcé le temps de la capture, code remis) : anneau pulsé, ligne de scan à deux hauteurs différentes sur deux captures à 0,9 s d'écart. La demande de code du téléphone n'est apparue qu'après le splash.
+- Défaut trouvé et corrigé : la présentation par-dessus l'écran verrouillé (10.3).
+- `tsc`, lint et 159 tests passent, aussi sur l'état de chaque point pris seul (vérifié dans une copie temporaire du dépôt).
+
+Ce qui bouge **au toucher** n'a pas pu être vérifié par moi : c'est la liste de la partie 10.11.
+
+### 10.11 Ce que tu dois regarder sur le simulateur
+
+Metro lancé (`npx expo start --port 8082 --dev-client`), Orbit ouverte :
+
+1. **Lancement** : ferme Orbit complètement, rouvre-la. Logo au centre, la planète tourne sur l'anneau (un tour en 4 s), un petit point foncé tourne en ellipse, « Orbit » et la phrase apparaissent, puis tout rétrécit un peu et s'efface. **Le logo ne doit pas sauter** au passage du splash natif au splash animé.
+2. **Même chose en sombre** : Réglages du simulateur > Développeur > Apparence sombre (ou Cmd + Maj + A), puis relance.
+3. **Accueil** : à l'arrivée, le total défile de 0 jusqu'à sa valeur, l'anneau « abos » se dessine segment par segment, les badges « Aujourd'hui » / « Demain » font un petit rebond.
+4. **Tags** : touche « Cloud » puis « Internet & Tél. » : le fond foncé glisse d'une puce à l'autre.
+5. **Appui long sur un tag** : la feuille monte avec un léger rebond ; « Fermer » la fait redescendre.
+6. **Supprimer une ligne** (glisser à gauche) : la fenêtre « Supprimer … ? » apparaît en fondu avec un léger zoom.
+7. **« + »** : il tourne de 45° pendant que le formulaire monte. Remplis et touche « Ajouter l'abonnement » : la planète tourne dans le bouton, puis une coche, puis la feuille se ferme ; le « + » revient droit.
+8. **Formulaire vide**, touche « Ajouter l'abonnement » : les champs en erreur tremblent, les messages apparaissent en fondu.
+9. **Statistiques** : l'anneau de répartition se dessine ; touche « Année » : les montants défilent vers leur nouvelle valeur.
+10. **État vide** : Profil > « Vider la liste » ; sur l'accueil, la planète de l'illustration tourne lentement. « Annuler » dans le toast pour tout récupérer.
+11. **Déconnexion puis connexion** : la planète tourne dans « Se connecter » pendant l'envoi.
+12. **Écran verrouillé** : Features > Face ID > Enrolled, active « Verrouiller avec Face ID » dans le profil, ferme et rouvre Orbit : après le splash, l'écran verrouillé avec l'anneau et la ligne de scan ; Features > Face ID > Matching Face pour déverrouiller.
+13. **Feuille des rappels** (Profil, interrupteur des rappels si la permission n'est pas encore donnée) : elle monte avec un rebond ; « Plus tard » la fait redescendre.
+14. **« Réduire les animations »** activé (7.3), Orbit relancée : la planète du splash ne bouge pas mais le splash s'efface en fondu ; les montants s'affichent directement ; les anneaux apparaissent en fondu ; le fond du tag apparaît en fondu sur la nouvelle puce ; les feuilles et la fenêtre de confirmation apparaissent en fondu sans bouger ; pas de rebond des badges, pas de tremblement (le message d'erreur apparaît quand même en fondu), pas de coche ; l'écran verrouillé est immobile.
+
+**À vérifier à l'étape 22** (vrai téléphone) : splash sur un build Release (iPhone et Android, clair et sombre ; sur Android 12 et plus, le système pose l'icône dans un cercle, à regarder) ; fluidité du splash et des anneaux sur un Android d'entrée de gamme ; écran verrouillé avec le vrai Face ID et l'empreinte.
+
+---
+
+## 11. Pour l'expliquer à l'oral
+
+« La présentation est une `Modal` posée par-dessus l'app, comme l'écran verrouillé. Une fonction pure testée choisit les écrans : sans biométrie, pas d'écran Face ID ; au "Revoir", pas les autorisations déjà données. Les écrans 4 et 5 appellent les mêmes fonctions d'activation que le profil, donc il n'y a qu'un seul chemin pour demander une permission. Les animations utilisent Reanimated : elles tournent sur le fil d'interface. Avec "Réduire les animations", Reanimated coupe tout par défaut ; nous, on garde des fondus, comme le demande le cahier des charges. Au lancement, le splash natif fixe est remplacé par un écran identique qui s'anime pendant que l'app se prépare dessous ; les fenêtres qui passent au-dessus de tout attendent sa fin. »
 
 ---
 
@@ -575,3 +865,8 @@ Ce qui **n'a pas** été vérifié par moi, parce qu'il faut toucher l'écran : 
 - Reanimated, transitions de mise en page : https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/layout-transitions/
 - Reanimated, animations de liste (`itemLayoutAnimation`) : https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/list-layout-animations/
 - Reanimated, `useAnimatedScrollHandler` : https://docs.swmansion.com/react-native-reanimated/docs/scroll/useAnimatedScrollHandler/
+- Reanimated, `useAnimatedProps` et le SVG : https://docs.swmansion.com/react-native-reanimated/docs/guides/animating-svg/
+- Reanimated, `withSpring` : https://docs.swmansion.com/react-native-reanimated/docs/animations/withSpring/
+- Reanimated, tests avec Jest : https://docs.swmansion.com/react-native-reanimated/docs/guides/testing/
+- Expo, écran de lancement (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/splash-screen/
+- Expo, splash et icône : https://docs.expo.dev/develop/user-interface/splash-screen-and-app-icon/
