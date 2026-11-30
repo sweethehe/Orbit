@@ -7,6 +7,7 @@ import { AppState, Linking } from 'react-native';
 import { ReminderSheet } from '@/components/permission-sheet';
 import { motion } from '@/constants/theme';
 import { useLock } from '@/hooks/use-lock';
+import { useSplashPlaying } from '@/hooks/use-splash';
 import {
   getNotificationPermission,
   requestNotificationPermission,
@@ -60,6 +61,7 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [sheetVisible, setSheetVisible] = useState(false);
   const { locked } = useLock();
+  const splashPlaying = useSplashPlaying();
 
   const active = settings.enabled && permission.granted;
 
@@ -189,8 +191,8 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
   return (
     <RemindersContext value={{ settings, active, blocked: permission.blocked, toggleEnabled, toggleMoment, offerAfterFirstAdd, enable }}>
       {children}
-      {/* Proposée à l'ouverture : attend que l'app soit déverrouillée. */}
-      {sheetVisible && !locked ? <ReminderSheet blocked={permission.blocked} onAccept={accept} onLater={later} /> : null}
+      {/* Proposée à l'ouverture : attend la fin du splash et que l'app soit déverrouillée. */}
+      {sheetVisible && !locked && !splashPlaying ? <ReminderSheet blocked={permission.blocked} onAccept={accept} onLater={later} /> : null}
     </RemindersContext>
   );
 }

@@ -135,6 +135,8 @@ export const size = {
   detailTile: 56, // icône de l'abonnement dans la fiche détail
   tabBar: 56, // + insets.bottom
   listBottom: 108, // paddingBottom de la FlatList (+ insets.bottom) : le + ne cache rien
+  splashLogo: 128, // logo du lancement, même largeur que l'image du splash natif (app.json)
+  splashSatellite: 8,
   onboardingArt: 344, // zone des illustrations de la présentation
   onboardingButton: 60, // « Suivant » : libellé à gauche, flèche dans un rond à droite
   dot: 6, // hauteur des points de la présentation
@@ -162,6 +164,7 @@ const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export const type = {
   amountHero: { fontFamily: fonts.display, fontSize: 52, lineHeight: 56, letterSpacing: -1.56, ...tabular },
+  splash: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -1 },
   titleXl: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.75 },
   titleLg: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.56 },
   titleMd: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
@@ -191,7 +194,9 @@ export const motion = {
   counter: 600, budgetBar: 600, rings: 700, lockClose: 600,
   busyOrbit: 1200, skeletonShimmer: 1200, emptyOrbit: 8000,
   // Lancement (maquette) : anneau 4 s par tour, satellite du logo 1,6 s, sortie à 3,4 s.
-  splashOrbit: 4000, splashSatellite: 1600, splashExitAt: 3400, splashMax: 8000,
+  splashOrbit: 4000, splashSatellite: 1600, splashExitAt: 3400, splashMax: 8000, splashExitScale: 0.92,
+  // Ellipse du satellite, en unités du logo (100 × 100) : 42 de part et d'autre, 17 en hauteur (maquette).
+  splashSatelliteX: 42, splashSatelliteY: 17,
   // Présentation et verrouillage (maquette).
   onboardingEnter: 500, onboardingStagger: 120, onboardingDelay: 80, onboardingFloat: 5000, onboardingDrop: 700, onboardingFill: 1200,
   demoSwipe: 4200, demoSwipeDistance: 96, floatDistance: 6, nextNudge: 3, tabPop: 300, tabPopScale: 1.15, riseDistance: 8, pressRing: 1600, faceScan: 1800, facePulse: 2400,

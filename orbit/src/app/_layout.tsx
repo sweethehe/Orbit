@@ -9,14 +9,15 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { LoadFailure } from '@/components/load-failure';
 import { SessionProvider, useSession } from '@/hooks/use-session';
+import { SplashProvider } from '@/hooks/use-splash';
 import { ThemeProvider, useTheme } from '@/hooks/use-theme';
 
+// Garde le splash natif jusqu'à ce que le splash animé, identique, soit dessiné (use-splash.tsx).
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -33,8 +34,8 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session, isLoading, waitingForNetwork, retrySession } = useSession();
-  const { colors, scheme, isLoaded: themeLoaded } = useTheme();
+  const { isLoading } = useSession();
+  const { isLoaded: themeLoaded } = useTheme();
   const [fontsLoaded, fontsError] = useFonts({
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
@@ -43,17 +44,19 @@ function RootNavigator() {
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
   });
-  const ready = (fontsLoaded || fontsError) && !isLoading && themeLoaded;
+  const fontsReady = fontsLoaded || !!fontsError;
+  const ready = fontsReady && !isLoading && themeLoaded;
 
-  useEffect(() => {
-    if (ready) {
-      SplashScreen.hideAsync();
-    }
-  }, [ready]);
+  return (
+    <SplashProvider ready={ready} fontsLoaded={fontsReady}>
+      {ready ? <Screens /> : null}
+    </SplashProvider>
+  );
+}
 
-  if (!ready) {
-    return null;
-  }
+function Screens() {
+  const { session, waitingForNetwork, retrySession } = useSession();
+  const { colors, scheme } = useTheme();
 
   const statusBar = <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
 

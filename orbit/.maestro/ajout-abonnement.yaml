@@ -34,8 +34,18 @@ name: Ajouter puis supprimer un abonnement
 - inputText: ${PASSWORD}
 - tapOn: "Se connecter"
 - extendedWaitUntil:
-    visible: "Ajouter un abonnement"
+    visible: "Ajouter un abonnement|Passer"
     timeout: 15000
+
+# Première connexion sur ce téléphone : la présentation s'ouvre ; « Passer » mène à l'accueil.
+- runFlow:
+    when:
+      visible: "Passer"
+    commands:
+      - tapOn: "Passer"
+      - extendedWaitUntil:
+          visible: "Ajouter un abonnement"
+          timeout: 10000
 
 # Le bouton de l'état vide et le « + » portent ce nom ; les deux ouvrent le formulaire.
 - tapOn: "Ajouter un abonnement"

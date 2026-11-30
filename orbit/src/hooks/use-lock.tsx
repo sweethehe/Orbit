@@ -5,6 +5,7 @@ import { AppState, Modal } from 'react-native';
 
 import { LOCK_TEXT, LockScreen } from '@/components/lock-screen';
 import { LockSheet } from '@/components/permission-sheet';
+import { useSplashPlaying } from '@/hooks/use-splash';
 import { LOCK_KEY, shouldLockOnReturn } from '@/lib/lock';
 
 type LockValue = {
@@ -37,6 +38,8 @@ export function LockProvider({ children }: { children: ReactNode }) {
   const [locked, setLocked] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [sheetVisible, setSheetVisible] = useState(false);
+  // Au lancement, l'écran verrouillé et Face ID attendent la fin du splash animé.
+  const splashPlaying = useSplashPlaying();
   const backgroundAt = useRef<number | null>(null);
   // La fenêtre Face ID et la saisie du code font quitter l'app un instant : ce n'est pas un départ.
   const authenticating = useRef(false);
@@ -60,14 +63,14 @@ export function LockProvider({ children }: { children: ReactNode }) {
 
   // iOS n'empêche pas une seconde demande pendant la première, et ne l'affiche qu'au premier plan.
   const promptOnce = useEffectEvent(() => {
-    if (!promptPending.current || authenticating.current || AppState.currentState !== 'active') return;
+    if (!promptPending.current || authenticating.current || splashPlaying || AppState.currentState !== 'active') return;
     promptPending.current = false;
     unlock();
   });
 
   useEffect(() => {
-    if (locked) promptOnce();
-  }, [locked]);
+    if (locked && !splashPlaying) promptOnce();
+  }, [locked, splashPlaying]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -140,7 +143,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
       {children}
       {sheetVisible ? <LockSheet onAccept={accept} onLater={() => setSheetVisible(false)} /> : null}
       {/* Une Modal passe aussi par-dessus le formulaire, lui-même présenté en modal. */}
-      <Modal visible={locked} animationType="none" onRequestClose={() => {}} statusBarTranslucent navigationBarTranslucent>
+      <Modal visible={locked && !splashPlaying} animationType="none" onRequestClose={() => {}} statusBarTranslucent navigationBarTranslucent>
         <LockScreen onUnlock={unlock} />
       </Modal>
     </LockContext>
