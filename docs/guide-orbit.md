@@ -2,13 +2,13 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 20b (icône de l'app, 1er déc.).
+Dernière mise à jour : après l'étape 22 (build installable et recette, 1er déc.).
 
 ---
 
 ## Comment lire ce guide
 
-Les docs numérotées (`00-mise-en-place` à `21-audit`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
+Les docs numérotées (`00-mise-en-place` à `22-recette`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
 
 Ce guide montre l'**état actuel**. Il est mis à jour à chaque étape. Quand le code change, ce guide change avec lui.
 
@@ -559,6 +559,22 @@ Chaque système a ses règles :
 Les images sont le logo du splash (`animated-splash.tsx`) aux couleurs de `theme.ts`, converties de SVG en PNG avec Chrome sans fenêtre (doc 20b). Android ne prévoit pas d'icône sombre.
 
 Le modèle Expo utilisait un dossier `.icon`, fabriqué avec l'app Icon Composer d'Apple (effet « verre » d'iOS récent). Orbit utilise des PNG, décrits par la doc d'Expo et faits à partir du SVG ; détail et raison dans la doc 20b.
+
+### 3.9 Les trois sortes de builds, et l'app à donner
+
+| Build | Commande (depuis `orbit/`) | Code JavaScript | Sert à |
+| --- | --- | --- | --- |
+| Développement | `npx expo run:ios` / `run:android` | demandé à Metro à chaque ouverture | travailler : le code se recharge à l'enregistrement |
+| Release, iPhone | `npx expo run:ios --configuration Release --device` | embarqué dans l'app | la démo sur ton iPhone, sans Metro ni réseau local |
+| Release, Android (APK) | `npx expo run:android --variant release --no-install --no-bundler` | embarqué dans l'app | le fichier à installer sur un autre téléphone |
+
+**L'APK** est le fichier d'installation Android : `orbit/android/app/build/outputs/apk/release/app-release.apk`. On l'envoie sur un téléphone (Google Drive, câble) et on le touche pour installer. Il est signé avec la clé de débogage du modèle : suffisant pour l'installer à la main, pas pour le Play Store. Il contient le code des quatre sortes de processeurs (ABI), d'où ses 106 Mo.
+
+**Les clés dans le build.** Au build, Expo remplace chaque `process.env.EXPO_PUBLIC_…` par sa valeur lue dans `orbit/.env`, sur le Mac. Le fichier `.env` n'est jamais dans le dépôt. L'app embarque l'adresse du projet et la **clé publique**, comme toute app Supabase ; la RLS protège les données (4.3).
+
+**Pourquoi pas EAS Build**, le service d'Expo qui fabrique l'app sur ses serveurs ? Il demande un compte Expo et un fichier `eas.json`, et il ne reçoit pas les fichiers ignorés par git : il faudrait recopier les clés chez lui. L'APK local donne le même fichier installable sans tout ça (doc 22, partie 2).
+
+**Sur iPhone, sans compte développeur payant**, Xcode signe l'app avec une « Personal Team » : l'app ne s'installe que sur tes propres appareils, et l'autorisation (le profil d'approvisionnement) expire au bout de **7 jours**. Ensuite, Orbit ne s'ouvre plus jusqu'au prochain `run:ios` depuis le Mac. Donner l'app à d'autres iPhone (TestFlight, ad hoc) demande le programme payant d'Apple (doc 22, partie 5).
 
 ## Partie 4 — Supabase
 
@@ -1443,10 +1459,14 @@ Les trois premières sont faites à chaque étape. La dernière demande un simul
 | Groupe `( )` | dossier de routes qui n'apparaît pas dans l'adresse (3.4) |
 | Horodatage (`Date.now()`) | l'instant présent en millisecondes, pratique pour mesurer une durée (6.10) |
 | Hook | fonction `use…` qui donne mémoire, effets ou données à un composant (2.7) |
+| APK | fichier d'installation d'une app Android, qu'on peut envoyer et installer sans le Play Store (3.9) |
+| Build Release | app compilée avec son code JavaScript embarqué, qui marche sans Metro ; c'est ce que reçoit un utilisateur (3.9) |
+| EAS Build | service en ligne d'Expo qui fabrique l'app sur ses serveurs ; non utilisé (3.9) |
 | Icône adaptative | icône Android en deux couches, premier plan et fond, que chaque marque découpe à sa forme ; le logo tient dans la zone de sécurité centrale (3.8) |
 | Icône monochrome | version d'une couleur du logo, teintée par Android 13 et plus quand les icônes à thème sont activées (3.8) |
 | Jeton de session (JWT) | preuve d'identité signée par Supabase, jointe à chaque appel ; la signature empêche de la modifier (4.5) |
 | `.gitignore` | liste des fichiers et dossiers que git ne doit pas proposer au commit (partie 5) |
+| Personal Team, profil d'approvisionnement | équipe Apple gratuite de Xcode ; le profil autorise l'app sur tes appareils pendant 7 jours (3.9) |
 | JSX | balises d'interface dans le code (2.2) |
 | `_layout.tsx` | cadre des écrans d'un dossier (3.4) |
 | Liste de diffusion (listeners) | écrans inscrits pour être prévenus d'une modification (6.5) |

@@ -472,23 +472,28 @@ Doc : `docs/22-recette.md`
 
 **Build installable** (exigence de la checklist)
 
-- [ ] Créer `eas.json` avec un profil qui produit un fichier installable (APK Android), d'après la documentation EAS Build
-- [ ] Lancer le build, installer le fichier sur un autre téléphone que le sien, noter le modèle testé
-- [ ] iOS : vérifier dans la documentation ce qu'exige l'installation sur un iPhone (compte développeur Apple) ; sinon, démo iOS en build de développement
-- [ ] Les clés Supabase du build viennent de `.env` / des variables EAS, jamais du dépôt
+- [x] Choisir entre APK local et EAS Build d'après la documentation : APK local (`npx expo run:android --variant release`), sans compte ni `eas.json` (comparaison dans la doc 22, partie 2)
+- [x] Fabriquer l'APK : `app-release.apk`, 106 Mo, quatre architectures (1er déc.)
+- [ ] Installer l'APK sur un autre téléphone que le sien, noter le modèle testé
+- [x] iOS : documentation vérifiée ; compte gratuit (Personal Team), profil de 7 jours, pas de distribution à d'autres iPhone ; démo sur l'iPhone 13 en build Release, réinstallé la veille
+- [x] Les clés Supabase du build viennent de `.env`, jamais du dépôt ; l'APK ne contient que la clé publique
 
 **Recette**
 
 - [ ] Builds de développement iOS et Android, testés sur vrai téléphone
 - [ ] Parcours complet : inscription, présentation, exemples, ajout (dont essai), filtre, recherche, tags, détail, modification, pause, suppression et « Annuler », statistiques, profil, thème, rappels, verrouillage, déconnexion
 - [ ] Cas limites : abonnement du 31, prélèvement aujourd'hui, fin d'essai, tag supprimé, liste vide, favicon introuvable, hors connexion, deux comptes (RLS)
-- [ ] `npm test`, `npx tsc --noEmit`, `npx expo lint`, `npx expo-doctor` sans erreur
-- [ ] `seed-demo.sql` sans vraie adresse e-mail ; `.env` absent du dépôt
+- [x] `npm test`, `npx tsc --noEmit`, `npx expo lint`, `npx expo-doctor` sans erreur (`expo-doctor` après `npx expo install --fix`, 17 paquets alignés sur le SDK 58)
+- [x] `seed-demo.sql` sans vraie adresse e-mail ; `.env` absent du dépôt
+- [x] Test à deux comptes de l'étape 17 relancé contre le serveur : 7 vérifications conformes (1er déc.)
+- [x] Liste de recette écrite (doc 22, partie 6), avec les tests ouverts des étapes 20 et 21
 - [ ] Relecture de toute la documentation `docs/`
 - [ ] Compte de démo avec les exemples chargés ; projet Supabase actif la veille du rendu (un projet gratuit se met en pause après une période sans activité)
 - [ ] Dépôt GitHub à jour, tous les commits faits
 
 Terminé quand : le build est installé sur un autre téléphone et tous les parcours passent sur les deux plateformes.
+
+Le 1er déc. : APK local choisi plutôt qu'EAS (pas de compte, pas de `eas.json`, `.env` lu sur le Mac alors qu'EAS ne reçoit pas les fichiers ignorés par git). `expo-doctor` échouait (17 paquets en retard dans le SDK 58) : `npx expo install --fix`, qui a aussi ajouté les plugins `expo-image` et `expo-status-bar` ; `tsc`, lint et 161 tests passent ensuite. Dossier `android/` régénéré (il avait encore le splash du modèle), APK de 106 Mo fabriqué en 10 min, quatre architectures, clé publique seule. iPhone : compte gratuit confirmé par le profil d'Orbit sur le Mac, créé le 25 nov. et valable jusqu'au 2 déc. 21 h 14. Test à deux comptes conforme. Au passage : le toast « Ton essai … est devenu payant » n'existe pas dans le code ; ta vraie adresse e-mail est dans `docs/05-donnees.md` (à traiter à l'étape 23). Restent : APK sur un autre téléphone, builds sur l'iPhone et l'émulateur refaits, recette de la doc 22, partie 6.
 
 ## 23 — Documents du rendu et soutenance
 
