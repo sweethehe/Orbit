@@ -4,7 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -13,7 +13,8 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LoadFailure, OfflineBanner } from '@/components/load-failure';
 import { SubscriptionIcon } from '@/components/subscription-icon';
 import { ToastHost } from '@/components/toast';
-import { fonts, radius, size, space, tagColor } from '@/constants/theme';
+import { fonts, radius, size, space, tagColor, textScale } from '@/constants/theme';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useOnReconnect } from '@/hooks/use-network';
 import { useProfile } from '@/hooks/use-profile';
 import { useReminders } from '@/hooks/use-reminders';
@@ -50,6 +51,9 @@ export default function SubscriptionDetailScreen() {
   const [busy, setBusy] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { togglePause, remove } = useSubscriptionActions();
+  const large = useLargeText();
+  // Hauteur réelle du pied (plus grande avec un texte agrandi) : la fin de la fiche et le toast restent au-dessus.
+  const [footerHeight, setFooterHeight] = useState<number>(size.field + space[3] + space[2]);
 
   // Pas de vérification du réseau ici, pour la même raison que dans useSubscriptions.
   const load = useCallback(async () => {
@@ -158,7 +162,7 @@ export default function SubscriptionDetailScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top, paddingBottom: size.listBottom + insets.bottom }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top, paddingBottom: footerHeight + space[6] }]}
         showsVerticalScrollIndicator={false}>
         {topBar}
         {banner ? <OfflineBanner /> : null}
@@ -193,8 +197,10 @@ export default function SubscriptionDetailScreen() {
               </View>
             </View>
           </View>
-          <View style={styles.amountRow}>
-            <AppText style={[styles.amount, { color: colors.onNight }]}>{formatEuro(sub.price)}</AppText>
+          <View accessible aria-label={`${formatEuro(sub.price)} ${yearly ? 'par an' : 'par mois'}`} style={styles.amountRow}>
+            <AppText style={[styles.amount, { color: colors.onNight }]} maxFontSizeMultiplier={textScale.standardMax}>
+              {formatEuro(sub.price)}
+            </AppText>
             <AppText color={colors.onNightMuted}>{unit}</AppText>
           </View>
         </View>
@@ -227,8 +233,12 @@ export default function SubscriptionDetailScreen() {
           </View>
         ) : null}
 
-        <View style={styles.cards}>
-          <View style={[styles.card, styles.statCard, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
+        {/* Texte très agrandi : les deux cartes passent l'une sous l'autre. */}
+        <View style={[styles.cards, large && styles.stacked]}>
+          <View
+            accessible
+            aria-label={`Coût annuel : ${formatEuro(annualCost(sub))}`}
+            style={[styles.card, styles.statCard, large && styles.cardStacked, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
             <View style={[styles.statIcon, { backgroundColor: colors.surfaceSunken }]}>
               <SymbolView name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }} tintColor={colors.ink} size={14} />
             </View>
@@ -237,15 +247,17 @@ export default function SubscriptionDetailScreen() {
             </AppText>
             <AppText style={styles.statValue}>{formatEuro(annualCost(sub))}</AppText>
           </View>
-          {/* Toujours affichée : sans budget, elle le dit, et la toucher mène au champ budget du profil. */}
+          {/* Toujours affichée : sans budget, elle le dit, et la toucher mène au champ budget du profil.
+              Avec un budget, elle ne se touche pas : sans onPress plutôt que disabled, que le lecteur d'écran annonçait « estompé ». */}
           <Pressable
             role={share === null ? 'link' : undefined}
-            disabled={share !== null}
-            onPress={() => router.navigate('/profile')}
+            aria-label={share === null ? 'Part du budget : aucun budget défini' : `Part du budget : ${share} %`}
+            onPress={share === null ? () => router.navigate('/profile') : undefined}
             style={({ pressed }) => [
               styles.card,
               styles.statCard,
-              { backgroundColor: pressed ? colors.surfaceSunken : colors.surfaceRaised, borderColor: colors.cardBorder },
+              large && styles.cardStacked,
+              { backgroundColor: pressed && share === null ? colors.surfaceSunken : colors.surfaceRaised, borderColor: colors.cardBorder },
             ]}>
             <View style={[styles.statIcon, { backgroundColor: colors.surfaceSunken }]}>
               <SymbolView name={{ ios: 'chart.pie', android: 'pie_chart', web: 'pie_chart' }} tintColor={colors.ink} size={14} />
@@ -275,7 +287,11 @@ export default function SubscriptionDetailScreen() {
           {dues.map((date, index) => {
             const first = index === 0;
             return (
-              <View key={date.toISOString()} style={styles.dueRow}>
+              <View
+                key={date.toISOString()}
+                accessible
+                aria-label={`${dueLabel(date)}, ${formatEuro(sub.price)}`}
+                style={styles.dueRow}>
                 {/* Frise : un trait relie les 3 dates ; la prochaine porte la couleur du tag. */}
                 <View style={styles.timeline}>
                   <View style={[styles.timelineLine, { backgroundColor: first ? 'transparent' : colors.line }]} />
@@ -291,7 +307,10 @@ export default function SubscriptionDetailScreen() {
               </View>
             );
           })}
-          <View style={[styles.reminders, { borderTopColor: colors.line }]}>
+          <View
+            accessible
+            aria-label={`Rappels : ${remindersLabel(reminders.settings, reminders.active, sub.is_paused)}`}
+            style={[styles.reminders, { borderTopColor: colors.line }]}>
             <View style={styles.remindersLabel}>
               <SymbolView name={{ ios: 'bell', android: 'notifications', web: 'notifications' }} tintColor={colors.inkMuted} size={14} />
               <AppText color={colors.inkMuted}>Rappels</AppText>
@@ -314,8 +333,10 @@ export default function SubscriptionDetailScreen() {
       </ScrollView>
 
       <View
+        onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
         style={[
           styles.footer,
+          large && styles.stacked,
           { paddingBottom: insets.bottom + space[2], backgroundColor: colors.surface, borderTopColor: colors.line },
         ]}>
         {actions.map((action) => (
@@ -326,15 +347,16 @@ export default function SubscriptionDetailScreen() {
             icon={action.icon}
             onPress={action.onPress}
             disabled={busy}
-            inRow
+            inRow={!large}
           />
         ))}
       </View>
 
-      {/* Au-dessus des boutons du bas : 12 + 52 + 8 points de pied, plus 12 points d'écart. */}
-      <ToastHost bottom={insets.bottom + space[3] + size.field + space[2] + space[3]} />
+      {/* Au-dessus des boutons du bas, 12 points plus haut. */}
+      <ToastHost bottom={footerHeight + space[3]} />
 
-      {confirmingDelete ? (
+      {/* Dans une Modal, comme sur l'accueil : fondu du fond, et le lecteur d'écran ne lit que la fenêtre. */}
+      <Modal visible={confirmingDelete} transparent animationType="fade" onRequestClose={() => setConfirmingDelete(false)}>
         <ConfirmDialog
           title={confirmation.title}
           message={confirmation.message}
@@ -342,7 +364,7 @@ export default function SubscriptionDetailScreen() {
           onCancel={() => setConfirmingDelete(false)}
           onConfirm={deleteAndLeave}
         />
-      ) : null}
+      </Modal>
     </View>
   );
 }
@@ -368,7 +390,8 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   topBar: {
-    height: 60,
+    minHeight: 60,
+    gap: space[3],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -382,7 +405,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   edit: {
-    height: size.touchMin,
+    minHeight: size.touchMin,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
@@ -393,6 +416,7 @@ const styles = StyleSheet.create({
   // Le bandeau lime passe sous la carte sombre, qui le chevauche de 60 points.
   heroLime: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space[3],
@@ -402,7 +426,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
   },
   heroText: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 160,
     gap: 2,
   },
   heroDate: {
@@ -454,6 +480,7 @@ const styles = StyleSheet.create({
   },
   amountRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
     gap: 6,
     marginTop: 18,
@@ -576,6 +603,7 @@ const styles = StyleSheet.create({
   reminders: {
     minHeight: 52,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space[3],
@@ -590,6 +618,14 @@ const styles = StyleSheet.create({
   remindersValue: {
     flexShrink: 1,
     textAlign: 'right',
+  },
+  // Texte très agrandi : cartes chiffrées et boutons du pied l'un sous l'autre.
+  stacked: {
+    flexDirection: 'column',
+  },
+  // flex: 1 partage une rangée ; dans une colonne, la carte prend la hauteur de son contenu.
+  cardStacked: {
+    flex: 0,
   },
   footer: {
     position: 'absolute',

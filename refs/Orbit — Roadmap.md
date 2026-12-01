@@ -454,8 +454,15 @@ Couvre l'exigence « Accessibilité de base » de la checklist.
 - [ ] « Réduire les animations » activé dans le téléphone : chaque animation se réduit à un fondu
 - [ ] Audit croisé : cinq remarques reçues, au moins trois corrigées
 - [ ] Lister dans `docs/21-audit.md` ce qui a été testé avec VoiceOver et TalkBack (pour le README et la soutenance)
+- [x] Audit du code écran par écran (rôles, libellés, états, ordre de lecture, actions sans geste, cibles, « Réduire les animations ») et corrections ; tableau de tous les points d'accessibilité dans `docs/21-audit.md`
+- [x] Contrastes de `theme.ts` mesurés en clair et en sombre : tous les textes à 4,5:1 au moins, aucune couleur changée
+- [x] Aucun hexadécimal hors `theme.ts` (recherche dans `src/`)
+- [x] Texte agrandi : plafonds (`textScale`) et passage l'un sous l'autre au-delà de la plus grande taille standard (`useLargeText`) ; vu au simulateur iOS sur le haut de l'accueil, des statistiques, du profil et du formulaire, à la taille standard maximale et au maximum
+- [x] Test de composant des rôles et états annoncés (`__tests__/accessibility-test.tsx`)
 
 Terminé quand : toutes les cases des trois checklists du cahier des charges sont cochées.
+
+Le 30 nov. : état des lieux (doc 21, partie 2), puis corrections. Texte agrandi : valeurs de `fontScale` lues dans le code de React Native 0.88 (1,353 à la plus grande taille standard d'iOS, 3,571 au maximum) ; mise en page de la maquette jusqu'à 1,353, éléments l'un sous l'autre au-delà ; gros chiffres plafonnés à 1,353. Au simulateur, à 3,571, « Mes abonnements » se coupait en « abonne / ments » et l'e-mail du profil en « exemp / le.com » : plafond de 2 pour tous les textes (le maximum d'Android) et de 1,75 pour les grands titres, e-mail réduit pour tenir. À 1,353, le texte indicatif de la recherche finissait par « … » : champ plafonné à 1,353. Lecteur d'écran : `tablist`, panneaux de glissement cachés, blocs lus d'une traite, « Part du budget » plus annoncée « estompée », puces d'action en boutons, écrans cachés de la présentation et fond des feuilles non lus, confirmation du détail dans une `Modal`, `aria-modal`, intertitres. « Réduire les animations » : rien à corriger. `tsc`, lint et 161 tests passent. Restent à faire au toucher : VoiceOver, TalkBack, texte agrandi sur le bas des écrans, la fiche, les feuilles, la présentation et Android, « Réduire les animations », comparaison à la maquette en clair et en sombre (doc 21, partie 10.3) ; audit croisé.
 
 ## 22 — Build installable et recette finale iPhone et Android
 

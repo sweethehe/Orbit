@@ -47,7 +47,7 @@ export default function HomeScreen() {
   const [query, setQuery] = useState('');
   // Tag ouvert par un appui long dans la feuille « Modifier le tag ».
   const [editedTag, setEditedTag] = useState<Tag | null>(null);
-  const { toast } = useToast();
+  const { toast, height: toastHeight } = useToast();
   const { togglePause, remove, loadExamples } = useSubscriptionActions();
   const { budget } = useProfile();
   // Abonnement dont la suppression attend la confirmation (« Supprimer Netflix ? »).
@@ -191,7 +191,9 @@ export default function HomeScreen() {
               ) : null}
               {subscriptions.length > 0 ? (
                 <View style={styles.sectionTitle}>
-                  <AppText variant="titleMd">Prochains prélèvements</AppText>
+                  <AppText variant="titleMd" role="heading">
+                    Prochains prélèvements
+                  </AppText>
                   <AppText variant="caption" color={colors.inkMuted}>
                     par date
                   </AppText>
@@ -210,7 +212,7 @@ export default function HomeScreen() {
                   <View style={[styles.bubble, { backgroundColor: colors.bubble }]}>
                     <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} tintColor={colors.inkMuted} size={30} />
                   </View>
-                  <AppText variant="titleMd" style={styles.centeredText}>
+                  <AppText variant="titleMd" role="heading" style={styles.centeredText}>
                     {`Aucun abonnement pour “ ${query.trim()} ”`}
                   </AppText>
                   <AppText color={colors.inkMuted} style={styles.centeredText}>
@@ -225,7 +227,7 @@ export default function HomeScreen() {
                   <View style={[styles.bubble, { backgroundColor: colors.bubble }]}>
                     <View style={[styles.bubbleDot, { backgroundColor: tagColor(activeTag?.color) }]} />
                   </View>
-                  <AppText variant="titleMd" style={styles.centeredText}>
+                  <AppText variant="titleMd" role="heading" style={styles.centeredText}>
                     {`Aucun abonnement dans ${activeTag?.name ?? ''}`}
                   </AppText>
                   <AppText color={colors.inkMuted} style={styles.centeredText}>
@@ -239,7 +241,7 @@ export default function HomeScreen() {
             ) : (
               <View style={styles.empty}>
                 <OrbitIllustration />
-                <AppText variant="titleMd" style={styles.emptyTitle}>
+                <AppText variant="titleMd" role="heading" style={styles.emptyTitle}>
                   Rien en orbite pour l’instant
                 </AppText>
                 <AppText color={colors.inkMuted} style={[styles.centeredText, styles.emptyText]}>
@@ -265,8 +267,8 @@ export default function HomeScreen() {
         onPress={openForm}
         style={({ pressed }) => [
           styles.fab,
-          // Le « + » remonte au-dessus du toast pour ne pas le cacher (maquette).
-          toast && styles.fabAboveToast,
+          // Le « + » remonte au-dessus du toast pour ne pas le cacher (maquette), de toute sa hauteur.
+          toast && { bottom: space[4] + toastHeight + space[3] },
           shadow.fab,
           { backgroundColor: pressed ? colors.limePressed : colors.lime },
           pressed && styles.fabPressed,
@@ -338,8 +340,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
+  // flexWrap : avec un texte agrandi, « par date » passe sous le titre au lieu de le pousser hors de l'écran.
   sectionTitle: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: space[3],
     alignItems: 'baseline',
     justifyContent: 'space-between',
     marginTop: space[2],
@@ -418,9 +423,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  fabAboveToast: {
-    bottom: space[4] + size.toast + space[3],
   },
   fabPressed: {
     transform: [{ scale: motion.pressScale }],

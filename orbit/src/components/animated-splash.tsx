@@ -13,8 +13,8 @@ import Animated, {
 import Svg, { Circle } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { AppText } from '@/components/app-text';
-import { motion, palettes, size, space } from '@/constants/theme';
+import { AppText, MaxTextScale } from '@/components/app-text';
+import { motion, palettes, size, space, textScale } from '@/constants/theme';
 import { fadeIn } from '@/lib/animations';
 
 // Logo du lancement dessiné sur 100 × 100 (maquette), affiché à la taille du splash natif.
@@ -93,13 +93,17 @@ export function AnimatedSplash({ showTexts, exiting, onLayout, onExited }: Anima
         <Animated.View entering={fadeIn(motion.splashFade)} style={[styles.satellite, { backgroundColor: colors.ink }, satelliteStyle]} />
       </View>
       {showTexts ? (
+        // Écran de 3,7 s qui reprend le splash natif : ses textes grandissent au plus jusqu'à la plus
+        // grande taille standard, et la phrase passe à la ligne si besoin.
         <Animated.View entering={fadeIn(motion.splashFade)} style={styles.texts}>
-          <AppText variant="splash" color={colors.ink}>
-            Orbit
-          </AppText>
-          <AppText variant="label" color={colors.inkMuted}>
-            Tous tes abonnements, en un coup d’œil.
-          </AppText>
+          <MaxTextScale value={textScale.standardMax}>
+            <AppText variant="splash" color={colors.ink}>
+              Orbit
+            </AppText>
+            <AppText variant="label" color={colors.inkMuted} style={styles.centered}>
+              Tous tes abonnements, en un coup d’œil.
+            </AppText>
+          </MaxTextScale>
         </Animated.View>
       ) : null}
     </Animated.View>
@@ -127,8 +131,13 @@ const styles = StyleSheet.create({
   texts: {
     position: 'absolute',
     top: '50%',
+    left: space[8],
+    right: space[8],
     marginTop: size.splashLogo / 2 + 22,
     alignItems: 'center',
     gap: space[3],
+  },
+  centered: {
+    textAlign: 'center',
   },
 });

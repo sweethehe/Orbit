@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import { AppText } from '@/components/app-text';
 import { SubscriptionIcon } from '@/components/subscription-icon';
 import { fonts, motion, radius, reminderColor, reminderTone, size, space } from '@/constants/theme';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 import { formatEuro, isInTrial, reminder, spokenLabel } from '@/lib/billing';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
@@ -21,6 +22,7 @@ type SubscriptionRowProps = {
 
 export function SubscriptionRow({ subscription, onPress, accessibilityActions, onAccessibilityAction }: SubscriptionRowProps) {
   const { colors } = useTheme();
+  const large = useLargeText();
   const paused = subscription.is_paused;
   const trial = isInTrial(subscription);
   const r = reminder(subscription);
@@ -28,6 +30,17 @@ export function SubscriptionRow({ subscription, onPress, accessibilityActions, o
   // La couleur renforce le texte (gris, normal, orange) ; elle ne porte jamais seule l'information.
   const textColor = paused || r.badge ? colors.inkMuted : reminderColor(tone, colors);
   const strong = !paused && !r.badge && tone === 'warning';
+  // À droite de la ligne ; sous le nom quand le texte est très agrandi.
+  const amount = (
+    <View style={large ? styles.amountStacked : styles.amount}>
+      <AppText variant="amount" color={paused ? colors.inkMuted : colors.ink}>
+        {formatEuro(subscription.price)}
+      </AppText>
+      <AppText variant="caption" color={colors.inkMuted}>
+        {subscription.billing_cycle === 'monthly' ? '/ mois' : '/ an'}
+      </AppText>
+    </View>
+  );
 
   return (
     <Pressable
@@ -49,7 +62,8 @@ export function SubscriptionRow({ subscription, onPress, accessibilityActions, o
         />
       </View>
       <View style={styles.text}>
-        <AppText variant="bodyLg" numberOfLines={1} color={paused ? colors.inkMuted : colors.ink}>
+        {/* Texte très agrandi : le nom passe à la ligne au lieu d'être coupé. */}
+        <AppText variant="bodyLg" numberOfLines={large ? undefined : 1} color={paused ? colors.inkMuted : colors.ink}>
           {subscription.name}
         </AppText>
         <View style={styles.captionRow}>
@@ -76,19 +90,13 @@ export function SubscriptionRow({ subscription, onPress, accessibilityActions, o
               </View>
             </PopBadge>
           ) : null}
-          <AppText variant="caption" color={textColor} style={strong && styles.strong} numberOfLines={1}>
+          <AppText variant="caption" color={textColor} style={strong && styles.strong} numberOfLines={large ? undefined : 1}>
             {paused ? 'exclu du total' : r.text}
           </AppText>
         </View>
+        {large ? amount : null}
       </View>
-      <View style={styles.amount}>
-        <AppText variant="amount" color={paused ? colors.inkMuted : colors.ink}>
-          {formatEuro(subscription.price)}
-        </AppText>
-        <AppText variant="caption" color={colors.inkMuted}>
-          {subscription.billing_cycle === 'monthly' ? '/ mois' : '/ an'}
-        </AppText>
-      </View>
+      {large ? null : amount}
     </Pressable>
   );
 }
@@ -146,12 +154,15 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
+  // Le badge garde sa largeur (sinon « Demain » s'écrivait lettre par lettre) ; la date passe dessous si besoin.
   captionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
   },
   badge: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -171,5 +182,11 @@ const styles = StyleSheet.create({
   amount: {
     alignItems: 'flex-end',
     minWidth: size.touchMin,
+  },
+  amountStacked: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    gap: space[1],
   },
 });

@@ -133,7 +133,9 @@ function PauseAction({ paused, translation, onPress }: { paused: boolean; transl
   const revealStyle = useRevealStyle(translation, 'left');
 
   return (
-    <AnimatedPressable role="button" onPress={onPress} style={[styles.action, { backgroundColor: colors.lime }, revealStyle]}>
+    // aria-hidden : invisible tant que la ligne est fermée, le panneau n'est pas lu ; les lecteurs d'écran
+    // passent par les actions de la ligne (« Mettre en pause », « Supprimer »).
+    <AnimatedPressable aria-hidden onPress={onPress} style={[styles.action, { backgroundColor: colors.lime }, revealStyle]}>
       <SymbolView
         name={paused ? { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' } : { ios: 'pause.fill', android: 'pause', web: 'pause' }}
         tintColor={colors.onLime}
@@ -167,7 +169,7 @@ function DeleteAction({
   );
 
   return (
-    <AnimatedPressable role="button" onPress={onPress} style={[styles.action, { backgroundColor: colors.danger }, revealStyle]}>
+    <AnimatedPressable aria-hidden onPress={onPress} style={[styles.action, { backgroundColor: colors.danger }, revealStyle]}>
       <SymbolView name={{ ios: 'trash.fill', android: 'delete', web: 'delete' }} tintColor={colors.onDanger} size={18} />
       <AppText variant="caption" color={colors.onDanger} style={styles.label}>
         Supprimer

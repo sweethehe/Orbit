@@ -17,6 +17,7 @@ import { TagSheet } from '@/components/tag-sheet';
 import { TextField } from '@/components/text-field';
 import { ToastHost, useToast } from '@/components/toast';
 import { firstFreeTagColor, fonts, motion, radius, size, space, tagColor } from '@/constants/theme';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useProfile } from '@/hooks/use-profile';
 import { useReminders } from '@/hooks/use-reminders';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
@@ -50,6 +51,7 @@ const CYCLES: { value: BillingCycle; label: string }[] = [
 
 export default function SubscriptionFormScreen() {
   const { colors } = useTheme();
+  const large = useLargeText();
   const insets = useSafeAreaInsets();
   const { subscriptions, tags, refresh } = useSubscriptions();
   // Avec un identifiant, le formulaire modifie cet abonnement (« Modifier l'abonnement ») ; sans, il en crée un.
@@ -179,7 +181,7 @@ export default function SubscriptionFormScreen() {
       behavior="padding">
       <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
       <View style={styles.header}>
-        <AppText style={styles.title} role="heading">
+        <AppText style={[styles.title, styles.flex]} role="heading">
           {editing ? 'Modifier l’abonnement' : 'Nouvel abonnement'}
         </AppText>
         <Pressable
@@ -240,8 +242,9 @@ export default function SubscriptionFormScreen() {
           leading={<SubscriptionIcon key={domain ?? ''} name={name || '?'} website={domain} tagColorId={tagColorId} small />}
         />
 
-        <View style={styles.row}>
-          <View style={styles.half}>
+        {/* Texte très agrandi : Prix et Fréquence l'un sous l'autre. */}
+        <View style={large ? styles.group : styles.row}>
+          <View style={large ? null : styles.half}>
             <TextField
               label="Prix"
               testID="subscription-price"
@@ -257,7 +260,7 @@ export default function SubscriptionFormScreen() {
               }
             />
           </View>
-          <View style={[styles.half, styles.group]}>
+          <View style={[!large && styles.half, styles.group]}>
             <AppText variant="label" color={colors.inkMuted}>
               Fréquence
             </AppText>
@@ -414,6 +417,9 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
   },
+  flex: {
+    flex: 1,
+  },
   handle: {
     alignSelf: 'center',
     width: 36,
@@ -425,6 +431,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: space[3],
     justifyContent: 'space-between',
     paddingHorizontal: space[5],
     paddingVertical: space[2],
@@ -487,7 +494,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dateButton: {
-    height: size.field,
+    minHeight: size.field,
+    paddingVertical: space[2],
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],

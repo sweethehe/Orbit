@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { size, space } from '@/constants/theme';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 import { signUp } from '@/lib/auth';
 import {
@@ -28,6 +29,7 @@ type Errors = {
 
 export default function SignUpScreen() {
   const { colors } = useTheme();
+  const large = useLargeText();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -70,8 +72,9 @@ export default function SignUpScreen() {
             <AppText color={colors.inkMuted}>Quelques infos et tes abonnements seront en orbite.</AppText>
           </View>
 
-          <View style={styles.row}>
-            <View style={styles.half}>
+          {/* Texte très agrandi : Prénom et Nom l'un sous l'autre. */}
+          <View style={large ? styles.column : styles.row}>
+            <View style={large ? null : styles.half}>
               <TextField
                 label="Prénom"
                 value={firstName}
@@ -80,7 +83,7 @@ export default function SignUpScreen() {
                 autoComplete="given-name"
               />
             </View>
-            <View style={styles.half}>
+            <View style={large ? null : styles.half}>
               <TextField
                 label="Nom"
                 value={lastName}
@@ -158,6 +161,9 @@ const styles = StyleSheet.create({
   },
   half: {
     flex: 1,
+  },
+  column: {
+    gap: space[4],
   },
   switch: {
     alignItems: 'center',

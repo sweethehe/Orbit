@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -84,35 +84,39 @@ function PermissionSheet({ title, message, notice, acceptLabel, illustration, on
   return (
     <Modal visible transparent animationType="fade" onRequestClose={later} statusBarTranslucent navigationBarTranslucent>
       <View style={styles.root}>
-        <Pressable aria-label="Plus tard" onPress={later} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
+        {/* Caché au lecteur d'écran, qui a le bouton « Plus tard » : sinon ce fond était lu en premier. */}
+        <Pressable aria-hidden onPress={later} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
         <Animated.View
           role="dialog"
           aria-label={title}
           style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[3] + size.sheetBounce }, sheetStyle]}>
           <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
-          <View aria-hidden>{illustration}</View>
-          <AppText role="heading" style={styles.title}>
-            {title}
-          </AppText>
-          <AppText color={colors.inkMuted} style={styles.centered}>
-            {message}
-          </AppText>
-          {notice ? (
-            <View style={[styles.notice, { backgroundColor: colors.bubble }]}>
-              <AppText variant="label" color={colors.bubbleInk}>
-                {notice}
-              </AppText>
+          {/* Avec un texte très agrandi, le contenu défile au lieu de sortir par le haut de l'écran. */}
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+            <View aria-hidden>{illustration}</View>
+            <AppText role="heading" style={styles.title}>
+              {title}
+            </AppText>
+            <AppText color={colors.inkMuted} style={styles.centered}>
+              {message}
+            </AppText>
+            {notice ? (
+              <View style={[styles.notice, { backgroundColor: colors.bubble }]}>
+                <AppText variant="label" color={colors.bubbleInk}>
+                  {notice}
+                </AppText>
+              </View>
+            ) : null}
+            <View style={styles.actions}>
+              <Button label={acceptLabel} onPress={accept} />
+              <Pressable
+                role="button"
+                onPress={later}
+                style={({ pressed }) => [styles.later, pressed && { backgroundColor: colors.pressed }]}>
+                <AppText variant="bodyLg">Plus tard</AppText>
+              </Pressable>
             </View>
-          ) : null}
-          <View style={styles.actions}>
-            <Button label={acceptLabel} onPress={accept} />
-            <Pressable
-              role="button"
-              onPress={later}
-              style={({ pressed }) => [styles.later, pressed && { backgroundColor: colors.pressed }]}>
-              <AppText variant="bodyLg">Plus tard</AppText>
-            </Pressable>
-          </View>
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>
@@ -125,11 +129,19 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
+    maxHeight: '94%',
     marginBottom: -size.sheetBounce,
     alignItems: 'center',
-    paddingHorizontal: space[6],
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
+  },
+  scroll: {
+    alignSelf: 'stretch',
+    flexShrink: 1,
+  },
+  content: {
+    alignItems: 'center',
+    paddingHorizontal: space[6],
   },
   handle: {
     width: 36,

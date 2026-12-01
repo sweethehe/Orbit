@@ -8,6 +8,8 @@ import { useTheme } from '@/hooks/use-theme';
 type ChipProps = {
   label: string;
   onPress: () => void;
+  // Absent : puce d'action (« Netflix » des Populaires, « Nouveau tag »), annoncée comme un bouton.
+  // Présent : un choix, annoncé comme un bouton radio coché ou non.
   selected?: boolean;
   dotColor?: string;
   small?: boolean;
@@ -26,7 +28,7 @@ type ChipProps = {
 export function Chip({
   label,
   onPress,
-  selected = false,
+  selected,
   dotColor,
   small = false,
   a11yLabel,
@@ -40,8 +42,8 @@ export function Chip({
 
   return (
     <Pressable
-      role={dashed ? 'button' : 'radio'}
-      aria-checked={dashed ? undefined : selected}
+      role={selected === undefined ? 'button' : 'radio'}
+      aria-checked={selected}
       aria-label={a11yLabel}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -77,8 +79,9 @@ export function Chip({
 }
 
 const styles = StyleSheet.create({
+  // Hauteur minimale : avec un texte agrandi, la puce grandit au lieu de couper son libellé.
   chip: {
-    height: 40,
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
@@ -87,7 +90,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   small: {
-    height: 36,
+    minHeight: 36,
     paddingHorizontal: space[3],
   },
   dashed: {

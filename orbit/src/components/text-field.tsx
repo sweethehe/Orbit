@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'rea
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
-import { hitSlop, motion, radius, size, space, type } from '@/constants/theme';
+import { hitSlop, motion, radius, size, space, textScale, type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { fadeIn } from '@/lib/animations';
 
@@ -66,6 +66,7 @@ export function TextField({ label, error, help, leading, trailing, secureTextEnt
       <Animated.View style={shakeStyle}>
         <TextInput
           aria-label={label}
+          maxFontSizeMultiplier={textScale.max}
           placeholderTextColor={colors.inkMuted}
           onFocus={(event) => {
             setFocused(true);
@@ -111,9 +112,10 @@ const styles = StyleSheet.create({
   field: {
     gap: 6,
   },
+  // Hauteur minimale : avec un texte agrandi, le champ grandit au lieu de couper ce qui est tapé.
   input: {
     ...type.bodyLg,
-    height: size.field,
+    minHeight: size.field,
     borderRadius: radius.md,
     paddingHorizontal: space[4],
   },

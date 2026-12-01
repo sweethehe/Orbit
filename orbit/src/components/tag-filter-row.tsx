@@ -29,6 +29,7 @@ export function TagFilterRow({ tags, activeTagId, onSelect, onLongPress }: TagFi
 
   const left = useSharedValue(0);
   const width = useSharedValue(0);
+  const height = useSharedValue(0);
   const opacity = useSharedValue(0);
 
   useEffect(() => {
@@ -36,6 +37,7 @@ export function TagFilterRow({ tags, activeTagId, onSelect, onLongPress }: TagFi
     // Première mesure : le fond se pose sans glisser. Ensuite, il glisse ; avec « Réduire les
     // animations », il se pose sur la nouvelle puce et apparaît en fondu.
     const firstTime = width.value === 0;
+    height.value = target.height;
     if (firstTime || reduced) {
       left.value = target.x;
       width.value = target.width;
@@ -45,9 +47,14 @@ export function TagFilterRow({ tags, activeTagId, onSelect, onLongPress }: TagFi
     }
     left.value = withTiming(target.x, { duration: motion.tagSlide });
     width.value = withTiming(target.width, { duration: motion.tagSlide });
-  }, [target, reduced, left, width, opacity]);
+  }, [target, reduced, left, width, height, opacity]);
 
-  const indicatorStyle = useAnimatedStyle(() => ({ left: left.value, width: width.value, opacity: opacity.value }));
+  const indicatorStyle = useAnimatedStyle(() => ({
+    left: left.value,
+    width: width.value,
+    height: height.value,
+    opacity: opacity.value,
+  }));
 
   function measure(key: string, layout: LayoutRectangle) {
     setLayouts((current) => ({ ...current, [key]: layout }));
@@ -68,7 +75,10 @@ export function TagFilterRow({ tags, activeTagId, onSelect, onLongPress }: TagFi
         layouts[key] ? (
           <View
             key={`background-${key}`}
-            style={[styles.background, { left: layouts[key].x, width: layouts[key].width, backgroundColor: colors.surfaceRaised }]}
+            style={[
+              styles.background,
+              { left: layouts[key].x, width: layouts[key].width, height: layouts[key].height, backgroundColor: colors.surfaceRaised },
+            ]}
           />
         ) : null,
       )}
@@ -110,11 +120,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     paddingVertical: 2,
   },
-  // Même taille et même forme qu'une puce (40 points de haut).
+  // Même place, même taille et même forme que la puce mesurée (40 points de haut, plus si le texte est agrandi).
   background: {
     position: 'absolute',
     top: 2,
-    height: 40,
     borderRadius: radius.pill,
   },
 });

@@ -11,7 +11,8 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ToastHost, useToast } from '@/components/toast';
-import { fonts, radius, size, space, type ThemePreference } from '@/constants/theme';
+import { fonts, radius, size, space, textScale, type ThemePreference } from '@/constants/theme';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useLock } from '@/hooks/use-lock';
 import { useOnboarding } from '@/hooks/use-onboarding';
 import { useProfile } from '@/hooks/use-profile';
@@ -37,6 +38,7 @@ const MOMENTS: { key: 'threeDays' | 'dayBefore' | 'sameDay'; label: string }[] =
 
 export default function ProfileScreen() {
   const { colors, preference, setPreference, resetPreference } = useTheme();
+  const large = useLargeText();
   const profile = useProfile();
   const { subscriptions, tags } = useSubscriptions();
   const { loadExamples, clearList, failed } = useSubscriptionActions();
@@ -101,17 +103,20 @@ export default function ProfileScreen() {
           </View>
 
           <View style={[styles.identity, { backgroundColor: colors.night }]}>
-            <View style={styles.identityTop}>
+            <View style={[styles.identityTop, large && styles.identityStacked]}>
               <View style={[styles.avatar, { backgroundColor: colors.lime }]}>
-                <AppText color={colors.onLime} style={styles.initials}>
+                {/* Initiales plafonnées : elles tiennent dans le rond de 56 points. */}
+                <AppText color={colors.onLime} style={styles.initials} maxFontSizeMultiplier={textScale.standardMax}>
                   {initials}
                 </AppText>
               </View>
-              <View style={styles.flex}>
+              <View style={large ? null : styles.flex}>
                 <AppText color={colors.onNight} style={styles.fullName}>
                   {`${profile.firstName} ${profile.lastName}`.trim() || profile.email}
                 </AppText>
-                <AppText variant="caption" color={colors.onNightMuted}>
+                {/* Une adresse est un seul mot : avec un texte très agrandi, elle se réduit pour tenir sur sa ligne
+                    au lieu d'être coupée au milieu. */}
+                <AppText variant="caption" color={colors.onNightMuted} numberOfLines={1} adjustsFontSizeToFit>
                   {profile.email}
                 </AppText>
               </View>
@@ -132,11 +137,12 @@ export default function ProfileScreen() {
           <SegmentedControl options={APPEARANCE} value={preference} onChange={setPreference} label="Thème" />
 
           <SectionTitle>Informations</SectionTitle>
-          <View style={styles.row}>
-            <View style={styles.flex}>
+          {/* Texte très agrandi : Prénom et Nom l'un sous l'autre. */}
+          <View style={large ? styles.column : styles.row}>
+            <View style={large ? null : styles.flex}>
               <TextField label="Prénom" value={firstName} onChangeText={setFirstName} onEndEditing={save} autoComplete="given-name" />
             </View>
-            <View style={styles.flex}>
+            <View style={large ? null : styles.flex}>
               <TextField label="Nom" value={lastName} onChangeText={setLastName} onEndEditing={save} autoComplete="family-name" />
             </View>
           </View>
@@ -333,7 +339,8 @@ function SectionTitle({ children }: { children: ReactNode }) {
 function Figure({ value, label, color }: { value: string; label: string; color?: string }) {
   const { colors } = useTheme();
   return (
-    <View>
+    // Lu d'une traite : « 7 abonnements », « 45 % du budget », « membre depuis oct. 2026 ».
+    <View accessible aria-label={label === 'membre depuis' ? `${label} ${value}` : `${value} ${label}`}>
       <AppText color={color ?? colors.onNight} style={styles.figureValue}>
         {value}
       </AppText>
@@ -396,6 +403,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
   },
+  identityStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
   avatar: {
     width: size.detailTile,
     height: size.detailTile,
@@ -413,8 +424,12 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 26,
   },
+  // flexWrap : avec un texte agrandi, un chiffre passe à la ligne au lieu de sortir de la carte.
   figures: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: space[4],
+    rowGap: space[3],
     justifyContent: 'space-between',
     marginTop: space[4],
     paddingTop: 14,
@@ -430,6 +445,9 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    gap: space[3],
+  },
+  column: {
     gap: space[3],
   },
   lock: {

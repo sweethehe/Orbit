@@ -11,8 +11,9 @@ import { Button } from '@/components/button';
 import { LoadFailure, OfflineBanner } from '@/components/load-failure';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TagRing } from '@/components/tag-ring';
-import { fonts, motion, radius, space, tagColor } from '@/constants/theme';
+import { fonts, motion, radius, space, tagColor, textScale } from '@/constants/theme';
 import { useCountUp } from '@/hooks/use-count-up';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
 import { formatEuro, monthlySavings, monthlyTotal } from '@/lib/billing';
@@ -32,6 +33,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count >
 
 export default function StatisticsScreen() {
   const { colors } = useTheme();
+  const large = useLargeText();
   const { subscriptions, view, offlineBanner, refresh } = useSubscriptions();
   const [period, setPeriod] = useState<Period>('month');
   // Mois ou Année : tous les montants sont multipliés par 12 en Année, les pourcentages ne changent pas.
@@ -62,11 +64,12 @@ export default function StatisticsScreen() {
   const monthName = format(today, 'MMMM', { locale: fr });
 
   const header = (
-    <View style={styles.header}>
+    // Texte très agrandi : le choix Mois / Année passe sous le titre (« Statistiques » était coupé en deux).
+    <View style={[styles.header, large && styles.headerStacked]}>
       <AppText variant="titleLg" role="heading">
         Statistiques
       </AppText>
-      <View style={styles.period}>
+      <View style={large ? styles.periodStacked : styles.period}>
         <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} label="Période" />
       </View>
     </View>
@@ -88,7 +91,7 @@ export default function StatisticsScreen() {
     body = (
       <View style={styles.centered}>
         <SymbolView name={{ ios: 'chart.pie', android: 'pie_chart', web: 'pie_chart' }} tintColor={colors.inkMuted} size={56} />
-        <AppText variant="titleMd" style={styles.emptyTitle}>
+        <AppText variant="titleMd" role="heading" style={styles.emptyTitle}>
           Pas encore de statistiques
         </AppText>
         <AppText color={colors.inkMuted} style={[styles.centeredText, styles.emptyText]}>
@@ -103,18 +106,25 @@ export default function StatisticsScreen() {
         <View
           accessible
           aria-label={`Répartition : ${breakdown.map((group) => `${group.label} ${Math.round(group.percent)} %`).join(', ')}`}
-          style={[styles.card, styles.donutCard, { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder }]}>
+          style={[
+            styles.card,
+            styles.donutCard,
+            large && styles.donutStacked,
+            { backgroundColor: colors.surfaceRaised, borderColor: colors.cardBorder },
+          ]}>
           <TagRing size={128} radius={38} strokeWidth={12} groups={breakdown}>
-            <AppText style={styles.donutTotal}>{formatEuro(shownTotal)}</AppText>
+            <AppText style={styles.donutTotal} numberOfLines={1} adjustsFontSizeToFit>
+              {formatEuro(shownTotal)}
+            </AppText>
             <AppText color={colors.inkMuted} style={styles.donutUnit}>
               {unit}
             </AppText>
           </TagRing>
-          <View style={styles.legend}>
+          <View style={[styles.legend, large && styles.legendStacked]}>
             {breakdown.map((group) => (
               <View key={group.tagId ?? 'none'} style={styles.legendRow}>
                 <View style={[styles.dot, { backgroundColor: tagColor(group.colorId) }]} />
-                <AppText variant="label" numberOfLines={1} style={styles.flex}>
+                <AppText variant="label" style={styles.flex}>
                   {group.label}
                 </AppText>
                 <AppText variant="label" style={styles.legendPercent}>
@@ -135,7 +145,12 @@ export default function StatisticsScreen() {
           {/* Les initiales des jours ne disent rien à VoiceOver : chaque case annonce sa date complète. */}
           <View aria-hidden style={styles.grid}>
             {WEEKDAYS.map((weekday, index) => (
-              <AppText key={index} variant="caption" color={colors.inkMuted} style={[styles.cell, styles.weekday]}>
+              <AppText
+                key={index}
+                variant="caption"
+                color={colors.inkMuted}
+                maxFontSizeMultiplier={textScale.standardMax}
+                style={[styles.cell, styles.weekday]}>
                 {weekday}
               </AppText>
             ))}
@@ -153,7 +168,9 @@ export default function StatisticsScreen() {
                   aria-label={`${day} ${monthName}${items.length ? ` : ${items.map((sub) => sub.name).join(', ')}` : ''}`}
                   style={[styles.cell, styles.day]}>
                   <View style={[styles.dayNumber, isToday && { borderWidth: 1.5, borderColor: colors.ink }]}>
+                    {/* Chiffre plafonné : il tient dans son rond de 28 points. VoiceOver lit la date complète. */}
                     <AppText
+                      maxFontSizeMultiplier={textScale.standardMax}
                       color={isPast && items.length === 0 ? colors.inkMuted : colors.ink}
                       style={[styles.dayText, items.length > 0 && styles.dayBilled]}>
                       {day}
@@ -171,8 +188,11 @@ export default function StatisticsScreen() {
         </View>
 
         {top ? (
-          <View style={[styles.top, { backgroundColor: colors.limeSoft }]}>
-            <View style={styles.flex}>
+          <View
+            accessible
+            aria-label={`Le plus cher : ${top.sub.name}, ${formatEuro(top.cost * factor)} ${unit}`}
+            style={[styles.top, large && styles.topStacked, { backgroundColor: colors.limeSoft }]}>
+            <View style={large ? null : styles.flex}>
               <AppText variant="overline" color={colors.limeInk}>
                 Le plus cher
               </AppText>
@@ -180,10 +200,7 @@ export default function StatisticsScreen() {
                 {top.sub.name}
               </AppText>
             </View>
-            <AppText
-              color={colors.limeInk}
-              style={styles.topAmount}
-              aria-label={`${formatEuro(top.cost * factor)} ${period === 'year' ? 'par an' : 'par mois'}`}>
+            <AppText color={colors.limeInk} style={styles.topAmount}>
               {`${formatEuro(shownTop)} ${period === 'year' ? '/ an' : '/ mois'}`}
             </AppText>
           </View>
@@ -191,12 +208,15 @@ export default function StatisticsScreen() {
 
         {/* Masquée tant qu'aucun abonnement n'est en pause. */}
         {hasPauses ? (
-          <View style={[styles.savings, { backgroundColor: colors.night }]}>
+          <View
+            accessible
+            aria-label={`Tes économies : ${formatEuro(savings * factor)} ${unit} grâce à tes pauses, ${formatEuro(savedSoFar)} économisés depuis le début`}
+            style={[styles.savings, { backgroundColor: colors.night }]}>
             <AppText variant="overline" color={colors.onNightMuted}>
               Tes économies
             </AppText>
             <View style={styles.savingsRow}>
-              <AppText color={colors.lime} style={styles.savingsAmount} aria-label={formatEuro(savings * factor)}>
+              <AppText color={colors.lime} style={styles.savingsAmount} maxFontSizeMultiplier={textScale.standardMax}>
                 {formatEuro(shownSavings)}
               </AppText>
               <AppText variant="label" color={colors.onNightMuted}>
@@ -246,8 +266,16 @@ const styles = StyleSheet.create({
     gap: space[3],
     paddingHorizontal: space[5],
   },
+  headerStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    paddingVertical: space[2],
+  },
   period: {
     width: 168,
+  },
+  periodStacked: {
+    alignSelf: 'stretch',
   },
   banner: {
     paddingHorizontal: space[5],
@@ -299,9 +327,17 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 12,
   },
+  donutStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
   legend: {
     flex: 1,
     gap: 9,
+  },
+  legendStacked: {
+    flex: 0,
+    alignSelf: 'stretch',
   },
   legendRow: {
     flexDirection: 'row',
@@ -321,6 +357,8 @@ const styles = StyleSheet.create({
   },
   calendarHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: space[3],
     alignItems: 'baseline',
     justifyContent: 'space-between',
     marginBottom: space[2],
@@ -383,6 +421,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
     borderRadius: radius.lg,
   },
+  topStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
   topAmount: {
     fontFamily: fonts.display,
     fontSize: 18,
@@ -396,6 +438,7 @@ const styles = StyleSheet.create({
   },
   savingsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
     gap: space[2],
   },

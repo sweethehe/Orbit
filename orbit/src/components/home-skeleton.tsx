@@ -4,7 +4,7 @@ import { radius, size, space } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 // État « Chargement » de la maquette : carte du total, rangée de tags, titre et 4 lignes, en gris.
-// Le reflet animé qui les traverse arrive avec les animations (étape 17).
+// Le reflet animé de la maquette n'est pas fait (hors checklist, doc 20, partie 9).
 export function HomeSkeleton() {
   const { colors } = useTheme();
   const block = (style: ViewStyle) => <View style={[styles.block, { backgroundColor: colors.skeleton }, style]} />;

@@ -2,13 +2,13 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 20, deuxième partie (écran de lancement, reste des animations, 30 nov.).
+Dernière mise à jour : après l'étape 21 (audit UI/UX et accessibilité, 30 nov.).
 
 ---
 
 ## Comment lire ce guide
 
-Les docs numérotées (`00-mise-en-place` à `20-presentation-animations`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
+Les docs numérotées (`00-mise-en-place` à `21-audit`) sont un **journal de bord**. Chacune raconte ce qui a été fait à une étape. Un fichier décrit à l'étape 6 a souvent changé aux étapes 9, 12 ou 14. C'est pour ça qu'on s'y perd : le journal ne montre pas l'état actuel.
 
 Ce guide montre l'**état actuel**. Il est mis à jour à chaque étape. Quand le code change, ce guide change avec lui.
 
@@ -18,6 +18,7 @@ Ordre conseillé :
 2. Partie 5 : la carte du projet. Elle dit à quoi sert chaque dossier et chaque fichier.
 3. Partie 6 : les parcours. On suit ce qui se passe, fichier après fichier, quand l'app s'ouvre, quand on ajoute un abonnement, etc. C'est la partie la plus utile pour l'oral.
 4. Partie 8 : le lexique, pour retrouver un mot vite.
+5. Partie 9 : l'accessibilité, technique par technique, avec la phrase à dire à l'oral.
 
 Garde le code ouvert à côté. Chaque extrait de ce guide est copié du vrai code, avec le nom du fichier.
 
@@ -682,26 +683,26 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 
 | Fichier | Rôle |
 | --- | --- |
-| `app-text.tsx` | texte avec la police et la couleur du thème |
+| `app-text.tsx` | texte avec la police et la couleur du thème ; plafond de grossissement par défaut (2, ou 1,75 pour les grands titres) et `MaxTextScale`, le plafond d'une zone entière (9.6) |
 | `screen.tsx` | fond d'écran et marges de sécurité |
 | `button.tsx` | bouton (principal lime, secondaire, danger) ; option `inRow` pour partager une rangée à parts égales, sans marge (pied de la fiche) ; `status` : planète qui tourne pendant un envoi, coche après un enregistrement |
 | `text-field.tsx` | champ de saisie avec titre, erreur, aide, œil pour le mot de passe ; le champ tremble quand une erreur apparaît |
 | `search-field.tsx` | barre de recherche de l'accueil |
-| `chip.tsx` | puce (filtre de tag, suggestion, choix de tag) ; `backgroundFromRow` quand la rangée dessine son fond |
-| `segmented-control.tsx` | choix entre deux ou trois options (Mensuel / Annuel, Auto / Clair / Sombre) |
+| `chip.tsx` | puce (filtre de tag, suggestion, choix de tag) ; annoncée comme un bouton sans `selected`, comme un bouton radio avec ; `backgroundFromRow` quand la rangée dessine son fond |
+| `segmented-control.tsx` | choix entre deux ou trois options (Mensuel / Annuel, Auto / Clair / Sombre) ; options l'une sous l'autre quand le texte est très agrandi |
 | `subscription-icon.tsx` | rond avec le logo du site ou l'initiale |
-| `subscription-row.tsx` | une ligne d'abonnement (nom, rappel, prix) ; les badges « Aujourd'hui », « Demain » rebondissent à leur première apparition du jour |
-| `swipeable-row.tsx` | la ligne qu'on peut glisser : Pause à gauche, Supprimer à droite ; chaque panneau reste invisible tant que la ligne ne s'écarte pas de son côté (doc 17b) ; pas d'aide au geste avec « Réduire les animations » |
-| `total-card.tsx` | carte du total mensuel (montant qui défile) avec l'anneau et la barre de budget, qui se remplit et passe à l'orange en fondu |
-| `tag-ring.tsx` | l'anneau coloré par tag (dessiné avec react-native-svg), qui se dessine segment après segment à sa première apparition |
+| `subscription-row.tsx` | une ligne d'abonnement (nom, rappel, prix), lue d'une traite ; le montant passe sous le nom quand le texte est très agrandi ; les badges « Aujourd'hui », « Demain » rebondissent à leur première apparition du jour |
+| `swipeable-row.tsx` | la ligne qu'on peut glisser : Pause à gauche, Supprimer à droite ; chaque panneau reste invisible tant que la ligne ne s'écarte pas de son côté (doc 17b) et n'est pas lu par le lecteur d'écran, qui passe par les actions de la ligne ; pas d'aide au geste avec « Réduire les animations » |
+| `total-card.tsx` | carte du total mensuel (montant qui défile, plafonné et réduit pour tenir) avec l'anneau et la barre de budget, qui se remplit et passe à l'orange en fondu ; lue en blocs entiers ; anneau sous le total quand le texte est très agrandi |
+| `tag-ring.tsx` | l'anneau coloré par tag (dessiné avec react-native-svg), qui se dessine segment après segment à sa première apparition ; textes du centre plafonnés et tenus dans le cercle |
 | `tag-sheet.tsx` | feuille « Nouveau tag » / « Modifier le tag », qui monte en ressort et redescend à la fermeture |
 | `permission-sheet.tsx` | feuilles « expliquer avant de demander » : « Ne rate plus aucun prélèvement » (rappels) et « Garde tes abonnements pour toi » (verrouillage) ; montent en ressort, redescendent à la fermeture |
 | `lock-screen.tsx` | écran « Orbit est verrouillé », avec « Déverrouiller » ; anneau pulsé et ligne de scan autour du cadenas |
-| `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? »), qui apparaît avec un léger zoom ; `testID` `confirm-dialog-confirm` sur le bouton qui confirme (7.3) |
-| `toast.tsx` | le contexte des toasts et leur affichage : monte du bas, s'efface en fondu, barre des 5 secondes ; `errorsOnly` pour n'afficher que les erreurs (formulaire) |
-| `onboarding.tsx` | la présentation : écrans à faire glisser, points, parallaxe, boutons, illustrations animées (doc 20) |
+| `confirm-dialog.tsx` | fenêtre de confirmation (« Supprimer Netflix ? »), qui apparaît avec un léger zoom ; `aria-modal` (VoiceOver ne lit qu'elle), message qui défile et boutons empilés quand le texte est très agrandi ; `testID` `confirm-dialog-confirm` sur le bouton qui confirme (7.3) |
+| `toast.tsx` | le contexte des toasts et leur affichage : monte du bas, s'efface en fondu, barre des 5 secondes, annoncé au lecteur d'écran ; `errorsOnly` pour n'afficher que les erreurs (formulaire) ; `height`, la hauteur du toast affiché, pour placer le « + » au-dessus |
+| `onboarding.tsx` | la présentation : écrans à faire glisser, points, parallaxe, boutons, illustrations animées (doc 20) ; seul l'écran affiché est lu ; texte qui défile, sans illustration quand le texte est très agrandi |
 | `load-failure.tsx` | `LoadFailure` (« Pas de connexion » ou « Impossible de charger tes abonnements. », avec « Réessayer ») et `OfflineBanner` (le bandeau), lus par VoiceOver et TalkBack dès qu'ils apparaissent |
-| `tab-bar.tsx` | la barre d'onglets du bas ; l'icône de l'onglet choisi rebondit et devient pleine sur iOS |
+| `tab-bar.tsx` | la barre d'onglets du bas (`tablist`) ; l'icône de l'onglet choisi rebondit et devient pleine sur iOS ; libellés plafonnés |
 | `home-skeleton.tsx` | formes grises pendant le chargement |
 | `orbit-illustration.tsx` | dessin de l'état vide ; la planète en fait le tour en 8 s |
 | `animated-splash.tsx` | le splash animé : logo, planète qui tourne sur l'anneau, satellite en ellipse, sortie en fondu (F12) |
@@ -722,6 +723,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | `use-onboarding.tsx` | la présentation : montrée une fois par téléphone, relancée par `replay` depuis le profil ; attend la fin du splash et le déverrouillage ; mène à l'accueil à la fin |
 | `use-splash.tsx` | le relais entre le splash natif et le splash animé : sortie à 3,4 s ou dès que l'app est prête, 8 s au plus ; `useSplashPlaying` fait attendre les fenêtres posées par-dessus tout |
 | `use-count-up.ts` | un montant qui défile jusqu'à sa valeur (total, statistiques) |
+| `use-large-text.ts` | vrai quand le texte du téléphone est agrandi au-delà de la plus grande taille standard d'iOS : les éléments côte à côte passent l'un sous l'autre (9.6) |
 | `use-sheet-motion.ts` | une feuille qui monte en ressort et redescend avant de se fermer |
 | `use-loop.ts` | une valeur qui va de 0 à 1 en boucle (illustrations, écran verrouillé, planète d'attente) |
 
@@ -761,7 +763,7 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 | --- | --- |
 | `orbit/__tests__/*-test.ts` | tests unitaires des calculs de `lib/`, dont le choix des écrans de la présentation (7.1) |
 | `orbit/jest-setup.js` et la clé `jest` de `orbit/package.json` | préparent Reanimated pour Jest, d'après sa doc (7.2) |
-| `orbit/__tests__/text-field-test.tsx`, `load-failure-test.tsx` | tests de composant : un champ affiche son erreur ; l'état hors-ligne et « Réessayer » (7.2) |
+| `orbit/__tests__/text-field-test.tsx`, `load-failure-test.tsx`, `accessibility-test.tsx` | tests de composant : un champ affiche son erreur ; l'état hors-ligne et « Réessayer » ; les rôles et états annoncés au lecteur d'écran (7.2) |
 | `orbit/.maestro/ajout-abonnement.yaml` | test de bout en bout : connexion, ajout, liste, suppression, piloté par Maestro (7.3) |
 
 **Réglages et fichiers ignorés**
@@ -1329,7 +1331,7 @@ expect(onRetry).toHaveBeenCalledTimes(1);
 - `getByRole('button', { name: 'Réessayer' })` : cherche un bouton par son nom, comme VoiceOver le voit.
 - `toHaveBeenCalledTimes(1)` : le rechargement a été demandé une fois.
 
-Le second fichier, `text-field-test.tsx`, vérifie que `TextField` affiche son aide, puis le message d'erreur à la place de l'aide. Les deux fichiers remplacent AsyncStorage par sa doublure, parce que le `ThemeProvider` y lit le thème.
+Le second fichier, `text-field-test.tsx`, vérifie que `TextField` affiche son aide, puis le message d'erreur à la place de l'aide. Le troisième, `accessibility-test.tsx`, vérifie ce que reçoit le lecteur d'écran : une puce d'action est un bouton, une puce de choix un bouton radio coché ou non, et le choix du thème annonce l'option cochée (9.2). Les trois fichiers remplacent AsyncStorage par sa doublure, parce que le `ThemeProvider` y lit le thème.
 
 Le champ et le bouton utilisent Reanimated, qui est surtout du code natif, absent de Jest. D'après la doc « Testing with Jest » de Reanimated, `package.json` donne à Jest un *resolver* qui charge la version web de Reanimated, et `jest-setup.js` appelle `setUpTests()` pour préparer son horloge simulée (doc 20, partie 10.8).
 
@@ -1369,6 +1371,21 @@ Les trois premières sont faites à chaque étape. La dernière demande un simul
 
 | Mot | Définition courte |
 | --- | --- |
+| Accessibilité | faire qu'une app marche aussi pour qui voit mal, grossit le texte, ou que les mouvements gênent (partie 9) |
+| Lecteur d'écran (VoiceOver, TalkBack) | programme du téléphone qui lit l'écran à voix haute ; VoiceOver sur iPhone, TalkBack sur Android (9.1) |
+| Rôle (`role`) | ce qu'est un élément pour le lecteur d'écran : bouton, lien, titre, interrupteur, case à cocher, bouton radio, onglet (9.2) |
+| Libellé (`aria-label`) | phrase lue à la place du contenu d'un élément (9.2) |
+| État (`aria-checked`, `aria-selected`, `aria-disabled`) | coché, sélectionné, désactivé : annoncé après le rôle (9.2) |
+| `accessible` | regroupe une boîte et tout ce qu'elle contient en un seul élément lu d'une traite (9.3) |
+| `aria-hidden` | cache un élément, et ce qu'il contient, au lecteur d'écran ; il reste dessiné (9.4) |
+| `aria-modal` | iOS : VoiceOver ne lit que cette fenêtre, pas l'écran dessous (9.4) |
+| Action d'accessibilité (`accessibilityActions`) | action proposée par le lecteur d'écran à la place d'un geste : « Supprimer », « Mettre en pause » (9.5) |
+| `fontScale` | facteur de grossissement du texte choisi dans les réglages : 1 par défaut, 1,353 au maximum standard d'iOS, 3,571 au maximum (9.6) |
+| `maxFontSizeMultiplier` | plafond de grossissement d'un texte (9.6) |
+| `adjustsFontSizeToFit` | le texte se réduit pour tenir sur sa ligne au lieu d'être coupé par « … » (9.6) |
+| `useWindowDimensions` | hook qui donne la taille de l'écran et `fontScale`, et redessine quand ils changent (9.6) |
+| Contraste | écart de luminosité entre un texte et son fond ; au moins 4,5:1 pour du texte (9.8) |
+| `hitSlop` | marge invisible qui agrandit la zone qu'on peut toucher autour d'un bouton (9.9) |
 | Arrière-plan / premier plan | l'app est cachée mais encore en mémoire / l'app est à l'écran (6.10) |
 | AsyncStorage | petite mémoire sur le téléphone, qui survit à la fermeture de l'app (thème, session, aide au geste vue, rappels, verrouillage) |
 | Annonce (`announceForAccessibility`) | phrase lue tout de suite par VoiceOver ou TalkBack ; utilisée par les toasts et l'état hors-ligne (6.12) |
@@ -1456,6 +1473,238 @@ Les trois premières sont faites à chaque étape. La dernière demande un simul
 
 ---
 
+## Partie 9 — L'accessibilité
+
+L'accessibilité, c'est faire qu'Orbit marche aussi pour une personne qui ne voit pas l'écran, qui grossit le texte, que les mouvements gênent, ou qui distingue mal les couleurs. Le tableau complet, fichier par fichier, est dans `docs/21-audit.md`, partie 3. Ici, chaque technique est expliquée une fois, avec un extrait du vrai code et la phrase à dire à l'oral.
+
+### 9.1 Le lecteur d'écran
+
+Un lecteur d'écran lit l'écran à voix haute. Sur iPhone, c'est **VoiceOver** ; sur Android, **TalkBack**. La personne ne touche plus les boutons directement : elle fait glisser un doigt pour passer d'un élément à l'autre, le téléphone lit chacun, et deux touchers activent l'élément entouré.
+
+Analogie : une visite guidée. Le guide (le lecteur d'écran) ne peut présenter que ce qu'on lui a décrit. Notre travail, c'est la description : ce qu'est chaque chose, son nom, son état, et dans quel ordre la présenter.
+
+> À l'oral : « Avec VoiceOver ou TalkBack, on parcourt l'écran élément par élément. Pour chaque élément touchable, on donne un rôle, un nom et un état. »
+
+### 9.2 Rôle, nom, état
+
+Trois informations par élément touchable :
+
+- le **rôle** (`role`) : bouton, lien, interrupteur, case à cocher, bouton radio, onglet, titre ;
+- le **nom** (`aria-label`), quand le texte affiché ne suffit pas, par exemple pour une icône seule ;
+- l'**état** : coché (`aria-checked`), sélectionné (`aria-selected`), désactivé (`aria-disabled`).
+
+Le bouton « + » de l'accueil n'affiche qu'une icône. Sans nom, VoiceOver ne saurait pas quoi dire :
+
+```tsx
+// app/(app)/(tabs)/index.tsx
+      <Pressable
+        role="button"
+        aria-label="Ajouter un abonnement"
+        onPress={openForm}
+```
+
+- `role="button"` : c'est un bouton. VoiceOver dit « Ajouter un abonnement, bouton ».
+- `aria-label="…"` : le nom lu.
+
+Une puce peut être un choix (« Streaming » dans les filtres) ou une action (« Netflix » des Populaires, qui remplit le formulaire). Elle s'annonce selon le cas :
+
+```tsx
+// components/chip.tsx
+      role={selected === undefined ? 'button' : 'radio'}
+      aria-checked={selected}
+```
+
+- `selected === undefined` : on n'a pas dit si la puce est choisie, donc ce n'est pas un choix. `===` compare ; `undefined` veut dire « pas de valeur ».
+- `? 'button' : 'radio'` : si oui, un bouton ; sinon, un bouton radio, c'est-à-dire un choix parmi plusieurs.
+- `aria-checked={selected}` : « coché » ou « non coché ».
+
+La barre d'onglets porte `role="tablist"`, et chaque onglet `role="tab"` avec `aria-selected` : le lecteur d'écran sait que ce sont des onglets et lequel est ouvert. Les titres portent `role="heading"` : avec le rotor de VoiceOver, on saute de titre en titre, comme avec la table des matières d'un livre.
+
+> À l'oral : « Chaque élément touchable a un rôle, un nom et un état. Une puce de filtre est un bouton radio coché ou non ; une puce qui fait une action est un bouton. C'est vérifié par un test de composant qui cherche les éléments par leur rôle, comme le lecteur d'écran. »
+
+### 9.3 Lire d'une traite
+
+Par défaut, chaque texte est une étape du parcours. La carte du total demandait plusieurs arrêts : « Total mensuel », « 67,58 € », « soit 810,96 € par an ». On regroupe une boîte en un seul élément avec `accessible`, et on lui donne une phrase :
+
+```tsx
+// components/total-card.tsx
+  const totalLabel = `Total mensuel : ${formatEuro(total)}, ${count === 0 ? 'aucun abonnement suivi' : `soit ${formatEuro(total * 12)} par an`}`;
+```
+
+```tsx
+// components/total-card.tsx
+        <View accessible aria-label={totalLabel} style={[styles.totalColumn, large && styles.totalStacked]}>
+```
+
+- `` `…${…}…` `` : un texte avec des valeurs insérées (1.5).
+- `accessible` : la boîte et tout ce qu'elle contient deviennent un seul élément.
+- La phrase utilise le montant final. Le montant affiché défile de 0 à sa valeur (étape 20) : sans ça, le lecteur d'écran aurait pu lire un montant en plein défilement.
+
+Même principe pour chaque ligne d'abonnement : « Netflix, 13,49 € par mois, prélevé demain ». Cette phrase vient d'une fonction pure, `spokenLabel`, couverte par les tests (6.3).
+
+> À l'oral : « Un bloc d'information est lu d'une traite. La ligne d'abonnement donne le nom, le prix et l'échéance en une phrase, calculée par une fonction testée. »
+
+### 9.4 Cacher ce qui ne doit pas être lu
+
+Certaines choses sont dessinées mais ne doivent pas être lues : un dessin décoratif, un panneau invisible, l'écran caché sous une fenêtre. `aria-hidden` les cache au lecteur d'écran, avec tout ce qu'elles contiennent.
+
+```tsx
+// components/swipeable-row.tsx
+    // aria-hidden : invisible tant que la ligne est fermée, le panneau n'est pas lu ; les lecteurs d'écran
+    // passent par les actions de la ligne (« Mettre en pause », « Supprimer »).
+    <AnimatedPressable aria-hidden onPress={onPress} style={[styles.action, { backgroundColor: colors.lime }, revealStyle]}>
+```
+
+Les panneaux « Pause » et « Supprimer » sont posés sous chaque ligne, même fermée. Sans `aria-hidden`, VoiceOver lisait deux boutons invisibles autour de chaque abonnement.
+
+Dans la présentation, les écrans sont posés côte à côte ; seul celui affiché est lu :
+
+```tsx
+// components/onboarding.tsx
+              aria-hidden={pageIndex !== index}
+```
+
+`!==` veut dire « différent de » : tous les écrans sauf le courant sont cachés.
+
+Pour une fenêtre de confirmation, on veut l'inverse : ne lire **qu'elle**. Sur iOS, `aria-modal` le dit à VoiceOver ; la `Modal` de React Native isole la fenêtre sur les deux systèmes.
+
+```tsx
+// components/confirm-dialog.tsx
+    // aria-modal (iOS) : VoiceOver ne lit que la fenêtre, pas l'écran posé dessous.
+    <View aria-modal style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: colors.scrim }]}>
+```
+
+> À l'oral : « Ce qui est décoratif ou invisible est caché au lecteur d'écran. Une fenêtre de confirmation isole la lecture : on ne peut pas lire par erreur l'écran qu'elle recouvre. »
+
+### 9.5 Un équivalent à chaque geste
+
+Glisser une ligne est impossible avec VoiceOver : le doigt sert à se déplacer. Chaque ligne propose donc des **actions** :
+
+```tsx
+// components/swipeable-row.tsx
+        accessibilityActions={[
+          ...(canPause ? [{ name: 'pause', label: paused ? 'Reprendre' : 'Mettre en pause' }] : []),
+          { name: 'delete', label: 'Supprimer' },
+        ]}
+        onAccessibilityAction={(name) => {
+          if (name === 'pause') onTogglePause();
+          if (name === 'delete') onDelete();
+        }}
+```
+
+- `accessibilityActions` : la liste des actions. `name` est le nom interne, `label` le texte lu.
+- `...( … )` : ajoute l'action de pause seulement si la ligne peut être mise en pause (pas un essai).
+- `onAccessibilityAction` : ce qui se passe quand la personne choisit une action. Ce sont les mêmes fonctions que le geste.
+
+Sur iPhone, on parcourt les actions en glissant un doigt vers le haut ou le bas sur la ligne. L'appui long sur un tag a de même son action « Modifier le tag ». La fiche détail a aussi des boutons « Mettre en pause » et « Supprimer ».
+
+> À l'oral : « Chaque geste a un équivalent sans geste : une action du lecteur d'écran, et un bouton dans la fiche détail. Les deux appellent la même fonction que le geste. »
+
+### 9.6 Le texte agrandi
+
+Dans les réglages du téléphone, on peut grossir le texte de toutes les apps. React Native donne ce réglage dans `fontScale`, un nombre qui multiplie chaque taille : 1 par défaut, **1,353** à la plus grande taille standard d'iOS, jusqu'à **3,571** avec les tailles « Accessibilité », 2 au plus sur Android.
+
+La règle d'Orbit :
+
+1. Jusqu'à 1,353, l'écran reste celui de la maquette.
+2. Au-delà, les éléments posés côte à côte passent l'un sous l'autre.
+3. Aucun texte ne grossit au point qu'un mot dépasse l'écran : plafond à 2 pour le texte, 1,75 pour les grands titres.
+4. Les gros chiffres posés dans une forme fixe (total, anneaux, calendrier, initiales) s'arrêtent à 1,353.
+
+Le seuil est une fonction d'une ligne :
+
+```ts
+// hooks/use-large-text.ts
+export function useLargeText(): boolean {
+  return useWindowDimensions().fontScale > textScale.standardMax;
+}
+```
+
+- `useWindowDimensions()` donne `fontScale`, et redessine l'écran dès que le réglage change.
+- `> textScale.standardMax` : vrai au-delà de 1,353.
+
+Un composant s'en sert ainsi (sélecteur Auto / Clair / Sombre) :
+
+```tsx
+// components/segmented-control.tsx
+      style={[styles.group, large && styles.stacked, { backgroundColor: colors.surfaceSunken }]}>
+```
+
+`large && styles.stacked` : le style « l'un sous l'autre » s'ajoute seulement quand `large` est vrai. Avant, « Sombre » était coupé dans son tiers de ligne.
+
+Le plafond se pose avec `maxFontSizeMultiplier`. Le total combine plafond et réduction :
+
+```tsx
+// components/total-card.tsx
+          <AppText
+            variant="amountHero"
+            color={colors.onNight}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={textScale.standardMax}>
+```
+
+- `maxFontSizeMultiplier` : 52 points × 1,353 = 70 points au plus.
+- `numberOfLines={1}` et `adjustsFontSizeToFit` : si le montant ne tient toujours pas, il se réduit au lieu d'afficher « 9.. ».
+
+`AppText` donne un plafond par défaut à tous les textes :
+
+```tsx
+// components/app-text.tsx
+  const variantMax = variant === 'titleXl' || variant === 'titleLg' ? textScale.title : textScale.max;
+```
+
+`||` veut dire « ou ». Pourquoi ce plafond ? À 3,571, un titre de 28 points mesure 100 points, et « abonnements » ne tenait plus sur l'écran : iOS le coupait en « abonne / ments ». Calcul : le mot fait environ 6,5 fois la taille de la police, l'écran laisse 362 points, donc 55 points au plus. Avec 1,75, le titre mesure 49 points.
+
+Enfin, les hauteurs fixes (`height: 52`) sont devenues des hauteurs minimales (`minHeight: 52`) : un champ grandit avec son texte au lieu de le couper. Et ce qui pouvait dépasser l'écran défile (`ScrollView`) : feuilles, écran verrouillé, présentation, fenêtres.
+
+> À l'oral : « Jusqu'à la plus grande taille de texte standard d'iOS, l'écran reste celui de la maquette. Au-delà, un hook lit le facteur de grossissement et fait passer les éléments l'un sous l'autre. Des plafonds empêchent un mot de dépasser l'écran, et les gros chiffres décoratifs s'arrêtent à la taille standard. »
+
+### 9.7 Réduire les animations
+
+Certaines personnes ont des nausées ou des vertiges face aux mouvements. Le téléphone a une option « Réduire les animations ». Reanimated la lit avec `useReducedMotion()` (3.6) ; Orbit remplace alors les mouvements par des fondus, arrête les boucles, et affiche les montants directement :
+
+```ts
+// lib/animations.ts
+export function riseIn(reduced: boolean, duration: number, delay = 0, distance: number = motion.riseDistance) {
+  if (reduced) return fadeIn(duration);
+  return FadeInDown.duration(duration).delay(delay).withInitialValues({ transform: [{ translateY: distance }] });
+}
+```
+
+- `if (reduced) return fadeIn(duration);` : avec l'option, un simple fondu, sans montée.
+- Sinon, fondu et montée de 8 points.
+
+Toutes les animations ont été relues à l'étape 21 : chacune respecte l'option. Deux seulement continuent, parce qu'elles donnent une information sans déplacer d'objet : la barre des 5 secondes du toast, et le passage à l'orange de la barre de budget.
+
+Piège : `useReducedMotion` lit l'option **au lancement**. Après l'avoir changée, il faut fermer et rouvrir l'app.
+
+> À l'oral : « Avec "Réduire les animations", les mouvements deviennent des fondus et les boucles s'arrêtent. Une fonction centrale, `riseIn`, choisit l'un ou l'autre. »
+
+### 9.8 Les contrastes
+
+Le contraste mesure l'écart de luminosité entre un texte et son fond, de 1:1 (identique) à 21:1 (noir sur blanc). Les règles d'accessibilité demandent au moins 4,5:1 pour du texte. Tous les couples texte / fond de `theme.ts` ont été mesurés par un script, en clair et en sombre : **tous passent**. Le plus juste : le rouge des badges « Demain » sur son fond rosé, en clair, à 4,71:1. Le tableau complet est dans la doc 21, partie 6.
+
+> À l'oral : « Tous les couples texte et fond du thème ont été mesurés, en clair et en sombre : tous dépassent 4,5:1. »
+
+### 9.9 Des zones faciles à toucher, et jamais la couleur seule
+
+Chaque élément touchable fait au moins 44 points de côté (`size.touchMin` dans `theme.ts`), la taille d'un doigt. Les puces de filtre font 40 points de haut : une marge invisible, le `hitSlop`, ajoute 2 points en haut et en bas.
+
+```ts
+// constants/theme.ts
+export const hitSlop = {
+  chip: { top: 2, bottom: 2, left: 0, right: 0 }, // puce 40
+  chipSmall: { top: 4, bottom: 4, left: 2, right: 2 }, // puce 36
+} as const;
+```
+
+Et l'information n'est jamais portée par la couleur seule. Le rappel orange dit aussi « Dans 2 jours » ; le badge rouge dit « Demain » ; la barre de budget orange dit aussi « 12,00 € au-dessus de ton budget », avec une icône. Une personne qui ne distingue pas le rouge du vert a la même information.
+
+> À l'oral : « Les zones à toucher font 44 points au moins, avec une marge invisible pour les puces. Et la couleur ne fait que renforcer un texte, qui porte toujours l'information. »
+
+---
+
 ## Pour l'expliquer à l'oral
 
 Une présentation de l'architecture en deux minutes, dans cet ordre :
@@ -1474,9 +1723,11 @@ Une présentation de l'architecture en deux minutes, dans cet ordre :
 
 11. **Le hors-ligne.** « Sans réseau, chaque écran de données affiche "Pas de connexion", distinct de l'erreur serveur. Une fonction pure testée, `loadView`, décide à partir de trois informations : a-t-on déjà des données, le chargement a-t-il échoué, a-t-on du réseau. Les données déjà affichées restent, avec un bandeau, et tout se recharge au retour du réseau grâce à `expo-network`. On ne garde rien sur le téléphone : la synchronisation est hors périmètre. » (6.12)
 
-12. **Les tests.** « Trois niveaux. 155 tests unitaires vérifient les calculs, comme l'échéance du 31 janvier qui tombe le 28 février puis le 31 mars. Deux tests de composant affichent un morceau d'écran sans téléphone : sans réseau, "Pas de connexion" s'affiche et "Réessayer" relance le chargement. Un test de bout en bout, avec Maestro, pilote la vraie app : connexion, ajout, liste, suppression, avec un compte de test dont le mot de passe n'est jamais dans le dépôt. » (partie 7, doc 19)
+12. **Les tests.** « Trois niveaux. 155 tests unitaires vérifient les calculs, comme l'échéance du 31 janvier qui tombe le 28 février puis le 31 mars. Six tests de composant affichent un morceau d'écran sans téléphone : sans réseau, "Pas de connexion" s'affiche et "Réessayer" relance le chargement ; une puce est annoncée avec le bon rôle et le bon état. Un test de bout en bout, avec Maestro, pilote la vraie app : connexion, ajout, liste, suppression, avec un compte de test dont le mot de passe n'est jamais dans le dépôt. » (partie 7, doc 19)
 
 13. **La présentation et les animations.** « La présentation est une `Modal` par-dessus l'app. Une fonction pure testée choisit les écrans : pas d'écran Face ID sans biométrie, pas d'autorisation déjà accordée au "Revoir". Les écrans 4 et 5 appellent les mêmes fonctions d'activation que le profil. Les animations utilisent Reanimated et tournent sur le fil d'interface. Avec "Réduire les animations", on garde des fondus au lieu des mouvements, comme le demande le cahier des charges. Au lancement, un écran identique au splash natif prend le relais et s'anime pendant que l'app se prépare dessous ; l'écran verrouillé et la présentation attendent sa fin. » (6.1, 6.13, doc 20)
+
+14. **L'accessibilité.** « Chaque élément touchable a un rôle, un nom et un état ; les gestes ont un équivalent dans les actions du lecteur d'écran ; une ligne se lit d'une traite. Les couleurs passent toutes 4,5:1, mesurées en clair et en sombre, et la couleur ne porte jamais seule l'information. Jusqu'à la plus grande taille de texte standard d'iOS, l'écran reste celui de la maquette ; au-delà, les éléments passent l'un sous l'autre et des plafonds empêchent un mot de dépasser l'écran. "Réduire les animations" remplace les mouvements par des fondus. » (partie 9, doc 21)
 
 Questions probables, et où trouver la réponse :
 
@@ -1490,7 +1741,10 @@ Questions probables, et où trouver la réponse :
 - « Où est la clé secrète ? Un compte peut-il supprimer celui d'un autre ? » → 4.5 et doc 17.
 - « Que se passe-t-il sans réseau ? Est-on déconnectée ? » → 4.2, 6.1 et 6.12.
 - « Quelle différence entre vos trois sortes de tests ? » → partie 7, et doc 19, partie 10.
-- « Et pour les personnes que les animations gênent ? » → 3.6 et doc 20, partie 4.5.
+- « Et pour les personnes que les animations gênent ? » → 3.6, 9.7 et doc 20, partie 4.5.
+- « Comment une personne aveugle utilise-t-elle l'app ? » → 9.1 à 9.5.
+- « Et avec un texte très grand ? » → 9.6.
+- « Vos couleurs sont-elles assez contrastées ? » → 9.8 et doc 21, partie 6.
 
 ---
 
@@ -1508,4 +1762,6 @@ Questions probables, et où trouver la réponse :
 - Tests de bout en bout, Maestro : https://docs.maestro.dev/get-started/supported-platform/react-native
 - Animations, Reanimated (accessibilité) : https://docs.swmansion.com/react-native-reanimated/docs/guides/accessibility/
 - Expo, écran de lancement (SDK 58) : https://docs.expo.dev/versions/v58.0.0/sdk/splash-screen/
+- Accessibilité, React Native : https://reactnative.dev/docs/accessibility
+- Texte agrandi, `Text` de React Native (`maxFontSizeMultiplier`) : https://reactnative.dev/docs/text
 - TypeScript pour débuter (en anglais) : https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html

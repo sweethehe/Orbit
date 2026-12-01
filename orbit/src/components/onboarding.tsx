@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -16,8 +16,9 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { AppText } from '@/components/app-text';
-import { fonts, motion, radius, size, space, tagColors } from '@/constants/theme';
+import { AppText, MaxTextScale } from '@/components/app-text';
+import { fonts, motion, radius, size, space, tagColors, textScale } from '@/constants/theme';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useLock } from '@/hooks/use-lock';
 import { useLoop } from '@/hooks/use-loop';
 import { useReminders } from '@/hooks/use-reminders';
@@ -62,6 +63,7 @@ export function Onboarding({ steps, onFinish }: OnboardingProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const large = useLargeText();
   const reminders = useReminders();
   const lock = useLock();
   const [index, setIndex] = useState(0);
@@ -133,7 +135,9 @@ export function Onboarding({ steps, onFinish }: OnboardingProps) {
             <Circle cx={50} cy={50} r={9} fill={colors.ink} />
             <Circle cx={74} cy={26} r={10} strokeWidth={5} fill={colors.lime} stroke={colors.surface} />
           </Svg>
-          <AppText style={styles.brandName}>Orbit</AppText>
+          <AppText style={styles.brandName} maxFontSizeMultiplier={textScale.standardMax}>
+            Orbit
+          </AppText>
         </View>
         <Pressable
           role="button"
@@ -161,11 +165,25 @@ export function Onboarding({ steps, onFinish }: OnboardingProps) {
           // Après un bouton de l'écran 4, l'écran suivant vient d'être ajouté : on s'y rend une fois qu'il existe.
           onContentSizeChange={() => scrollToIndex(index)}>
           {pages.map((pageStep, pageIndex) => (
-            <View key={pageStep} style={[styles.page, { width }]}>
-              <Parallax index={pageIndex} width={width} scrollX={scrollX} reduced={reduced}>
-                <Illustration step={pageStep} active={pageIndex === index} reduced={reduced} lockChoice={lockChoice} />
-              </Parallax>
-              <View style={styles.texts}>
+            // aria-hidden : le lecteur d'écran ne lit que l'écran affiché, pas ceux posés à côté.
+            // ScrollView : avec un texte agrandi, le texte de l'écran défile au lieu d'être coupé.
+            <ScrollView
+              key={pageStep}
+              aria-hidden={pageIndex !== index}
+              style={[styles.pageScroll, { width }]}
+              contentContainerStyle={styles.page}
+              alwaysBounceVertical={false}
+              showsVerticalScrollIndicator={false}>
+              {/* Texte très agrandi : l'illustration, décorative et déjà cachée au lecteur d'écran, laisse
+                  sa place au texte. Ses propres textes ne grandissent pas : c'est un dessin. */}
+              {large ? null : (
+                <Parallax index={pageIndex} width={width} scrollX={scrollX} reduced={reduced}>
+                  <MaxTextScale value={textScale.illustration}>
+                    <Illustration step={pageStep} active={pageIndex === index} reduced={reduced} lockChoice={lockChoice} />
+                  </MaxTextScale>
+                </Parallax>
+              )}
+              <View style={large ? styles.textsLarge : styles.texts}>
                 <AppText variant="titleXl" role="heading">
                   {TEXTS[pageStep].title}
                 </AppText>
@@ -178,11 +196,11 @@ export function Onboarding({ steps, onFinish }: OnboardingProps) {
                   </View>
                 ) : null}
               </View>
-            </View>
+            </ScrollView>
           ))}
         </Animated.ScrollView>
 
-        <View style={styles.dots} aria-label={`${index + 1} sur ${steps.length}`} accessible>
+        <View style={large ? styles.dotsInline : styles.dots} aria-label={`${index + 1} sur ${steps.length}`} accessible>
           {steps.map((dotStep, dotIndex) => (
             <Dot key={dotStep} index={dotIndex} width={width} scrollX={scrollX} />
           ))}
@@ -196,7 +214,7 @@ export function Onboarding({ steps, onFinish }: OnboardingProps) {
           style={({ pressed }) => [styles.primary, { backgroundColor: pressed ? colors.limePressed : colors.lime }]}>
           {({ pressed }) => (
             <>
-              <AppText variant="bodyLg" color={colors.onLime} style={styles.bold}>
+              <AppText variant="bodyLg" color={colors.onLime} style={[styles.bold, styles.primaryLabel]}>
                 {primaryLabel}
               </AppText>
               {/* À la pression, la flèche avance de 3 points. */}
@@ -594,7 +612,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sansBold,
   },
   topBar: {
-    height: 56,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -620,6 +638,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   // Décalée par la parallaxe, l'illustration ne doit pas déborder sur l'écran voisin.
+  pageScroll: {
+    overflow: 'hidden',
+  },
   page: {
     paddingHorizontal: space[6],
     overflow: 'hidden',
@@ -631,6 +652,10 @@ const styles = StyleSheet.create({
   },
   texts: {
     marginTop: DOTS_SPACE,
+    gap: 10,
+  },
+  textsLarge: {
+    marginTop: space[4],
     gap: 10,
   },
   notice: {
@@ -648,6 +673,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space[2],
   },
+  // Texte très agrandi : les points se posent sous le texte, dans le flux, au lieu de flotter par-dessus.
+  dotsInline: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: space[2],
+    paddingVertical: space[3],
+  },
   dot: {
     height: size.dot,
     borderRadius: radius.pill,
@@ -657,13 +689,18 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   primary: {
-    height: size.onboardingButton,
+    minHeight: size.onboardingButton,
+    gap: space[3],
+    paddingVertical: space[2],
     borderRadius: radius.pill,
     paddingLeft: 26,
     paddingRight: space[2],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  primaryLabel: {
+    flexShrink: 1,
   },
   arrow: {
     width: size.touchMin,

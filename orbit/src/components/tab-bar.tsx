@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/components/app-text';
-import { fonts, motion, size } from '@/constants/theme';
+import { fonts, motion, size, space, textScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 // Onglet actif : icône pleine sur iOS. Les symboles Material d'Android n'ont pas de variante pleine nommée.
@@ -29,11 +29,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   const { colors } = useTheme();
 
   return (
+    // role="tablist" : la barre est présentée aux lecteurs d'écran comme un groupe d'onglets.
     <View
+      role="tablist"
       style={[
         styles.bar,
         {
-          height: size.tabBar + insets.bottom,
+          minHeight: size.tabBar + insets.bottom,
           paddingBottom: insets.bottom,
           backgroundColor: colors.navBg,
           borderTopColor: colors.navLine,
@@ -52,7 +54,15 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         return (
           <Pressable key={route.key} role="tab" aria-label={label} aria-selected={focused} onPress={onPress} style={styles.tab}>
             <TabIcon focused={focused} name={focused ? icons[route.name].filled : icons[route.name].outline} color={color} />
-            <AppText variant="caption" color={color} style={{ fontFamily: focused ? fonts.sansBold : fonts.sansMedium }}>
+            {/* Plafonné, comme la barre d'onglets native d'iOS : trois libellés doivent tenir côte à côte
+                (ils se chevauchaient avec le texte agrandi au maximum). Le lecteur d'écran lit le libellé entier. */}
+            <AppText
+              variant="caption"
+              color={color}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={textScale.standardMax}
+              style={{ fontFamily: focused ? fonts.sansBold : fonts.sansMedium }}>
               {label}
             </AppText>
           </Pressable>
@@ -89,6 +99,7 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
+    paddingHorizontal: space[1],
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,

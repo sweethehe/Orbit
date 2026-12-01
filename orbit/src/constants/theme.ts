@@ -152,6 +152,25 @@ export const hitSlop = {
   chipSmall: { top: 4, bottom: 4, left: 2, right: 2 }, // puce 36
 } as const;
 
+/**
+ * Texte agrandi dans les réglages du téléphone. React Native le donne dans `fontScale` : 1 par défaut,
+ * 1,353 à la plus grande taille standard d'iOS, jusqu'à 3,571 avec les tailles « Accessibilité »
+ * (RCTAccessibilityManager.mm), 2 au plus sur Android.
+ */
+export const textScale = {
+  // Plafond des gros chiffres posés dans une forme de taille fixe (total, anneaux, calendrier) ;
+  // au-delà, les éléments côte à côte passent l'un sous l'autre (useLargeText).
+  standardMax: 1.353,
+  // Plafond de tous les textes : le maximum d'Android. Au-delà, un mot comme « prélèvements »
+  // ne tenait plus sur la largeur de l'écran et se coupait en deux.
+  max: 2,
+  // Plafond des grands titres (titleXl, titleLg), comme le grand titre d'iOS (34 → 60 points) :
+  // « Mes abonnements » se coupait en « abonne / ments ».
+  title: 1.75,
+  // Textes des illustrations (présentation) : un dessin ne grandit pas.
+  illustration: 1,
+} as const;
+
 /** Noms exposés par @expo-google-fonts (useFonts dans _layout.tsx). */
 export const fonts = {
   display: 'SpaceGrotesk_600SemiBold',

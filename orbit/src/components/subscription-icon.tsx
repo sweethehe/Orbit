@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { radius, size, tagColor } from '@/constants/theme';
+import { radius, size, tagColor, textScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type SubscriptionIconProps = {
@@ -37,7 +37,12 @@ export function SubscriptionIcon({ name, website, tagColorId, small = false, lar
 
   return (
     <View style={[styles.tile, tileSize, { backgroundColor: tagColor(tagColorId) }]}>
-      <AppText variant="monogram" color={colors.onTag} style={small ? styles.smallLetter : large ? styles.largeLetter : null}>
+      {/* Initiale plafonnée : elle tient dans sa tuile de taille fixe. */}
+      <AppText
+        variant="monogram"
+        color={colors.onTag}
+        maxFontSizeMultiplier={textScale.standardMax}
+        style={small ? styles.smallLetter : large ? styles.largeLetter : null}>
         {name.charAt(0).toUpperCase()}
       </AppText>
     </View>

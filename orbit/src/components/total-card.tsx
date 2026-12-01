@@ -5,8 +5,9 @@ import Animated, { Easing, interpolateColor, ReduceMotion, useAnimatedStyle, use
 
 import { AppText } from '@/components/app-text';
 import { TagRing } from '@/components/tag-ring';
-import { fonts, motion, radius, size, space } from '@/constants/theme';
+import { fonts, motion, radius, size, space, textScale } from '@/constants/theme';
 import { useCountUp } from '@/hooks/use-count-up';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 import { budgetStatus, costByTag, formatAmount, formatBudget, formatEuro, monthlyTotal, upcomingWeek } from '@/lib/billing';
 import type { SubscriptionWithTag } from '@/lib/subscriptions';
@@ -22,6 +23,7 @@ const RING = 96;
 
 export function TotalCard({ subscriptions, budget, onSetBudget }: TotalCardProps) {
   const { colors } = useTheme();
+  const large = useLargeText();
   const count = subscriptions.length;
   const total = monthlyTotal(subscriptions);
   // Le montant défile jusqu'à sa valeur au premier affichage et à chaque changement (600 ms).
@@ -52,18 +54,27 @@ export function TotalCard({ subscriptions, budget, onSetBudget }: TotalCardProps
     week.count === 0
       ? 'Rien de prélevé dans les 7 jours'
       : `${week.count} ${week.count > 1 ? 'prélèvements' : 'prélèvement'} dans les 7 jours`;
+  // Lu d'une traite par VoiceOver et TalkBack, avec le montant final (pas les valeurs de passage).
+  const totalLabel = `Total mensuel : ${formatEuro(total)}, ${count === 0 ? 'aucun abonnement suivi' : `soit ${formatEuro(total * 12)} par an`}`;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.night }]} aria-label="Total mensuel">
-      <View style={styles.top}>
-        <View style={styles.totalColumn}>
+    <View style={[styles.card, { backgroundColor: colors.night }]}>
+      {/* Texte très agrandi : l'anneau passe sous le total au lieu de lui prendre la moitié de la largeur. */}
+      <View style={[styles.top, large && styles.topStacked]}>
+        <View accessible aria-label={totalLabel} style={[styles.totalColumn, large && styles.totalStacked]}>
           <AppText variant="overline" color={colors.onNightMuted}>
             Total mensuel
           </AppText>
-          {/* VoiceOver lit le montant final, pas les valeurs de passage. */}
-          <AppText variant="amountHero" color={colors.onNight} numberOfLines={1} aria-label={formatEuro(total)}>
+          {/* Gros chiffre plafonné : il grandit jusqu'à la plus grande taille standard, puis se réduit
+              pour tenir sur sa ligne au lieu d'être coupé (« 9.. »). */}
+          <AppText
+            variant="amountHero"
+            color={colors.onNight}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={textScale.standardMax}>
             {formatAmount(shownTotal)}
-            <AppText color={colors.onNight} style={styles.currency}>
+            <AppText color={colors.onNight} style={styles.currency} maxFontSizeMultiplier={textScale.standardMax}>
               {' €'}
             </AppText>
           </AppText>
@@ -82,7 +93,7 @@ export function TotalCard({ subscriptions, budget, onSetBudget }: TotalCardProps
           )}
         </View>
 
-        <View aria-label={`${count} abonnements`}>
+        <View accessible aria-label={`${count} ${count > 1 ? 'abonnements' : 'abonnement'}`}>
           <TagRing size={RING} radius={40} strokeWidth={10} groups={groups} trackColor={colors.nightLine}>
             <AppText color={colors.onNight} style={styles.ringCount}>
               {count}
@@ -119,7 +130,10 @@ export function TotalCard({ subscriptions, budget, onSetBudget }: TotalCardProps
         </Pressable>
       )}
 
-      <View style={[styles.week, { borderTopColor: colors.nightLine }]}>
+      <View
+        accessible
+        aria-label={`${weekLabel} : ${formatEuro(week.total)}`}
+        style={[styles.week, large && styles.weekStacked, { borderTopColor: colors.nightLine }]}>
         <AppText variant="label" color={colors.onNightMuted} style={styles.weekLabel}>
           {weekLabel}
         </AppText>
@@ -143,9 +157,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space[3],
   },
+  topStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
   totalColumn: {
     flex: 1,
     gap: space[1],
+  },
+  totalStacked: {
+    flex: 0,
+    alignSelf: 'stretch',
   },
   currency: {
     fontFamily: fonts.display,
@@ -206,7 +228,13 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     borderTopWidth: 1,
   },
+  weekStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: space[1],
+  },
   weekLabel: {
+    flexShrink: 1,
     fontFamily: fonts.sansMedium,
   },
 });

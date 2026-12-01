@@ -19,6 +19,9 @@ type ShownToast = ToastData & { id: number };
 
 type ToastContextValue = {
   toast: ShownToast | null;
+  // Hauteur du toast affiché : plus grande avec un texte agrandi. Le « + » de l'accueil se place au-dessus.
+  height: number;
+  setHeight: (height: number) => void;
   showToast: (toast: ToastData) => void;
   hideToast: () => void;
 };
@@ -28,6 +31,7 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 // Un seul toast à la fois : en montrer un nouveau remplace le précédent et relance les 5 secondes.
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ShownToast | null>(null);
+  const [height, setHeight] = useState<number>(size.toast);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hideToast = useCallback(() => {
@@ -50,7 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  return <ToastContext value={{ toast, showToast, hideToast }}>{children}</ToastContext>;
+  return <ToastContext value={{ toast, showToast, hideToast, height, setHeight }}>{children}</ToastContext>;
 }
 
 export function useToast(): ToastContextValue {
@@ -62,13 +66,15 @@ export function useToast(): ToastContextValue {
 // Chaque écran place le toast où il ne cache rien : au-dessus de la barre d'onglets, ou des boutons de la fiche.
 // errorsOnly : le formulaire ne montre que ses échecs ; le toast de réussite s'affiche sur l'accueil, où il revient.
 export function ToastHost({ bottom, errorsOnly = false }: { bottom: number; errorsOnly?: boolean }) {
-  const { toast, hideToast } = useToast();
+  const { toast, hideToast, setHeight } = useToast();
   if (!toast || (errorsOnly && !toast.error)) return null;
   // key : un nouveau toast recrée la carte, ce qui relance la barre des 5 secondes depuis le début.
-  return <ToastCard key={toast.id} toast={toast} bottom={bottom} onHide={hideToast} />;
+  return <ToastCard key={toast.id} toast={toast} bottom={bottom} onHide={hideToast} onHeight={setHeight} />;
 }
 
-function ToastCard({ toast, bottom, onHide }: { toast: ShownToast; bottom: number; onHide: () => void }) {
+type ToastCardProps = { toast: ShownToast; bottom: number; onHide: () => void; onHeight: (height: number) => void };
+
+function ToastCard({ toast, bottom, onHide, onHeight }: ToastCardProps) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const remaining = useSharedValue(1);
@@ -86,6 +92,7 @@ function ToastCard({ toast, bottom, onHide }: { toast: ShownToast; bottom: numbe
     <Animated.View
       entering={riseIn(reduced, motion.toastIn, 0, 16)}
       exiting={fadeOut(motion.toastIn)}
+      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       style={[styles.toast, shadow.fab, { bottom, backgroundColor: colors.night }]}>
       <View style={styles.row}>
         <View style={[styles.icon, { backgroundColor: toast.error ? colors.warningOnNight : colors.lime }]}>

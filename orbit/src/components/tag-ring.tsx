@@ -10,7 +10,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
 
-import { motion, tagColor } from '@/constants/theme';
+import { MaxTextScale } from '@/components/app-text';
+import { motion, tagColor, textScale } from '@/constants/theme';
 import { fadeIn } from '@/lib/animations';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -79,7 +80,10 @@ export function TagRing({ size, radius, strokeWidth, groups, trackColor, childre
           ))}
         </G>
       </Svg>
-      <View style={styles.center}>{children}</View>
+      {/* Le centre ne déborde pas sur le trait : ses textes peuvent se réduire pour tenir (adjustsFontSizeToFit). */}
+      <View style={[styles.center, { paddingHorizontal: (size * (50 - radius + strokeWidth / 2)) / 100 }]}>
+        <MaxTextScale value={textScale.standardMax}>{children}</MaxTextScale>
+      </View>
     </Animated.View>
   );
 }

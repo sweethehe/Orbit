@@ -98,15 +98,18 @@ export function TagSheet({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={dismiss} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={styles.root}>
-        <Pressable aria-label="Fermer" onPress={dismiss} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
+      {/* Pendant la confirmation de suppression, la feuille est cachée au lecteur d'écran : il ne lit que la fenêtre. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.root} aria-hidden={confirming}>
+        {/* Toucher le fond ferme la feuille. Caché au lecteur d'écran, qui a le bouton « Fermer » : sinon ce fond,
+            qui couvre tout l'écran, était lu en premier. */}
+        <Pressable aria-hidden onPress={dismiss} style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
         <Animated.View
           role="dialog"
           aria-label={title}
           style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + space[2] + size.sheetBounce }, sheetStyle]}>
           <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
           <View style={styles.header}>
-            <AppText style={styles.title} role="heading">
+            <AppText style={[styles.title, styles.flex]} role="heading">
               {title}
             </AppText>
             <Pressable
@@ -258,6 +261,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: space[3],
     justifyContent: 'space-between',
     paddingHorizontal: space[5],
     paddingVertical: 6,
@@ -276,6 +280,9 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexShrink: 1,
+  },
+  flex: {
+    flex: 1,
   },
   content: {
     gap: 18,
@@ -323,7 +330,7 @@ const styles = StyleSheet.create({
   },
   previewChip: {
     alignSelf: 'flex-start',
-    height: 40,
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],

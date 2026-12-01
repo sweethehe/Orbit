@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -13,7 +13,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { fonts, motion, radius, space } from '@/constants/theme';
+import { fonts, motion, radius, space, textScale } from '@/constants/theme';
 import { useLoop } from '@/hooks/use-loop';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -52,18 +52,20 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const padlockStyle = useAnimatedStyle(() => ({ transform: [{ translateY: shackle.get() }] }));
 
   return (
-    <View
-      style={[
-        styles.screen,
-        { backgroundColor: colors.surface, paddingTop: insets.top + space[4], paddingBottom: insets.bottom + space[3] },
-      ]}>
+    // ScrollView : avec un texte très agrandi, l'écran défile au lieu de pousser « Déverrouiller » hors de vue.
+    // flexGrow garde la mise en page de la maquette (bouton en bas) quand tout tient.
+    <ScrollView
+      style={{ backgroundColor: colors.surface }}
+      contentContainerStyle={[styles.screen, { paddingTop: insets.top + space[4], paddingBottom: insets.bottom + space[3] }]}>
       <View style={styles.brand} aria-hidden>
         <Svg viewBox="0 0 100 100" width={30} height={30}>
           <Circle cx={50} cy={50} r={34} fill="none" strokeWidth={6} stroke={colors.ink} />
           <Circle cx={50} cy={50} r={9} fill={colors.ink} />
           <Circle cx={74} cy={26} r={10} strokeWidth={5} fill={colors.lime} stroke={colors.surface} />
         </Svg>
-        <AppText style={styles.brandName}>Orbit</AppText>
+        <AppText style={styles.brandName} maxFontSizeMultiplier={textScale.standardMax}>
+          Orbit
+        </AppText>
       </View>
 
       <View style={styles.flex} />
@@ -99,13 +101,13 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
       <AppText variant="caption" color={colors.inkMuted} style={styles.fallback}>
         Le code du téléphone fonctionne aussi.
       </AppText>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     paddingHorizontal: space[8],
   },
