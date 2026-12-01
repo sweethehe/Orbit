@@ -146,7 +146,7 @@ Ce que dit Apple (page « Developer account overview ») :
 - 3 appareils au plus, 3 apps par appareil, 10 identifiants d'app, chacun valable 7 jours ;
 - pour **distribuer** une app à d'autres iPhone (TestFlight, ad hoc), il faut le programme payant. Expo le confirme pour l'ad hoc : « This method requires a paid Apple Developer account ».
 
-**Chez toi** : le profil d'Orbit sur ton Mac (équipe à ton nom, Personal Team) a été créé le 25 nov. à 21 h 14 et **expire le 2 déc. à 21 h 14**. Passé cette heure, Orbit ne s'ouvre plus sur l'iPhone jusqu'à ce qu'on la réinstalle depuis le Mac, ce qui recrée un profil de 7 jours.
+**Chez toi** : le profil d'Orbit sur ton Mac (équipe à ton nom, Personal Team) avait été créé le 25 nov. à 21 h 14 et expirait le 2 déc. à 21 h 14. Il a été renouvelé le 1er déc. (5.1) : **valable jusqu'au 8 déc. à 10 h 10**. Passé cette heure, Orbit ne s'ouvre plus sur l'iPhone jusqu'à ce qu'on la réinstalle avec un profil neuf.
 
 **Conséquence** : pas de fichier iOS à donner à quelqu'un d'autre. Le build « installable sur un autre téléphone » est l'APK Android ; la démo iOS se fait sur ton iPhone 13, avec un build Release fait depuis le Mac.
 
@@ -162,9 +162,37 @@ npx expo prebuild --platform ios --clean
 npx expo run:ios --configuration Release --device
 ```
 
-3. Choisis l'iPhone 13 dans la liste. L'app s'installe et s'ouvre, sans Metro.
-4. Si l'iPhone affiche « Développeur non approuvé » : Réglages > Général > VPN et gestion de l'appareil > ton compte > **Approuver** (chemin habituel, pas trouvé dans les docs lues).
-5. Fais-le **la veille ou le matin de la démo** : le profil vaut 7 jours.
+3. Choisis l'iPhone 13 dans la liste. L'app se compile et s'installe.
+4. **La première fois avec un nouveau certificat**, l'ouverture est refusée : le terminal affiche `Unable to launch com.its-enoraaa.orbit because it has an invalid code signature, inadequate entitlements or its profile has not been explicitly trusted by the user`, et l'iPhone, en touchant l'icône, « Développeur non approuvé ». Sur l'iPhone : Réglages > Général > **VPN et gestion de l'appareil** > sous « App de développeur », ton compte `Apple Development: …` > **Faire confiance à …** > **Faire confiance**. Puis touche l'icône d'Orbit. (Chemin habituel d'iOS ; il n'était pas dans les docs lues.)
+
+**Renouveler l'autorisation de 7 jours.** `npx expo run:ios` **réutilise** le profil tant qu'il existe sur le Mac, même s'il expire le lendemain, et il ne sait pas en créer un neuf : Xcode répond `No profiles for 'com.its-enoraaa.orbit' were found … pass -allowProvisioningUpdates to xcodebuild` (vu le 1er déc.). Pour repartir sur 7 jours, depuis `orbit/`, iPhone branché et déverrouillé :
+
+```bash
+IPHONE=$(xcrun devicectl list devices | grep 'iPhone 13' | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}')
+rm ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*.mobileprovision
+cd ios
+xcodebuild -workspace orbit.xcworkspace -scheme orbit -configuration Release -destination "id=$IPHONE" -allowProvisioningUpdates build
+xcrun devicectl device install app --device "$IPHONE" ~/Library/Developer/Xcode/DerivedData/orbit-*/Build/Products/Release-iphoneos/orbit.app
+cd ..
+```
+
+- `IPHONE=$(…)` : range dans `IPHONE` l'identifiant de l'iPhone 13, lu dans la liste des appareils (`devicectl list devices`, colonne Model).
+- `rm …mobileprovision` : efface les profils gardés par Xcode sur le Mac (ils se recréent).
+- `xcodebuild … -allowProvisioningUpdates` : compile l'app en Release et autorise Xcode à demander un profil neuf à Apple, avec le compte Apple connecté dans Xcode.
+- `devicectl device install app` : installe l'app compilée sur l'iPhone.
+
+Le 1er déc., à 10 h 10 : nouveau profil valable jusqu'au **8 déc. à 10 h 10**. Développeur approuvé sur l'iPhone ensuite : Orbit s'ouvre, sans Metro.
+
+5. Refais-le **la veille ou le matin de la démo**, pour avoir 7 jours devant toi.
+
+**Piège rencontré le 1er déc.** Le build s'est arrêté sur `(3 failures)`, avec dans `orbit/.expo/xcodebuild.log` : `error: file '…/ExpoModulesCore-Swift.h' has been modified since the module file '…pcm' was built`. Xcode garde un **cache de build** (le dossier `DerivedData`) pour aller plus vite. Après la mise à jour des paquets (3.1), il a voulu réutiliser des morceaux compilés avec l'ancien `ExpoModulesCore`. Le cache ne contient que des fichiers recalculables : on le vide, puis on relance.
+
+```bash
+rm -rf ~/Library/Developer/Xcode/DerivedData/orbit-*
+npx expo run:ios --configuration Release --device
+```
+
+Le build suivant recompile tout (une dizaine de minutes). Quand `run:ios` échoue, le vrai message est dans `orbit/.expo/xcodebuild.log` : cherche les lignes qui contiennent `error:`. La fin affichée dans le terminal ne donne souvent que la liste des étapes en échec.
 
 ---
 
@@ -223,7 +251,7 @@ Une seule session, appareil par appareil. Compte de démo sur l'iPhone, un **deu
 
 ### 6.2 L'autre téléphone Android (APK, deuxième compte)
 
-- [ ] APK installé (partie 4) ; modèle noté : ______
+- [x] APK installé (partie 4) ; modèle : Xiaomi Note 18 ; l'app s'ouvre (1er déc.)
 - [ ] Icône : logo entier dans la forme du téléphone, planète comprise
 - [ ] Ouverture sans Metro, splash puis Connexion
 - [ ] Inscription d'un deuxième compte ; aucun abonnement du compte de démo visible (RLS)
@@ -240,6 +268,8 @@ Une seule session, appareil par appareil. Compte de démo sur l'iPhone, un **deu
 npx expo prebuild --platform android --clean
 npx expo run:android
 ```
+
+**Piège rencontré le 1er déc.** `run:android` a compilé et installé l'app, puis s'est arrêté sur `CommandError: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW dat=orbit:///... }`. L'émulateur venait de démarrer et n'avait pas encore été **déverrouillé** (Android : `RUNNING_LOCKED`). Il a un code depuis l'étape 16. Après un démarrage, tant que le code n'a pas été saisi une fois, Android ne lance aucune app qui n'est pas prévue pour ce mode : ni Orbit, ni Expo Go ; seulement les apps système. Le message parle d'activité introuvable, mais ni le code ni le build ne sont en cause. Solution : déverrouiller l'émulateur, puis relancer `npx expo run:android`.
 
 - [ ] TalkBack, manipulations 1 à 11 de la doc 21, partie 9.3
 - [ ] Texte agrandi au maximum, doc 21, partie 9.4
@@ -259,7 +289,7 @@ Quand tout est coché : dis-moi ce qui passe et ce qui échoue ; je cocherai les
 
 1. **Projet Supabase actif.** Un projet gratuit se met en pause après une période sans activité. Ouvre supabase.com > ton projet : s'il affiche « Paused », clique **Restore project** et attends quelques minutes. Puis ouvre Orbit et connecte-toi : la liste doit s'afficher.
 2. **Compte de démo avec les exemples.** Connecte-toi avec le compte de démo. S'il n'a plus ses données : Profil > « Vider la liste », puis sur l'accueil vide « Essayer avec des exemples ». Les dates partent du jour même : faites la veille, elles montrent « Demain » et « Dans X jours » le jour J. Ajoute un budget (Profil) pour montrer la barre.
-3. **iPhone réinstallé.** Le profil gratuit vaut 7 jours. Si le dernier `run:ios` date de plus de 6 jours, ou en cas de doute : refais 5.1, étapes 1 à 3. Puis ouvre Orbit une fois, déconnectée du câble, en Wi-Fi.
+3. **iPhone réinstallé.** Le profil gratuit vaut 7 jours (actuel : jusqu'au 8 déc. à 10 h 10). Si la démo tombe après, ou en cas de doute : refais « Renouveler l'autorisation de 7 jours » (5.1). Puis ouvre Orbit une fois, déconnectée du câble, en Wi-Fi.
 4. **Réglages de démo** : Face ID activé, rappels activés, « Réduire les animations » désactivé, texte à la taille normale, mode Ne pas déranger.
 5. **APK** : garde `app-release.apk` sur ton Drive, au cas où il faudrait le réinstaller.
 6. **Dépôt** : tous les commits faits et poussés ; `git status` vide.
