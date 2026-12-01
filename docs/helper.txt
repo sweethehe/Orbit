@@ -1,2 +1,0 @@
-./docs/generer-pdf.sh => dans le terminal
-Le script convertit chaque fichier .md de docs/ en PDF dans docs/pdf/.

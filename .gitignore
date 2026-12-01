@@ -1,2 +1,8 @@
 # Réglages d’Android Studio
 .idea/
+
+# Notes d'explication personnelles (docs d'étape, guide, PDF) : gardées sur le Mac, hors du dépôt.
+# Seuls les livrables du rendu restent suivis.
+docs/*
+!docs/securite.md
+!docs/ia.md
