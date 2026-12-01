@@ -434,6 +434,8 @@ Non exigée par la checklist, mais l'app doit être soignée et animée pour la 
 - [x] Verrouillage : ligne de scan et anneau pulsé autour de la pastille (cadenas, comme la maquette), cadenas qui se ferme à l'apparition
 - [ ] « Réduire les animations » respecté partout (`useReducedMotion`) : fondus au lieu des mouvements, boucles arrêtées, écran 3 en image fixe, feuilles en fondu, pas d'aide au geste — code fait ; à vérifier dans le simulateur (doc 20, partie 8.2, test 12, et partie 10.11, test 14)
 - [ ] Vérifier sur vrai téléphone (iPhone et Android) : écran 5 avec Face ID et empreinte, « Réduire les animations », fluidité sur Android — à vérifier à l'étape 22
+- [x] Icône de l'app (doc `docs/20b-icone.md`) : logo du splash à la place de celle du modèle Expo ; iPhone clair et sombre (`ios.icon`), Android adaptative (logo de 50 dp dans la zone de sécurité) et monochrome ; `expo.icon` et le fond Android du modèle supprimés ; vérifiée dans les fichiers natifs et l'app compilée pour le simulateur iOS
+- [ ] Icône vue sur l'écran d'accueil : simulateur iOS (claire et sombre), émulateur Android, iPhone 13 — pendant la recette
 
 Terminé quand : chaque animation du catalogue est en place et se réduit à un fondu avec l'option système.
 

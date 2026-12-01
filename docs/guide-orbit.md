@@ -2,7 +2,7 @@
 
 Ce guide explique l'app telle qu'elle est **aujourd'hui**. Il part de zéro : les bases du langage, puis React, React Native, Expo et Supabase. Il se termine par le code d'Orbit, fichier par fichier, et par ce qui se passe quand on touche l'écran.
 
-Dernière mise à jour : après l'étape 21 (audit UI/UX et accessibilité, 30 nov.).
+Dernière mise à jour : après l'étape 20b (icône de l'app, 1er déc.).
 
 ---
 
@@ -541,6 +541,25 @@ Sur le simulateur iOS, l'écouteur a signalé la coupure mais pas le retour du r
 
 C'est un module natif : il a fallu refaire le build de développement (3.3). Expo Go le contient déjà.
 
+### 3.8 L'icône de l'app
+
+L'icône de l'écran d'accueil n'est pas dans le code JavaScript : elle est **gravée dans l'app au build**, à partir de `app.json`. Metro ne la change pas ; il faut `prebuild` puis un build (3.3). Expo Go montre toujours sa propre icône.
+
+Chaque système a ses règles :
+
+| Système | Réglage dans `app.json` | Ce qu'on fournit |
+| --- | --- | --- |
+| iPhone | `ios.icon` : `{ light, dark }` | deux PNG carrés de 1024 × 1024, sans transparence : le logo sur le fond clair, et sur le fond sombre (icônes sombres de l'écran d'accueil, iOS 18 et plus). iOS arrondit les coins. |
+| Android 8 et plus | `android.adaptiveIcon` | une **icône adaptative** en deux couches : un premier plan (`foregroundImage`, le logo sur fond transparent) et un fond (`backgroundColor`). Chaque marque découpe sa forme (cercle, carré arrondi…). |
+| Android 13 et plus | `android.adaptiveIcon.monochromeImage` | le logo d'une seule couleur, que le téléphone teinte quand les « icônes à thème » sont activées |
+| Android 7 | `icon` (général) | l'icône « ancienne manière », d'un seul morceau |
+
+**La zone de sécurité.** Doc Android : couches de 108 × 108 dp, dont le lanceur ne montre que les 72 du centre ; logo entre 48 et 66 dp, le carré central que rien ne coupe. Le logo d'Orbit y mesure 50 dp (474 pixels sur 1024). Sur iPhone, qui montre toute l'image, il fait 600 pixels sur 1024.
+
+Les images sont le logo du splash (`animated-splash.tsx`) aux couleurs de `theme.ts`, converties de SVG en PNG avec Chrome sans fenêtre (doc 20b). Android ne prévoit pas d'icône sombre.
+
+Le modèle Expo utilisait un dossier `.icon`, fabriqué avec l'app Icon Composer d'Apple (effet « verre » d'iOS récent). Orbit utilise des PNG, décrits par la doc d'Expo et faits à partir du SVG ; détail et raison dans la doc 20b.
+
 ## Partie 4 — Supabase
 
 Orbit ne garde pas les abonnements sur le téléphone. Ils sont sur un serveur, chez **Supabase**. C'est ce qui permet de retrouver ses données sur un autre téléphone.
@@ -770,7 +789,8 @@ Pourquoi séparer ainsi ? Un calcul comme la prochaine échéance est écrit **u
 
 | Fichier | Rôle |
 | --- | --- |
-| `orbit/app.json` | réglages de l'app : nom, icônes, plugins, splash natif clair et sombre (`expo-splash-screen`, images `assets/images/splash-icon-light.png` et `-dark.png`) ; pas de `web.output` (la valeur `server` du modèle faisait échouer les builds Release, doc 18) ; identifiants `ios.bundleIdentifier` (`com.its-enoraaa.orbit`) et `android.package` (`com.itsenoraaa.orbit`, sans tiret, interdit sur Android), autorisations d'empreinte Android |
+| `orbit/app.json` | réglages de l'app : nom, icône (`icon` ; `ios.icon` clair et sombre ; `android.adaptiveIcon` : premier plan, fond `#f5f3ee`, monochrome ; 3.8), plugins, splash natif clair et sombre (`expo-splash-screen`, images `assets/images/splash-icon-light.png` et `-dark.png`) ; pas de `web.output` (la valeur `server` du modèle faisait échouer les builds Release, doc 18) ; identifiants `ios.bundleIdentifier` (`com.its-enoraaa.orbit`) et `android.package` (`com.itsenoraaa.orbit`, sans tiret, interdit sur Android), autorisations d'empreinte Android |
+| `orbit/assets/images/` | images gravées au build : icônes (`icon.png`, `icon-dark.png`, `android-icon-foreground.png`, `android-icon-monochrome.png`, `favicon.png`, 3.8) et splash natif (`splash-icon-light.png`, `-dark.png`) |
 | `orbit/.gitignore` | fichiers que git ignore dans `orbit/` : `node_modules/`, `.env`, dossiers `ios/` et `android/` régénérés |
 | `.gitignore` (racine) | ignore `.idea/`, les réglages personnels d'Android Studio |
 
@@ -1423,6 +1443,8 @@ Les trois premières sont faites à chaque étape. La dernière demande un simul
 | Groupe `( )` | dossier de routes qui n'apparaît pas dans l'adresse (3.4) |
 | Horodatage (`Date.now()`) | l'instant présent en millisecondes, pratique pour mesurer une durée (6.10) |
 | Hook | fonction `use…` qui donne mémoire, effets ou données à un composant (2.7) |
+| Icône adaptative | icône Android en deux couches, premier plan et fond, que chaque marque découpe à sa forme ; le logo tient dans la zone de sécurité centrale (3.8) |
+| Icône monochrome | version d'une couleur du logo, teintée par Android 13 et plus quand les icônes à thème sont activées (3.8) |
 | Jeton de session (JWT) | preuve d'identité signée par Supabase, jointe à chaque appel ; la signature empêche de la modifier (4.5) |
 | `.gitignore` | liste des fichiers et dossiers que git ne doit pas proposer au commit (partie 5) |
 | JSX | balises d'interface dans le code (2.2) |
