@@ -487,6 +487,8 @@ Doc : `docs/22-recette.md`
 - [x] `seed-demo.sql` sans vraie adresse e-mail ; `.env` absent du dépôt
 - [x] Test à deux comptes de l'étape 17 relancé contre le serveur : 7 vérifications conformes (1er déc.)
 - [x] Liste de recette écrite (doc 22, partie 6), avec les tests ouverts des étapes 20 et 21
+- [x] Calendrier du formulaire (ajout et modification), défauts vus sur l'iPhone 13 le 4 déc. : thème d'Orbit imposé aux éléments natifs, date sur plusieurs lignes, iOS déclaré en français (doc 22b) ; `tsc`, lint et 161 tests passent
+- [ ] Revérifier ce calendrier sur l'iPhone 13 (après un nouveau build Release) et sur Android : clair et sombre, texte agrandi, français (doc 22b, partie 5)
 - [ ] Relecture de toute la documentation `docs/`
 - [ ] Compte de démo avec les exemples chargés ; projet Supabase actif la veille du rendu (un projet gratuit se met en pause après une période sans activité)
 - [ ] Dépôt GitHub à jour, tous les commits faits

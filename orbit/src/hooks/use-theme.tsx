@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, useColorScheme } from 'react-native';
 
 import { makeTheme, type Theme, type ThemePreference } from '@/constants/theme';
 
@@ -28,6 +28,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       })
       .finally(() => setIsLoaded(true));
   }, []);
+
+  // Les éléments natifs (calendrier, alertes, clavier) suivent le thème du téléphone, pas celui d'Orbit :
+  // on leur impose le choix fait dans le Profil. 'auto' retire ce forçage.
+  useEffect(() => {
+    Appearance.setColorScheme(preference);
+  }, [preference]);
 
   function setPreference(next: ThemePreference) {
     setPreferenceState(next);

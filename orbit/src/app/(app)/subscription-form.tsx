@@ -306,7 +306,9 @@ export default function SubscriptionFormScreen() {
               { borderColor: colors.lineStrong, backgroundColor: pressed ? colors.surfaceSunken : colors.surfaceRaised },
             ]}>
             <SymbolView name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }} tintColor={colors.inkMuted} size={18} />
-            <AppText variant="bodyLg">{dateLabel}</AppText>
+            <AppText variant="bodyLg" style={styles.flex}>
+              {dateLabel}
+            </AppText>
           </Pressable>
           {showIosCalendar ? (
             <DateTimePicker

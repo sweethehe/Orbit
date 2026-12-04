@@ -12,7 +12,13 @@
         "light": "./assets/images/icon.png",
         "dark": "./assets/images/icon-dark.png"
       },
-      "bundleIdentifier": "com.its-enoraaa.orbit"
+      "bundleIdentifier": "com.its-enoraaa.orbit",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleLocalizations": [
+          "fr"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
