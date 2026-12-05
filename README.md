@@ -2,7 +2,7 @@
 
 Orbit regroupe les abonnements d'une personne : ce qu'elle paie chaque mois, quand tombe chaque prélèvement, et où part son argent. App mobile iOS et Android, en React Native avec Expo, et Supabase pour les comptes et les données.
 
-**[Télécharger l'APK](https://github.com/sweethehe/Orbit/releases/tag/v1.0.0)** (Android, Release v1.0.0)
+**[Télécharger l'APK](https://github.com/sweethehe/Orbit/releases/tag/release)** (Android, Release v1.0.0)
 
 **Auteure** : Maelle AMADOU, TP de M2, cours de développement mobile (UI / UX).
 
