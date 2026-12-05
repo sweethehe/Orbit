@@ -6,3 +6,6 @@
 docs/*
 !docs/securite.md
 !docs/ia.md
+
+# Sorties de travail avec Claude, hors du dépôt
+Claude outputs/
