@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, format, parseISO, set, subDays } from 'date-fns';
+import { addDays, addMinutes, differenceInCalendarDays, format, isSameDay, parseISO, set, startOfDay, startOfMinute, subDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
 import { formatEuro, nextBillingDate, reminder } from '@/lib/billing';
@@ -98,6 +98,24 @@ export function planNotifications(subs: Sub[], settings: ReminderSettings, now: 
         url: '/',
       };
     });
+}
+
+// « Tester un rappel » (outil de démonstration) : à la prochaine minute pleine, ou à la suivante si
+// elle tombe dans moins de 10 secondes, pour laisser le temps de verrouiller le téléphone.
+export function testReminderDate(now: Date): Date {
+  const next = addMinutes(startOfMinute(now), 1);
+  return next.getTime() - now.getTime() < 10_000 ? addMinutes(next, 1) : next;
+}
+
+// Reprend un vrai rappel du jour (calculé depuis minuit, tous les délais cochés), pour que son texte
+// reste juste. Sans rappel aujourd'hui, celui d'un Netflix à 13,49 € prélevé demain.
+export function testReminder(subs: Sub[], now: Date = new Date()): PlannedNotification {
+  const date = testReminderDate(now);
+  const all = { enabled: true, threeDays: true, dayBefore: true, sameDay: true };
+  const today = planNotifications(subs, all, startOfDay(now)).find((planned) => isSameDay(planned.date, now));
+  if (today) return { ...today, date };
+  const netflix = { id: '', name: 'Netflix', price: 13.49, billing_cycle: 'monthly' as const, start_date: '', is_paused: false, is_trial: false };
+  return { date, ...singleTexts(netflix, addDays(now, 1), 1, false), url: '/' };
 }
 
 // Ligne « Rappels » de la fiche détail : « 3 jours avant, la veille », ou « Désactivés ».

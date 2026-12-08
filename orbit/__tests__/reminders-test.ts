@@ -7,6 +7,8 @@ import {
   planNotifications,
   remindersLabel,
   shouldOfferReminders,
+  testReminder,
+  testReminderDate,
 } from '@/lib/reminders';
 import type { BillingCycle } from '@/types/database';
 
@@ -151,5 +153,27 @@ describe('shouldOfferReminders', () => {
 
   it('ne la propose plus une fois la fenêtre système passée', () => {
     expect(shouldOfferReminders({ shown: 0, laterAt: null }, 'first-add', false, now)).toBe(false);
+  });
+});
+
+describe('Tester un rappel (outil de démonstration)', () => {
+  it('vise la prochaine minute pleine, ou la suivante si elle tombe dans moins de 10 secondes', () => {
+    expect(testReminderDate(new Date(2026, 11, 8, 12, 21, 30))).toEqual(new Date(2026, 11, 8, 12, 22, 0));
+    expect(testReminderDate(new Date(2026, 11, 8, 12, 21, 50))).toEqual(new Date(2026, 11, 8, 12, 22, 0));
+    expect(testReminderDate(new Date(2026, 11, 8, 12, 21, 51))).toEqual(new Date(2026, 11, 8, 12, 23, 0));
+  });
+
+  it('reprend le texte du rappel du jour, même après 9 h 00', () => {
+    // Prélèvement le 9 décembre : la veille, c'est aujourd'hui.
+    const test = testReminder([sub({ start_date: '2026-01-09' })], new Date(2026, 11, 8, 12, 21, 30));
+    expect(test.title).toBe('Netflix, c’est demain');
+    expect(test.date).toEqual(new Date(2026, 11, 8, 12, 22, 0));
+    expect(test.url).toBe('/subscription/netflix');
+  });
+
+  it('sans rappel aujourd’hui, prend l’exemple de Netflix prélevé demain', () => {
+    const test = testReminder([], new Date(2026, 11, 8, 12, 21, 30));
+    expect(test.title).toBe('Netflix, c’est demain');
+    expect(test.url).toBe('/');
   });
 });

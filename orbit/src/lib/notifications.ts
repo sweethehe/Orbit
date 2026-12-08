@@ -4,6 +4,8 @@ import { Platform } from 'react-native';
 import type { PlannedNotification } from '@/lib/reminders';
 
 const CHANNEL_ID = 'reminders';
+// « Tester un rappel » : un identifiant fixe, pour que la reprogrammation des vrais rappels ne l'annule pas.
+const TEST_ID = 'orbit-test';
 
 // Sans ce réglage, une notification qui arrive pendant qu'Orbit est ouverte ne s'affiche pas.
 Notifications.setNotificationHandler({
@@ -57,7 +59,9 @@ let queue: Promise<void> = Promise.resolve();
 export function scheduleNotifications(planned: PlannedNotification[]): Promise<void> {
   queue = queue
     .then(async () => {
-      await Notifications.cancelAllScheduledNotificationsAsync();
+      for (const request of await Notifications.getAllScheduledNotificationsAsync()) {
+        if (request.identifier !== TEST_ID) await Notifications.cancelScheduledNotificationAsync(request.identifier);
+      }
       for (const notification of planned) {
         await Notifications.scheduleNotificationAsync({
           content: { title: notification.title, body: notification.body, data: { url: notification.url } },
@@ -68,4 +72,17 @@ export function scheduleNotifications(planned: PlannedNotification[]): Promise<v
     // Un échec ne doit pas bloquer les reprogrammations suivantes : la prochaine ouverture réessaie.
     .catch(() => {});
   return queue;
+}
+
+// Outil de démonstration : passe par la même file que les vrais rappels ; une erreur remonte à l'appelant.
+export function scheduleTestNotification(notification: PlannedNotification): Promise<void> {
+  const scheduled = queue.then(async () => {
+    await Notifications.scheduleNotificationAsync({
+      identifier: TEST_ID,
+      content: { title: notification.title, body: notification.body, data: { url: notification.url } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: notification.date, channelId: CHANNEL_ID },
+    });
+  });
+  queue = scheduled.catch(() => {});
+  return scheduled;
 }

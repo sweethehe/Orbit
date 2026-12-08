@@ -22,6 +22,7 @@ import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
 import { DELETE_ACCOUNT_ERROR, deleteAccount, signOut, updateProfile } from '@/lib/auth';
 import { budgetStatus, monthlyTotal } from '@/lib/billing';
+import { ERROR_MESSAGE } from '@/lib/toast-messages';
 import { parsePrice, validateBudget } from '@/lib/validation';
 
 const APPEARANCE: { value: ThemePreference; label: string; icon: SymbolViewProps['name'] }[] = [
@@ -87,6 +88,19 @@ export default function ProfileScreen() {
       return;
     }
     resetPreference();
+  }
+
+  async function testReminder() {
+    try {
+      const date = await reminders.sendTest(subscriptions);
+      showToast(
+        date
+          ? { message: `Rappel de test prévu à ${format(date, "H 'h' mm")}` }
+          : { message: 'Les notifications sont coupées dans les réglages.', error: true },
+      );
+    } catch {
+      showToast({ message: ERROR_MESSAGE, error: true });
+    }
   }
 
   return (
@@ -228,6 +242,13 @@ export default function ProfileScreen() {
                 </View>
               );
             })}
+            {/* Outil de démonstration, hors cahier des charges : un rappel à la prochaine minute pleine. */}
+            <View style={[styles.separator, { backgroundColor: colors.line }]} />
+            <ActionRow
+              icon={{ ios: 'bell.badge', android: 'notifications_active', web: 'notifications_active' }}
+              label="Tester un rappel"
+              onPress={testReminder}
+            />
           </View>
 
           <SectionTitle>Sécurité</SectionTitle>
@@ -261,7 +282,7 @@ export default function ProfileScreen() {
             <ActionRow
               icon={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }}
               label="Charger les exemples"
-              onPress={() => loadExamples(tags)}
+              onPress={() => loadExamples(tags, subscriptions)}
             />
             <View style={[styles.separator, styles.separatorIndented, { backgroundColor: colors.line }]} />
             <ActionRow

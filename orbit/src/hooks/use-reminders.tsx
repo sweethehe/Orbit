@@ -12,6 +12,7 @@ import {
   getNotificationPermission,
   requestNotificationPermission,
   scheduleNotifications,
+  scheduleTestNotification,
   setUpNotifications,
   type NotificationPermission,
 } from '@/lib/notifications';
@@ -20,10 +21,12 @@ import {
   DEFAULT_REMINDER_SETTINGS,
   planNotifications,
   shouldOfferReminders,
+  testReminder,
   type ReminderOffers,
   type ReminderSettings,
 } from '@/lib/reminders';
 import { fetchSubscriptions, onSubscriptionsChange } from '@/lib/subscriptions';
+import type { Subscription } from '@/types/database';
 
 const SETTINGS_KEY = 'orbit.reminders';
 const OFFERS_KEY = 'orbit.reminders.offers';
@@ -41,6 +44,8 @@ type RemindersValue = {
   offerAfterFirstAdd: () => void;
   // « Activer les rappels » sans passer par la feuille : écran 4 de la présentation.
   enable: () => Promise<void>;
+  // « Tester un rappel » du profil : heure de la notification, ou null si la permission est refusée.
+  sendTest: (subs: Subscription[]) => Promise<Date | null>;
 };
 
 const RemindersContext = createContext<RemindersValue | null>(null);
@@ -178,6 +183,15 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
     if (next.granted) saveSettings({ ...settings, enabled: true });
   }
 
+  async function sendTest(subs: Subscription[]): Promise<Date | null> {
+    const current = permission.granted ? permission : await requestNotificationPermission();
+    setPermission(current);
+    if (!current.granted) return null;
+    const test = testReminder(subs);
+    await scheduleTestNotification(test);
+    return test.date;
+  }
+
   function accept() {
     setSheetVisible(false);
     enable();
@@ -189,7 +203,7 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <RemindersContext value={{ settings, active, blocked: permission.blocked, toggleEnabled, toggleMoment, offerAfterFirstAdd, enable }}>
+    <RemindersContext value={{ settings, active, blocked: permission.blocked, toggleEnabled, toggleMoment, offerAfterFirstAdd, enable, sendTest }}>
       {children}
       {/* Proposée à l'ouverture : attend la fin du splash et que l'app soit déverrouillée. */}
       {sheetVisible && !locked && !splashPlaying ? <ReminderSheet blocked={permission.blocked} onAccept={accept} onLater={later} /> : null}
