@@ -25,9 +25,20 @@ export function validateLastName(lastName: string): string | undefined {
   if (!lastName.trim()) return 'Indique ton nom.';
 }
 
-export function validateSubscriptionName(name: string): string | undefined {
+// « netflix » et « Netflix » sont le même abonnement : ni les majuscules ni les espaces autour ne comptent.
+export function sameSubscriptionName(a: string, b: string): boolean {
+  return a.trim().toLocaleLowerCase('fr') === b.trim().toLocaleLowerCase('fr');
+}
+
+// En modification, editedId écarte l'abonnement lui-même : il peut garder son nom.
+export function validateSubscriptionName(
+  name: string,
+  subscriptions: { id: string; name: string }[] = [],
+  editedId?: string,
+): string | undefined {
   if (!name.trim()) return 'Donne un nom au service, par ex. Spotify.';
   if (name.trim().length > 50) return '50 caractères maximum.';
+  if (subscriptions.some((sub) => sub.id !== editedId && sameSubscriptionName(sub.name, name))) return 'Ce nom est déjà pris.';
 }
 
 // Accepte « 9,99 » comme « 9.99 » ; renvoie null si le texte n'est pas un prix valide.

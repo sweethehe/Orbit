@@ -4,6 +4,7 @@ import {
   deleteConfirmation,
   deletedMessage,
   editedMessage,
+  examplesMessage,
   pausedMessage,
   resumedMessage,
 } from '@/lib/toast-messages';
@@ -23,6 +24,12 @@ describe('textes des toasts', () => {
 
   it('annonce un essai ajouté avec sa fin', () => {
     expect(addedMessage(disney, today)).toBe('Essai Disney+ ajouté · gratuit jusqu’au 21 nov.');
+  });
+
+  it('compte les exemples réellement ajoutés', () => {
+    expect(examplesMessage(7)).toBe('7 exemples ajoutés');
+    expect(examplesMessage(1)).toBe('1 exemple ajouté');
+    expect(examplesMessage(0)).toBe('Les exemples sont déjà dans ta liste');
   });
 
   it('annonce une modification', () => {

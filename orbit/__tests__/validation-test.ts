@@ -38,6 +38,26 @@ describe('nom du service', () => {
     expect(validateSubscriptionName('a'.repeat(51))).toBeDefined();
     expect(validateSubscriptionName('a'.repeat(50))).toBeUndefined();
   });
+
+  it('refuse un nom déjà pris, sans tenir compte des majuscules ni des espaces autour', () => {
+    const subs = [
+      { id: '1', name: 'Netflix' },
+      { id: '2', name: 'Box internet' },
+    ];
+    expect(validateSubscriptionName('Netflix', subs)).toBe('Ce nom est déjà pris.');
+    expect(validateSubscriptionName('  netflix ', subs)).toBe('Ce nom est déjà pris.');
+    expect(validateSubscriptionName('BOX INTERNET', subs)).toBe('Ce nom est déjà pris.');
+    expect(validateSubscriptionName('Netflix Premium', subs)).toBeUndefined();
+  });
+
+  it('laisse un abonnement modifié garder son propre nom', () => {
+    const subs = [
+      { id: '1', name: 'Netflix' },
+      { id: '2', name: 'Spotify' },
+    ];
+    expect(validateSubscriptionName('netflix', subs, '1')).toBeUndefined();
+    expect(validateSubscriptionName('Spotify', subs, '1')).toBe('Ce nom est déjà pris.');
+  });
 });
 
 describe('prix', () => {

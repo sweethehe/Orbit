@@ -42,6 +42,12 @@ export function deletedMessage(sub: Sub, today: Date = new Date()): string {
     : `${sub.name} supprimé d’Orbit`;
 }
 
+// « Charger les exemples » n'ajoute que les exemples dont le nom n'est pas déjà dans la liste.
+export function examplesMessage(count: number): string {
+  if (count === 0) return 'Les exemples sont déjà dans ta liste';
+  return count === 1 ? '1 exemple ajouté' : `${count} exemples ajoutés`;
+}
+
 // Fenêtre « Supprimer Netflix ? » qui précède la suppression (maquette).
 export function deleteConfirmation(sub: Sub, today: Date = new Date()): { title: string; message: string } {
   return {

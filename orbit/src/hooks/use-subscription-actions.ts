@@ -12,7 +12,8 @@ import {
   setSubscriptionPaused,
 } from '@/lib/subscriptions';
 import { createTags } from '@/lib/tags';
-import { deletedMessage, failureMessage, pausedMessage, resumedMessage } from '@/lib/toast-messages';
+import { deletedMessage, examplesMessage, failureMessage, pausedMessage, resumedMessage } from '@/lib/toast-messages';
+import { sameSubscriptionName } from '@/lib/validation';
 import type { Subscription, Tag } from '@/types/database';
 
 // Pause, reprise et suppression, chacune avec son toast et son « Annuler ».
@@ -76,22 +77,28 @@ export function useSubscriptionActions() {
   );
 
   // « Charger les exemples » : réutilise les tags qui existent déjà (« streaming » = « Streaming »),
-  // crée les autres, puis ajoute les 7 abonnements. Ce sont ensuite de vrais abonnements.
+  // crée les autres, puis ajoute les exemples dont le nom n'est pas déjà pris. Ce sont ensuite de vrais abonnements.
   const loadExamples = useCallback(
-    async function load(tags: Tag[]): Promise<void> {
+    async function load(tags: Tag[], subscriptions: Subscription[]): Promise<void> {
       const same = (a: string, b: string) => a.trim().localeCompare(b.trim(), 'fr', { sensitivity: 'base' }) === 0;
+      const isNew = (name: string) => !subscriptions.some((sub) => sameSubscriptionName(sub.name, name));
+      let added = 0;
       try {
-        const missing = EXAMPLE_TAGS.filter((example) => !tags.some((tag) => same(tag.name, example.name)));
-        const allTags = [...tags, ...(await createTags(missing))];
-        const tagIdByName = Object.fromEntries(
-          EXAMPLE_TAGS.map((example) => [example.name, allTags.find((tag) => same(tag.name, example.name))?.id ?? '']),
-        );
-        await insertSubscriptions(buildExamples(new Date(), tagIdByName));
+        if (buildExamples(new Date(), {}).some((row) => isNew(row.name))) {
+          const missing = EXAMPLE_TAGS.filter((example) => !tags.some((tag) => same(tag.name, example.name)));
+          const allTags = [...tags, ...(await createTags(missing))];
+          const tagIdByName = Object.fromEntries(
+            EXAMPLE_TAGS.map((example) => [example.name, allTags.find((tag) => same(tag.name, example.name))?.id ?? '']),
+          );
+          const rows = buildExamples(new Date(), tagIdByName).filter((row) => isNew(row.name));
+          await insertSubscriptions(rows);
+          added = rows.length;
+        }
       } catch {
-        failed(() => load(tags));
+        failed(() => load(tags, subscriptions));
         return;
       }
-      showToast({ message: '7 exemples ajoutés' });
+      showToast({ message: examplesMessage(added) });
     },
     [failed, showToast],
   );

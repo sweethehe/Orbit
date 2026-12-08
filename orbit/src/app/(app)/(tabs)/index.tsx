@@ -22,7 +22,9 @@ import { TagSheet } from '@/components/tag-sheet';
 import { ToastHost, useToast } from '@/components/toast';
 import { TotalCard } from '@/components/total-card';
 import { fonts, motion, radius, shadow, size, space, tagColor } from '@/constants/theme';
+import { useLock } from '@/hooks/use-lock';
 import { useProfile } from '@/hooks/use-profile';
+import { useSplashPlaying } from '@/hooks/use-splash';
 import { useSubscriptionActions } from '@/hooks/use-subscription-actions';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { useTheme } from '@/hooks/use-theme';
@@ -50,6 +52,11 @@ export default function HomeScreen() {
   const { toast, height: toastHeight } = useToast();
   const { togglePause, remove, loadExamples } = useSubscriptionActions();
   const { budget } = useProfile();
+  // L'accueil se charge sous le splash et sous l'écran verrouillé : les lignes n'arrivent dans la liste
+  // qu'une fois l'accueil visible, sinon leur cascade se jouerait sans qu'on la voie.
+  const splashPlaying = useSplashPlaying();
+  const { locked } = useLock();
+  const hidden = splashPlaying || locked;
   // Abonnement dont la suppression attend la confirmation (« Supprimer Netflix ? »).
   const [pendingDelete, setPendingDelete] = useState<SubscriptionWithTag | null>(null);
   // La ligne ouverte en ce moment : en ouvrir une autre referme celle-ci.
@@ -132,7 +139,7 @@ export default function HomeScreen() {
         </View>
       ) : (
         <Animated.FlatList
-          data={items}
+          data={hidden ? [] : items}
           keyExtractor={(item) => (item.kind === 'row' ? item.subscription.id : 'paused-header')}
           // Une ligne mise en pause glisse vers « Abonnements en pause » ; les voisines d'une ligne
           // ajoutée ou supprimée se décalent en glissant.
@@ -253,7 +260,7 @@ export default function HomeScreen() {
                     icon={{ ios: 'plus', android: 'add', web: 'add' }}
                     onPress={openForm}
                   />
-                  <Button label="Essayer avec des exemples" variant="secondary" onPress={() => loadExamples(tags)} />
+                  <Button label="Essayer avec des exemples" variant="secondary" onPress={() => loadExamples(tags, subscriptions)} />
                 </View>
               </View>
             )

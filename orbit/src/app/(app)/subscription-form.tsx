@@ -4,7 +4,7 @@ import { fr } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -53,6 +53,8 @@ export default function SubscriptionFormScreen() {
   const { colors } = useTheme();
   const large = useLargeText();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const [sheetHeight, setSheetHeight] = useState(0);
   const { subscriptions, tags, refresh } = useSubscriptions();
   // Avec un identifiant, le formulaire modifie cet abonnement (« Modifier l'abonnement ») ; sans, il en crée un.
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -102,7 +104,7 @@ export default function SubscriptionFormScreen() {
       .catch((error) => setFormError(error instanceof Error ? error.message : String(error)));
   }, [id]);
 
-  const nameError = validateSubscriptionName(name);
+  const nameError = validateSubscriptionName(name, subscriptions, id);
   const priceError = validatePrice(priceText);
   const websiteError = validateWebsite(website);
   const manageUrlError = validateManageUrl(manageUrl);
@@ -178,7 +180,11 @@ export default function SubscriptionFormScreen() {
   return (
     <KeyboardAvoidingView
       style={[styles.screen, { backgroundColor: colors.surface }]}
-      behavior="padding">
+      behavior="padding"
+      // Sur iOS, la feuille commence sous le haut de l'écran : sans ce décalage, le calcul croit le
+      // formulaire plus haut qu'il n'est et le clavier recouvre le bas du bouton.
+      keyboardVerticalOffset={Platform.OS === 'ios' && sheetHeight ? windowHeight - sheetHeight : 0}
+      onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}>
       <View style={[styles.handle, { backgroundColor: colors.lineStrong }]} />
       <View style={styles.header}>
         <AppText style={[styles.title, styles.flex]} role="heading">
