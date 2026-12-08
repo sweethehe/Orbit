@@ -6,10 +6,12 @@ import Animated, {
   Extrapolation,
   interpolate,
   interpolateColor,
+  LinearTransition,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -109,6 +111,22 @@ export function Onboarding({ steps, onFinish }: OnboardingProps) {
         : last
           ? 'C’est parti'
           : 'Suivant';
+
+  // Dernier écran : la flèche devient une coche et rebondit (comme les badges), pour qu'on voie la fin.
+  // Avec « Réduire les animations », la coche s'affiche sans rebond.
+  const finishing = primaryLabel === 'C’est parti';
+  const pop = useSharedValue(1);
+  useEffect(() => {
+    if (!finishing || reduced) return;
+    pop.set(
+      withSequence(
+        withTiming(motion.badgeFrom, { duration: 0 }),
+        withTiming(motion.badgeOvershoot, { duration: motion.badgePop * 0.6 }),
+        withTiming(1, { duration: motion.badgePop * 0.4 }),
+      ),
+    );
+  }, [finishing, reduced, pop]);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
 
   async function onPrimary() {
     if (step === 'reminders') {
@@ -218,14 +236,23 @@ export function Onboarding({ steps, onFinish }: OnboardingProps) {
                 {primaryLabel}
               </AppText>
               {/* À la pression, la flèche avance de 3 points. */}
-              <View
+              <Animated.View
                 style={[
                   styles.arrow,
                   { backgroundColor: colors.night },
-                  pressed && { transform: [{ translateX: motion.nextNudge }] },
+                  popStyle,
+                  pressed && !finishing && { transform: [{ translateX: motion.nextNudge }] },
                 ]}>
-                <SymbolView name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} tintColor={colors.lime} size={18} />
-              </View>
+                <SymbolView
+                  name={
+                    finishing
+                      ? { ios: 'checkmark', android: 'check', web: 'check' }
+                      : { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }
+                  }
+                  tintColor={colors.lime}
+                  size={18}
+                />
+              </Animated.View>
             </>
           )}
         </Pressable>
@@ -526,14 +553,18 @@ function RemindersArt({ active, reduced }: { active: boolean; reduced: boolean }
 
   return (
     <View style={styles.artCenter}>
-      <View style={styles.bellBox}>
+      {/* Les notifications qui arrivent agrandissent le dessin, centré : la cloche remonte alors avec un ressort
+          au lieu de sauter. Avec « Réduire les animations », les notifications sont là dès le départ : rien ne bouge. */}
+      <Animated.View
+        style={styles.bellBox}
+        layout={reduced ? undefined : LinearTransition.springify(motion.sheetSpring).dampingRatio(motion.sheetDamping)}>
         <Animated.View style={[styles.bellRing, { borderColor: colors.lime }, pulseStyle]} />
         <View style={[styles.bell, { backgroundColor: colors.lime }]}>
           <SymbolView name={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }} tintColor={colors.onLime} size={56} />
         </View>
-      </View>
+      </Animated.View>
       {/* Montées seulement quand l'écran est affiché, pour qu'on les voie tomber. */}
-      {active ? (
+      {active || reduced ? (
         <>
           <Animated.View
             entering={riseIn(reduced, motion.onboardingDrop, 300, -24)}
