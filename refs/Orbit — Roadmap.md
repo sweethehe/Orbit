@@ -489,6 +489,8 @@ Doc : `docs/22-recette.md`
 - [x] Liste de recette écrite (doc 22, partie 6), avec les tests ouverts des étapes 20 et 21
 - [x] Calendrier du formulaire (ajout et modification), défauts vus sur l'iPhone 13 le 4 déc. : thème d'Orbit imposé aux éléments natifs, date sur plusieurs lignes, iOS déclaré en français (doc 22b) ; `tsc`, lint et 161 tests passent
 - [ ] Revérifier ce calendrier sur l'iPhone 13 (après un nouveau build Release) et sur Android : clair et sombre, texte agrandi, français (doc 22b, partie 5)
+- [x] Défauts vus sur l'iPhone 13 le 8 déc. (doc 22c) : clavier sur le bouton du formulaire (`keyboardVerticalOffset`), noms d'abonnement en double refusés (formulaire et exemples), bouton « Tester un rappel » dans le Profil (outil de démonstration, hors cahier des charges), coche qui rebondit sur « C'est parti », cloche de la présentation sur un ressort, cascade de l'accueil jouée après le splash et Face ID ; `tsc`, lint et 167 tests passent
+- [ ] Vérifier ces corrections au toucher sur l'iPhone 13, après un nouveau build Release (doc 22c, partie 5)
 - [ ] Relecture de toute la documentation `docs/`
 - [ ] Compte de démo avec les exemples chargés ; projet Supabase actif la veille du rendu (un projet gratuit se met en pause après une période sans activité)
 - [ ] Dépôt GitHub à jour, tous les commits faits
